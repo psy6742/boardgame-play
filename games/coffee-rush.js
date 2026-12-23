@@ -1,0 +1,1762 @@
+/* ============================================================================
+   보드게임 플레이 — ② 커피 러시 : 겨울 (coffee-rush)
+   ----------------------------------------------------------------------------
+   독립 모듈: window.BG_GAMES['coffee-rush'] = { title, manual, mount, newGame, unmount }
+   규칙 기준: 《커피 러시 : 겨울》 규칙서 1~12쪽 (특히 6쪽 겨울 점수, 7쪽 업그레이드 6종, 11쪽 2인 전용 규칙)
+   주문 카드 90장: 실물 사진 4장(스페셜티 40장 + 일반 50장) 전사. 아이스 카페 마로치노 2장 포함.
+   화면: 아이패드 가로 가용 높이 1180×690 (앱 상단 바 44px 포함) · 스크롤 0
+   ========================================================================== */
+(function () {
+  'use strict';
+  window.BG_GAMES = window.BG_GAMES || {};
+  if (window.BG_GAMES['coffee-rush']) return;
+
+  /* ------------------------------------------------------------------ *
+   *  1. 데이터
+   * ------------------------------------------------------------------ */
+
+  // 재료 8종 (스페셜티 = 과일 · 초콜릿 · 물 · 찻잎 → 금띠 타일)
+  var ING = {
+    bean:  { name: '커피콩', spec: false, ring: '#7A4A26', ringBg: '#F1DFC9' },
+    milk:  { name: '우유',   spec: false, ring: '#8D97A3', ringBg: '#F6F1E7' },
+    steam: { name: '스팀',   spec: false, ring: '#D65A4A', ringBg: '#FCE5DF' },
+    ice:   { name: '얼음',   spec: false, ring: '#5AA7D6', ringBg: '#E0F1FB' },
+    fruit: { name: '과일',   spec: true,  ring: '#E8862A', ringBg: '#FDE9D0' },
+    water: { name: '물',     spec: true,  ring: '#3B7FC8', ringBg: '#DFEAF9' },
+    tea:   { name: '찻잎',   spec: true,  ring: '#4C8B3B', ringBg: '#E4F1DC' },
+    choc:  { name: '초콜릿', spec: true,  ring: '#6E4527', ringBg: '#ECDAC3' }
+  };
+  var ING_ORDER = ['bean', 'milk', 'steam', 'ice', 'fruit', 'water', 'tea', 'choc'];
+  var SPEC_INGS = ['fruit', 'choc', 'water', 'tea'];
+  var BASIC_TILES = ['bean', 'bean', 'bean', 'ice', 'ice', 'ice', 'steam', 'steam', 'steam', 'milk', 'milk', 'milk'];
+
+  // 규칙서 2쪽 기본 재료판 배치 (4×4)
+  //  [얼음][과일*][스팀][커피콩]
+  //  [커피콩][우유][얼음][물*]
+  //  [찻잎*][스팀][우유][커피콩]
+  //  [우유][얼음][초콜릿*][스팀]      (* = 금띠 스페셜티 타일)
+  var DEFAULT_BOARD = [
+    ['ice', 'fruit', 'steam', 'bean'],
+    ['bean', 'milk', 'ice', 'water'],
+    ['tea', 'steam', 'milk', 'bean'],
+    ['milk', 'ice', 'choc', 'steam']
+  ];
+  // 재료판 눈송이 칸 (랜덤 4×4에서 금띠 스페셜티 타일 4장이 가는 자리 — 규칙서 10쪽)
+  var SNOW_CELLS = [[0, 1], [1, 3], [2, 0], [3, 2]];
+  function isSnow(r, c) { return (r === 0 && c === 1) || (r === 1 && c === 3) || (r === 2 && c === 0) || (r === 3 && c === 2); }
+  function isCorner(r, c) { return (r === 0 || r === 3) && (c === 0 || c === 3); }
+
+  // 주문 카드 90장 — 실물 사진 전사 (name: 카드에 적힌 이름, recipe: 위→아래 순, n: 장수, sp: SPECIALTY MENU 금띠)
+  var ORDER_TYPES = [
+    /* ── 스페셜티 메뉴 (SPECIALTY MENU) 40장 ── */
+    { id: 'iced_green_tea',        name: '아이스 녹차',            en: 'Iced Green Tea',           recipe: ['tea', 'water', 'ice'],           n: 2, sp: true },
+    { id: 'iced_black_tea',        name: '아이스 홍차',            en: 'Iced Black Tea',           recipe: ['tea', 'water', 'ice'],           n: 2, sp: true },
+    { id: 'iced_yuja_tea',         name: '아이스 유자차',          en: 'Iced Yuja Tea',            recipe: ['fruit', 'water', 'ice'],         n: 2, sp: true },
+    { id: 'affogato',              name: '아포가토',               en: 'Affogato',                 recipe: ['bean', 'steam', 'milk', 'ice'],  n: 4, sp: true },
+    { id: 'caffe_marocchino',      name: '카페 마로치노',          en: 'Caffe Marocchino',         recipe: ['bean', 'choc', 'milk', 'steam'], n: 2, sp: true },
+    { id: 'iced_caffe_mocha',      name: '아이스 카페 모카',       en: 'Iced Caffe Mocha',         recipe: ['bean', 'choc', 'milk', 'ice'],   n: 2, sp: true },
+    { id: 'punch',                 name: '펀치',                   en: 'Punch',                    recipe: ['fruit', 'tea', 'ice'],           n: 2, sp: true },
+    { id: 'iced_grapefruit_tea',   name: '아이스 자몽차',          en: 'Iced Grapefruit Tea',      recipe: ['fruit', 'water', 'ice'],         n: 2, sp: true },
+    { id: 'iced_caffe_marocchino', name: '아이스 카페 마로치노',   en: 'Iced Caffe Marocchino',    recipe: ['bean', 'choc', 'milk', 'ice'],   n: 2, sp: true },
+    { id: 'green_tea',             name: '녹차',                   en: 'Green Tea',                recipe: ['tea', 'water', 'steam'],         n: 2, sp: true },
+    { id: 'caffe_mocha',           name: '카페 모카',              en: 'Caffe Mocha',              recipe: ['bean', 'choc', 'milk', 'steam'], n: 2, sp: true },
+    { id: 'bicerin',               name: '비체린',                 en: 'Bicerin',                  recipe: ['bean', 'choc', 'milk', 'steam'], n: 2, sp: true },
+    { id: 'yuja_tea',              name: '유자차',                 en: 'Yuja Tea',                 recipe: ['fruit', 'water', 'steam'],       n: 2, sp: true },
+    { id: 'black_tea',             name: '홍차',                   en: 'Black Tea',                recipe: ['tea', 'water', 'steam'],         n: 2, sp: true },
+    { id: 'grapefruit_tea',        name: '자몽차',                 en: 'Grapefruit Tea',           recipe: ['fruit', 'water', 'steam'],       n: 2, sp: true },
+    { id: 'vin_chaud',             name: '빈스',                   en: 'Vin Chaud',                recipe: ['fruit', 'tea', 'steam'],         n: 4, sp: true },
+    { id: 'apple_cinnamon_latte',  name: '애플 시나몬 라떼',       en: 'Apple Cinnamon Latte',     recipe: ['bean', 'fruit', 'milk', 'steam'], n: 4, sp: true },
+    /* ── 일반 메뉴 50장 ── */
+    { id: 'milk_tea',              name: '밀크티',                 en: 'Milk Tea',                 recipe: ['tea', 'milk', 'steam'],          n: 3, sp: false },
+    { id: 'americano',             name: '아메리카노',             en: 'Americano',                recipe: ['bean', 'water', 'steam'],        n: 4, sp: false },
+    { id: 'white_choc_latte',      name: '화이트 초코 라떼',       en: 'White Chocolate Latte',    recipe: ['choc', 'milk', 'steam'],         n: 2, sp: false },
+    { id: 'choco_shake',           name: '초코 쉐이크',            en: 'Chocolate Shake',          recipe: ['choc', 'milk', 'ice'],           n: 2, sp: false },
+    { id: 'con_panna',             name: '콘 판나',                en: 'Con Panna',                recipe: ['bean', 'milk', 'steam'],         n: 2, sp: false },
+    { id: 'iced_cocoa',            name: '아이스 코코아',          en: 'Iced Cocoa',               recipe: ['choc', 'milk', 'ice'],           n: 2, sp: false },
+    { id: 'iced_white_choc_latte', name: '아이스 화이트 초코 라떼', en: 'Iced White Chocolate Latte', recipe: ['choc', 'milk', 'ice'],       n: 2, sp: false },
+    { id: 'vanilla_caffe_latte',   name: '바닐라 카페 라떼',       en: 'Vanilla Caffe Latte',      recipe: ['bean', 'milk', 'steam'],         n: 2, sp: false },
+    { id: 'iced_americano',        name: '아이스 아메리카노',      en: 'Iced Americano',           recipe: ['bean', 'water', 'ice'],          n: 4, sp: false },
+    { id: 'iced_vanilla_caffe_latte', name: '아이스 바닐라 카페 라떼', en: 'Iced Vanilla Caffe Latte', recipe: ['bean', 'milk', 'ice'],       n: 2, sp: false },
+    { id: 'espresso_doppio',       name: '에스프레소 도피오',      en: 'Espresso Doppio',          recipe: ['bean', 'bean', 'steam'],         n: 4, sp: false },
+    { id: 'cocoa',                 name: '코코아',                 en: 'Cocoa',                    recipe: ['choc', 'milk', 'steam'],         n: 2, sp: false },
+    { id: 'einspanner',            name: '아인슈패너',             en: 'Einspänner',               recipe: ['bean', 'milk', 'steam'],         n: 2, sp: false },
+    { id: 'strawberry_latte',      name: '딸기 라떼',              en: 'Strawberry Latte',         recipe: ['fruit', 'milk', 'ice'],          n: 2, sp: false },
+    { id: 'iced_caffe_latte',      name: '아이스 카페 라떼',       en: 'Iced Caffe Latte',         recipe: ['bean', 'milk', 'ice'],           n: 2, sp: false },
+    { id: 'caffe_latte',           name: '카페 라떼',              en: 'Caffe Latte',              recipe: ['bean', 'milk', 'steam'],         n: 2, sp: false },
+    { id: 'citrus_coffee',         name: '시트러스 커피',          en: 'Citrus Coffee',            recipe: ['bean', 'fruit', 'ice'],          n: 2, sp: false },
+    { id: 'iced_milk_tea',         name: '아이스 밀크티',          en: 'Iced Milk Tea',            recipe: ['tea', 'milk', 'ice'],            n: 3, sp: false },
+    { id: 'mazagran',              name: '마자그란',               en: 'Mazagran',                 recipe: ['bean', 'fruit', 'ice'],          n: 2, sp: false },
+    { id: 'iced_einspanner',       name: '아이스 아인슈패너',      en: 'Iced Einspänner',          recipe: ['bean', 'milk', 'ice'],           n: 2, sp: false },
+    { id: 'latte_macchiato',       name: '라떼 마키아토',          en: 'Latte Macchiato',          recipe: ['bean', 'milk', 'steam'],         n: 2, sp: false }
+  ];
+  ORDER_TYPES.forEach(function (t) { t.sorted = t.recipe.slice().sort().join(','); });
+
+  // 업그레이드 타일 6종 (규칙서 7쪽)
+  var UPGRADES = [
+    { id: 'pawn2',   name: '게임말×2',        short: '다른 말 칸에서 2배',       desc: '다른 게임말이 있는 칸에서 재료 토큰을 2배로 받습니다. (2인은 내 다른 말을 지나칠 때도)' },
+    { id: 'dest2',   name: '도착점×2',        short: '이동 마친 칸 2배',         desc: '이동을 마친 칸에서 재료 토큰을 2배로 받습니다.' },
+    { id: 'corner2', name: '꼭짓점×2',        short: '네 꼭짓점 칸 2배',         desc: '재료판의 네 꼭짓점 칸에서 재료 토큰을 2배로 받습니다.' },
+    { id: 'spec2',   name: '스페셜티 재료×2', short: '과일·초콜릿·물·찻잎 2배', desc: '과일, 초콜릿, 물, 찻잎 칸에서 재료 토큰을 2배로 받습니다.' },
+    { id: 'diag',    name: '대각선 이동',     short: '대각선으로도 이동',        desc: '대각선 칸으로도 이동할 수 있습니다.' },
+    { id: 'jump1',   name: '첫 이동 점프',    short: '첫 칸 포기 → +1칸',        desc: '처음 이동한 칸에서 재료 토큰을 받지 않으면, 이번 차례에 한 번 더 이동할 수 있습니다.' }
+  ];
+  var UP_BY_ID = {};
+  UPGRADES.forEach(function (u) { UP_BY_ID[u.id] = u; });
+
+  // 첫 게임 추천 조합 (규칙서 2쪽 그림): 게임말×2 · 꼭짓점×2 · 스페셜티 재료×2 · 대각선 이동
+  var RECOMMEND_COMBO = ['pawn2', 'corner2', 'spec2', 'diag'];
+
+  var COLORS = [
+    { name: '빨간색', main: '#D8434E' },
+    { name: '노란색', main: '#E8A61E' },
+    { name: '파란색', main: '#3574C9' },
+    { name: '초록색', main: '#3F9553' }
+  ];
+
+  var STEP_DEFS = [
+    { n: 1, label: '업그레이드', tag: '선택' },
+    { n: 2, label: '이동',       tag: '필수' },
+    { n: 3, label: '재료 담기',  tag: '필수' },
+    { n: 4, label: '주문 처리',  tag: '선택' },
+    { n: 5, label: '시간의 흐름', tag: '필수' }
+  ];
+
+  var END_REASON_TEXT = { deck: '주문 카드 더미 소진', dislike: '싫어요 카드 5장' };
+
+  /* ------------------------------------------------------------------ *
+   *  2. SVG 아이콘 (자체 제작 — 상업 일러스트 0)
+   * ------------------------------------------------------------------ */
+
+  var ING_PATH = {
+    bean: '<ellipse cx="12" cy="12" rx="6.4" ry="9" transform="rotate(28 12 12)" fill="#6B4226"/><path d="M8.2 5.6 C 11.4 9, 12.6 15, 15.8 18.4" fill="none" stroke="#F3E2CC" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="10" cy="9" rx="1.2" ry="2.2" transform="rotate(28 10 9)" fill="#8C5A38" opacity=".75"/>',
+    milk: '<path d="M12 2.5 C 8 8.4, 5 12.2, 5 15.2 A 7 7 0 0 0 19 15.2 C 19 12.2, 16 8.4, 12 2.5 Z" fill="#FCF8F0" stroke="#8D97A3" stroke-width="1.7"/><path d="M8.6 15.6 A 3.6 3.6 0 0 0 11 19" fill="none" stroke="#D5DBE2" stroke-width="1.5" stroke-linecap="round"/>',
+    steam: '<path d="M7.5 20.5 C 4.5 17.4, 10.5 15.4, 7.5 12.4 C 5.1 10, 9.5 8.4, 7.5 5.4" fill="none" stroke="#DC5B49" stroke-width="2.1" stroke-linecap="round"/><path d="M12.5 21 C 9.5 17.9, 15.5 15.9, 12.5 12.9 C 10.1 10.5, 14.5 8.9, 12.5 5.9" fill="none" stroke="#DC5B49" stroke-width="2.1" stroke-linecap="round"/><path d="M17.5 20.5 C 14.5 17.4, 20.5 15.4, 17.5 12.4 C 15.1 10, 19.5 8.4, 17.5 5.4" fill="none" stroke="#DC5B49" stroke-width="2.1" stroke-linecap="round"/>',
+    ice: '<rect x="3.2" y="7.6" width="10.6" height="10.6" rx="2.6" transform="rotate(-8 8.5 12.9)" fill="#E8F7FF" stroke="#5AA7D6" stroke-width="1.6"/><rect x="10.4" y="6.8" width="10.6" height="10.6" rx="2.6" transform="rotate(9 15.7 12.1)" fill="#FFFFFF" stroke="#5AA7D6" stroke-width="1.6"/><path d="M13.4 9.4 L15.8 14.8" stroke="#BFE4F7" stroke-width="1.2" stroke-linecap="round"/>',
+    fruit: '<circle cx="12" cy="12" r="9.2" fill="#F59A33" stroke="#D9741A" stroke-width="1.6"/><circle cx="12" cy="12" r="6.7" fill="#FFD18A"/><path d="M12 5.3 V 12 M12 12 L 17.8 8.6 M12 12 L 17.8 15.4 M12 12 L 12 18.7 M12 12 L 6.2 15.4 M12 12 L 6.2 8.6" stroke="#E2821F" stroke-width="1.2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="#FFF3D6"/>',
+    water: '<path d="M12 2.5 C 8 8.4, 5 12.2, 5 15.2 A 7 7 0 0 0 19 15.2 C 19 12.2, 16 8.4, 12 2.5 Z" fill="#4F9BE6" stroke="#2B64A8" stroke-width="1.6"/><ellipse cx="9.6" cy="15.2" rx="1.7" ry="2.3" fill="#BFE0FF" opacity=".85"/>',
+    tea: '<path d="M4.5 17.6 C 5 10.5, 11 5, 19.5 4.5 C 19.5 12.5, 14.5 19.2, 4.5 17.6 Z" fill="#69B257" stroke="#3E7A2F" stroke-width="1.6"/><path d="M5.8 16.8 C 9.5 13.4, 13.5 10, 18 6.5" fill="none" stroke="#2F6224" stroke-width="1.5" stroke-linecap="round"/><path d="M9.6 13.8 L 8.4 11 M12.6 11.2 L 11.4 8.4 M15.2 9.2 L 14.2 6.4" stroke="#2F6224" stroke-width="1.1" stroke-linecap="round"/>',
+    choc: '<rect x="4" y="4.5" width="16" height="15" rx="2.6" fill="#6E4527"/><rect x="5.6" y="6.1" width="12.8" height="11.8" rx="1.5" fill="#8A5A36"/><path d="M5.6 12 H18.4 M12 6.1 V17.9" stroke="#5A3620" stroke-width="1.5"/><path d="M7.1 8.2 L 8.8 8.2" stroke="#BD8860" stroke-width="1.2" stroke-linecap="round"/>'
+  };
+  var COOKIE_SVG = '<circle cx="12" cy="12" r="9" fill="#E9B567" stroke="#B57B35" stroke-width="1.6"/><circle cx="9" cy="9.5" r="1.5" fill="#6B4226"/><circle cx="14.6" cy="8.6" r="1.3" fill="#6B4226"/><circle cx="15.2" cy="14" r="1.5" fill="#6B4226"/><circle cx="9.8" cy="15" r="1.3" fill="#6B4226"/><circle cx="12.4" cy="12" r="1.1" fill="#6B4226"/>';
+  var PAWN_SVG = '<circle cx="12" cy="7" r="3.4" fill="#fff"/><path d="M5.6 21 C 5.6 15, 8.3 11.8, 12 11.8 C 15.7 11.8, 18.4 15, 18.4 21 Z" fill="#fff"/>';
+  var CROWN_SVG = '<path d="M3 18 L5 8 L9.5 12 L12 5 L14.5 12 L19 8 L21 18 Z" fill="#F2B631" stroke="#C98A12" stroke-width="1.4" stroke-linejoin="round"/><rect x="4" y="18" width="16" height="2.2" rx="1" fill="#C98A12"/>';
+  function crownSvg(size) {
+    size = size || 40;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true">' + CROWN_SVG + '</svg>';
+  }
+  var SNOW_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V21 M4.4 7.5 L19.6 16.5 M19.6 7.5 L4.4 16.5" fill="none" stroke="#6FA8D6" stroke-width="1.7" stroke-linecap="round"/><path d="M9.6 5 L12 7 L14.4 5 M9.6 19 L12 17 L14.4 19 M5.2 10.4 L7.8 11.6 L7.2 8.7 M18.8 13.6 L16.2 12.4 L16.8 15.3" fill="none" stroke="#6FA8D6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var MUG_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8 H16.5 V14.5 A 5.5 5.5 0 0 1 11 20 H10 A 5.5 5.5 0 0 1 4.5 14.5 Z" fill="#fff" stroke="#8E5F3D" stroke-width="1.5"/><path d="M16.5 10.5 H18.5 A 2.6 2.6 0 0 1 18.5 15.7 H16.5" fill="none" stroke="#8E5F3D" stroke-width="1.5"/></svg>';
+
+  // 업그레이드 타일 아이콘 (앞면 빨간 타일에 흰 그림)
+  var UP_PATH = {
+    pawn2: '<rect x="2.5" y="5" width="11" height="13.5" rx="2" fill="none" stroke="#fff" stroke-width="1.2" opacity=".9"/><circle cx="6.6" cy="10" r="1.5" fill="#fff"/><path d="M4.4 15.6 c0-2 1-3.1 2.2-3.1 s2.2 1.1 2.2 3.1 z" fill="#fff"/><circle cx="10.6" cy="10" r="1.5" fill="#fff"/><path d="M8.4 15.6 c0-2 1-3.1 2.2-3.1 s2.2 1.1 2.2 3.1 z" fill="#fff"/><text x="14.6" y="14.6" font-size="7.6" font-weight="900" fill="#fff" font-family="Arial,sans-serif">×2</text>',
+    dest2: '<path d="M4.5 19.5 V 4.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 5.5 H13.5 L11.4 8.8 L13.5 12 H4.5 Z" fill="#fff"/><circle cx="17.2" cy="10.4" r="2.1" fill="#fff"/><path d="M13.8 18 c0-2 1.4-3.3 3.4-3.3 s3.4 1.3 3.4 3.3 z" fill="#fff"/>',
+    corner2: '<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="4" y="4" width="5" height="5" fill="#fff"/><rect x="15" y="4" width="5" height="5" fill="#fff"/><rect x="4" y="15" width="5" height="5" fill="#fff"/><rect x="15" y="15" width="5" height="5" fill="#fff"/><text x="8.4" y="14.7" font-size="7" font-weight="900" fill="#fff" font-family="Arial,sans-serif">×2</text>',
+    spec2: '<rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M5 9.5 L9.5 5 M5 15 L15 5 M9.5 19 L19 9.5 M14.5 19 L19 14.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><text x="8.4" y="14.4" font-size="7" font-weight="900" fill="#fff" font-family="Arial,sans-serif">×2</text>',
+    diag: '<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10.2" r="2.2" fill="#fff"/><path d="M8.4 16.8 c0-2.3 1.6-3.7 3.6-3.7 s3.6 1.4 3.6 3.7 z" fill="#fff"/><path d="M6.2 6.2 L9 9 M17.8 6.2 L15 9 M6.2 17.8 L9 15 M17.8 17.8 L15 15" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+    jump1: '<path d="M3.5 19.5 H20.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M6 16 C 7 7.5, 15 6.5, 17.5 13" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 13 l-2.8 -1.1 M17.5 13 l1.2 -2.7" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.6" cy="15.2" r="2" fill="#fff"/>'
+  };
+
+  function ingIcon(ing, size) {
+    size = size || 24;
+    return '<svg class="cr-ing-svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true">' + ING_PATH[ing] + '</svg>';
+  }
+  function cookieIcon(size) {
+    size = size || 16;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true">' + COOKIE_SVG + '</svg>';
+  }
+  function pawnIcon(size) {
+    size = size || 20;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true">' + PAWN_SVG + '</svg>';
+  }
+  function upgradeIcon(id, size) {
+    size = size || 24;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true">' + UP_PATH[id] + '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  3. 상태
+   * ------------------------------------------------------------------ */
+
+  var CFG = {
+    numPlayers: 3,
+    names: ['엄마', '아빠', '아이', '친구'],
+    colors: [0, 1, 2, 3],
+    startSeat: 0,
+    cupCounts: [3, 3, 3, 3],
+    upgrades: RECOMMEND_COMBO.slice(),
+    boardMode: 'basic'
+  };
+
+  var S = null;                 // 진행 중인 게임 상태 (null = 설정 화면)
+  var rootEl = null;            // 마운트된 컨테이너
+  var opts = null;              // { onHome, openManual }
+  var flashMsg = null;
+  var flashTimer = null;
+  var ownManualOpen = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function shuffleInPlace(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function flash(msg) {
+    flashMsg = msg || null;
+    if (flashTimer) clearTimeout(flashTimer);
+    if (flashMsg) {
+      flashTimer = setTimeout(function () { flashMsg = null; try { render(); } catch (e) {} }, 2600);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  4. 게임 만들기 / 기본 규칙 함수
+   * ------------------------------------------------------------------ */
+
+  function makeBoard(mode) {
+    if (mode !== 'random') return DEFAULT_BOARD.map(function (row) { return row.slice(); });
+    var b = [[null, null, null, null], [null, null, null, null], [null, null, null, null], [null, null, null, null]];
+    var spec = shuffleInPlace(SPEC_INGS.slice());
+    for (var i = 0; i < SNOW_CELLS.length; i++) {
+      b[SNOW_CELLS[i][0]][SNOW_CELLS[i][1]] = spec[i];
+    }
+    var basics = shuffleInPlace(BASIC_TILES.slice());
+    var k = 0;
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+      if (b[r][c] === null) b[r][c] = basics[k++];
+    }
+    return b;
+  }
+
+  function buildDeck(nPlayers) {
+    var cards = [];
+    ORDER_TYPES.forEach(function (t, ti) {
+      for (var i = 0; i < t.n; i++) cards.push({ tid: ti, uid: ti + '-' + i });
+    });
+    shuffleInPlace(cards);
+    var remove = nPlayers === 2 ? 20 : nPlayers === 3 ? 10 : 0;
+    return cards.slice(0, cards.length - remove); // 2인 70 / 3인 80 / 4인 90
+  }
+
+  function startGame() {
+    var n = CFG.numPlayers;
+    var s = CFG.startSeat;
+    if (s >= n) s = 0;
+    var players = [];
+    for (var i = 0; i < n; i++) {
+      var cups = [];
+      for (var k = 0; k < CFG.cupCounts[i]; k++) cups.push([]);
+      players.push({
+        seat: i,
+        name: (CFG.names[i] || '').trim() || ('플레이어 ' + (i + 1)),
+        color: CFG.colors[i],
+        cupCount: CFG.cupCounts[i],
+        cups: cups,
+        likes: 0,
+        dislikes: 0,
+        cookies: 1,
+        pawns: [],
+        upgrades: CFG.upgrades.map(function (id) { return { id: id, active: false }; }),
+        queue: [[], [], [], []]
+      });
+    }
+    var pawnsPer = (n === 2) ? 2 : 1;
+    players.forEach(function (p) {
+      for (var k = 0; k < pawnsPer; k++) p.pawns.push({ r: -1, c: -1 });
+    });
+
+    var deck = buildDeck(n);
+    function draw() { return deck.pop(); }
+
+    // 주문 카드 배분: 각자 1번 옆에 1장, 2번 옆에 1장. 시작 플레이어는 1번 옆에 1장 더.
+    players.forEach(function (p) {
+      p.queue[0].push(draw());
+      p.queue[1].push(draw());
+    });
+    players[s].queue[0].push(draw());
+
+    // 초기 말 배치 순서: 시작 플레이어의 왼쪽부터 돌고, 시작 플레이어가 마지막. 2인은 2개씩 번갈아.
+    var pattern = [];
+    for (var d = 1; d < n; d++) pattern.push((s + d) % n);
+    pattern.push(s);
+    var order = [];
+    for (var rep = 0; rep < pawnsPer; rep++) order = order.concat(pattern);
+
+    S = {
+      n: n,
+      boardMode: CFG.boardMode,
+      players: players,
+      board: makeBoard(CFG.boardMode),
+      deck: deck,
+      discard: 0,
+      startSeat: s,
+      current: s,
+      closed: false,
+      endReasons: [],
+      phase: 'place',
+      placement: { order: order, pos: 0 },
+      turn: null
+    };
+    flash('재료판과 주문 카드 90장 중 ' + deck.length + '장을 준비했어요 · 초기 배치를 시작합니다');
+    render();
+  }
+
+  function occAt(r, c) {
+    var out = [];
+    if (!S) return out;
+    for (var s = 0; s < S.players.length; s++) {
+      var pl = S.players[s];
+      for (var i = 0; i < pl.pawns.length; i++) {
+        if (pl.pawns[i].r === r && pl.pawns[i].c === c) out.push({ seat: s, idx: i });
+      }
+    }
+    return out;
+  }
+  function activeUpSet(p) {
+    var set = {};
+    p.upgrades.forEach(function (u) { if (u.active) set[u.id] = true; });
+    return set;
+  }
+  function activeUpCount(p) {
+    var k = 0; p.upgrades.forEach(function (u) { if (u.active) k++; }); return k;
+  }
+  function canActivate(p) {
+    if (p.likes < 3) return false;
+    for (var i = 0; i < p.upgrades.length; i++) if (!p.upgrades[i].active) return true;
+    return false;
+  }
+  function groupIngs(list) {
+    var counts = {};
+    list.forEach(function (ing) { counts[ing] = (counts[ing] || 0) + 1; });
+    var out = [];
+    ING_ORDER.forEach(function (ing) { if (counts[ing]) out.push({ ing: ing, n: counts[ing] }); });
+    return out;
+  }
+  function queueCount(p) { return p.queue[0].length + p.queue[1].length + p.queue[2].length + p.queue[3].length; }
+
+  function startTurn() {
+    var p = S.players[S.current];
+    S.turn = {
+      step: 1,
+      pawnIdx: (p.pawns.length === 1 ? 0 : null),
+      stepsLeft: 3,
+      stepsTaken: 0,
+      collected: {},
+      stepGains: [],
+      jumpUsed: false,
+      jumpAvail: false,
+      processed: 0,
+      activated: false,
+      selectedIng: null
+    };
+    if (!canActivate(p)) S.turn.step = 2; // 활성화 불가(좋아요 3장 미만 등)면 1단계를 건너뛰고 이동으로
+  }
+
+  function viewSeat() {
+    if (S.phase === 'place') {
+      var pos = Math.min(S.placement.pos, S.placement.order.length - 1);
+      return S.placement.order[pos];
+    }
+    return S.current;
+  }
+
+  /* ---------- 초기 배치 ---------- */
+  function placePawn(r, c) {
+    if (!S || S.phase !== 'place') return;
+    if (S.placement.pos >= S.placement.order.length) return;
+    if (occAt(r, c).length > 0) { flash('이미 다른 말이 있는 칸이에요 — 빈 칸을 골라 주세요'); render(); return; }
+    var seat = S.placement.order[S.placement.pos];
+    var p = S.players[seat];
+    var pawIdx = -1;
+    for (var k = 0; k < p.pawns.length; k++) if (p.pawns[k].r < 0) { pawIdx = k; break; }
+    if (pawIdx < 0) return;
+    p.pawns[pawIdx].r = r; p.pawns[pawIdx].c = c;
+    var ing = S.board[r][c];
+    var cupIdx = Math.min(pawIdx, p.cups.length - 1);
+    p.cups[cupIdx].push(ing);
+    S.placement.pos++;
+    var msg = p.name + (p.pawns.length > 1 ? ' ' + (pawIdx + 1) + '번째 말' : ' 말') + ' → ' + ING[ing].name + ' 토큰을 컵 ' + (cupIdx + 1) + '에 담았어요';
+    if (S.placement.pos >= S.placement.order.length) {
+      S.phase = 'play';
+      S.current = S.startSeat;
+      startTurn();
+      flash('초기 배치 완료! ' + S.players[S.current].name + '부터 차례를 시작합니다');
+    } else {
+      flash(msg);
+    }
+    render();
+  }
+
+  /* ---------- 이동 ---------- */
+  function gainFor(p, pawnIdx, r, c, isFinal) {
+    var up = activeUpSet(p);
+    var ing = S.board[r][c];
+    var mult = 1, tags = [];
+    var others = occAt(r, c).filter(function (o) { return !(o.seat === S.current && o.idx === pawnIdx); });
+    if (up.pawn2 && others.length > 0) { mult *= 2; tags.push('게임말×2'); }
+    if (up.corner2 && isCorner(r, c)) { mult *= 2; tags.push('꼭짓점×2'); }
+    if (up.spec2 && ING[ing].spec) { mult *= 2; tags.push('스페셜티×2'); }
+    if (isFinal && up.dest2) { mult *= 2; tags.push('도착점×2'); }
+    return { ing: ing, n: mult, tags: tags };
+  }
+  function addGain(gain, sign) {
+    var t = S.turn, ing = gain.ing;
+    var cur = t.collected[ing] || 0;
+    var nv = cur + sign * gain.n;
+    if (nv > 0) t.collected[ing] = nv; else delete t.collected[ing];
+  }
+  function bfsReach(p, pawnIdx, maxSteps) {
+    var out = {};
+    if (maxSteps <= 0) return out;
+    var pawn = p.pawns[pawnIdx];
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    if (activeUpSet(p).diag) dirs = dirs.concat([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+    var seen = {}; seen[pawn.r + '-' + pawn.c] = 0;
+    var q = [[pawn.r, pawn.c, 0]];
+    while (q.length) {
+      var cur = q.shift();
+      if (cur[2] >= maxSteps) continue;
+      for (var i = 0; i < dirs.length; i++) {
+        var nr = cur[0] + dirs[i][0], nc = cur[1] + dirs[i][1];
+        if (nr < 0 || nr > 3 || nc < 0 || nc > 3) continue;
+        var key = nr + '-' + nc;
+        if (seen[key] !== undefined) continue;
+        seen[key] = cur[2] + 1;
+        out[key] = cur[2] + 1;
+        q.push([nr, nc, cur[2] + 1]);
+      }
+    }
+    return out;
+  }
+  function isValidTarget(p, pawnIdx, r, c) {
+    var t = S.turn;
+    var pawn = p.pawns[pawnIdx];
+    var dr = r - pawn.r, dc = c - pawn.c;
+    var adr = Math.abs(dr), adc = Math.abs(dc);
+    var orth = (adr + adc === 1);
+    var diag = (adr === 1 && adc === 1 && !!activeUpSet(p).diag);
+    if (!orth && !diag) return false;
+    var occupied = occAt(r, c).some(function (o) { return !(o.seat === S.current && o.idx === pawnIdx); });
+    if (occupied) {
+      // 다른 말이 있는 칸은 통과만 가능 — 딛고 나갈 수 있을 때만(남은 이동이 있거나 쿠키가 있을 때)
+      if (!(t.stepsLeft - 1 > 0 || p.cookies > 0)) return false;
+    }
+    return true;
+  }
+  function pawnOnOther(p, pawnIdx) {
+    var pawn = p.pawns[pawnIdx];
+    return occAt(pawn.r, pawn.c).some(function (o) { return !(o.seat === S.current && o.idx === pawnIdx); });
+  }
+  function moveOne(r, c) {
+    var t = S.turn, p = S.players[S.current];
+    var pawn = p.pawns[t.pawnIdx];
+    t.stepsLeft--; t.stepsTaken++;
+    pawn.r = r; pawn.c = c;
+    var g = gainFor(p, t.pawnIdx, r, c, false);
+    addGain(g, +1);
+    t.stepGains.push({ r: r, c: c, gain: g, skipped: false });
+    if (t.stepsTaken === 1) {
+      if (activeUpSet(p).jump1) t.jumpAvail = true;
+    } else {
+      t.jumpAvail = false;
+    }
+    render();
+  }
+  function useCookie() {
+    var t = S.turn, p = S.players[S.current];
+    if (S.phase !== 'play' || t.step !== 2 || t.pawnIdx === null || p.cookies <= 0) return;
+    p.cookies--; t.stepsLeft++;
+    flash('🍪 쿠키 1개 사용 → 이동 ' + t.stepsLeft + '칸 남음 (이동한 칸의 재료도 받아요)');
+    render();
+  }
+  function useJump() {
+    var t = S.turn;
+    if (S.phase !== 'play' || t.step !== 2 || !t.jumpAvail || t.jumpUsed) return;
+    var g0 = t.stepGains[0];
+    if (g0 && !g0.skipped) { addGain(g0.gain, -1); g0.skipped = true; }
+    t.jumpUsed = true; t.jumpAvail = false; t.stepsLeft++;
+    flash('🦘 첫 이동 점프! 첫 칸 재료를 받지 않고 한 번 더 이동할 수 있어요 (+1칸)');
+    render();
+  }
+  function finishMove() {
+    var t = S.turn, p = S.players[S.current];
+    if (S.phase !== 'play' || t.step !== 2) return;
+    if (t.stepsTaken < 1) { flash('이동은 필수예요 — 1칸 이상 움직여 주세요'); render(); return; }
+    if (pawnOnOther(p, t.pawnIdx)) { flash('다른 말이 있는 칸에서는 멈출 수 없어요 — 한 칸 더 이동하거나 🍪 쿠키를 쓰세요'); render(); return; }
+    var lastG = t.stepGains[t.stepGains.length - 1];
+    if (activeUpSet(p).dest2 && lastG && !lastG.skipped) {
+      addGain(lastG.gain, +1);
+      lastG.gain.tags.push('도착점×2');
+      lastG.final = true;
+    }
+    t.step = 3;
+    render();
+  }
+
+  /* ---------- 재료 담기 ---------- */
+  function addToCup(cupIdx) {
+    var t = S.turn, p = S.players[S.current];
+    if (S.phase !== 'play' || t.step !== 3) return;
+    var ing = t.selectedIng;
+    if (!ing) { flash('먼저 담을 재료 칩을 누른 뒤 컵을 눌러 주세요'); render(); return; }
+    if (!(t.collected[ing] > 0)) return;
+    p.cups[cupIdx].push(ing);
+    t.collected[ing]--;
+    if (t.collected[ing] <= 0) { delete t.collected[ing]; t.selectedIng = null; }
+    render();
+  }
+  function emptyCup(cupIdx) {
+    var t = S.turn, p = S.players[S.current];
+    if (S.phase !== 'play' || t.step < 2 || t.step > 4) return;
+    if (!p.cups[cupIdx] || p.cups[cupIdx].length === 0) return;
+    p.cups[cupIdx] = [];
+    flash('컵 ' + (cupIdx + 1) + '을 비웠어요 — 재료는 공급처로 돌아갔어요');
+    render();
+  }
+  function finishFill() {
+    var t = S.turn;
+    if (S.phase !== 'play' || t.step !== 3) return;
+    var left = 0;
+    Object.keys(t.collected).forEach(function (k) { left += t.collected[k]; });
+    t.collected = {}; t.selectedIng = null; t.step = 4;
+    flash(left > 0 ? '담지 않은 재료 ' + left + '개는 공급처로 돌아갔어요 — 4. 주문 처리로' : '컵에 재료를 다 담았어요 — 4. 주문 처리로');
+    render();
+  }
+
+  /* ---------- 주문 처리 ---------- */
+  function matchingCups(p, card) {
+    var T = ORDER_TYPES[card.tid];
+    var out = [];
+    for (var i = 0; i < p.cups.length; i++) {
+      var cup = p.cups[i];
+      if (cup.length !== T.recipe.length) continue;
+      if (cup.slice().sort().join(',') === T.sorted) out.push(i);
+    }
+    return out;
+  }
+  function processOrder(slot, idx, cupIdx) {
+    var t = S.turn, p = S.players[S.current];
+    if (S.phase !== 'play' || t.step !== 4) return;
+    var card = p.queue[slot] && p.queue[slot][idx];
+    if (!card) return;
+    if (matchingCups(p, card).indexOf(cupIdx) < 0) return;
+    var T = ORDER_TYPES[card.tid];
+    p.cups[cupIdx] = [];
+    p.queue[slot].splice(idx, 1);
+    p.likes++; t.processed++;
+    var msg = '✅ ' + T.name + ' 완성! 👍 좋아요 +1';
+    if (T.sp) { p.cookies++; msg += ' · 특제 메뉴 🍪 쿠키 +1'; }
+    flash(msg + ' (이번 차례 처리 ' + t.processed + '장)');
+    render();
+  }
+  function setClosed(reason) {
+    S.closed = true;
+    if (S.endReasons.indexOf(reason) < 0) S.endReasons.push(reason);
+  }
+  function finishOrders() {
+    var t = S.turn;
+    if (S.phase !== 'play' || t.step !== 4) return;
+    var K = t.processed;
+    var msg = '';
+    if (K > 0) {
+      var n = S.n;
+      var recipients = (n === 2) ? [(S.current + 1) % n] : [(S.current + 1) % n, (S.current + 2) % n];
+      var short = false;
+      for (var round = 0; round < K; round++) {
+        for (var i = 0; i < recipients.length; i++) {
+          if (S.deck.length === 0) { short = true; continue; }
+          S.players[recipients[i]].queue[0].push(S.deck.pop());
+        }
+      }
+      if (short) setClosed('deck');
+      var names = recipients.map(function (s) { return S.players[s].name; }).join('·');
+      msg = '주문 쇄도! 처리한 ' + K + '장만큼 ' + names + '이(가) 1번 대기열에 카드 ' + K + '장씩 받았어요';
+      if (short) msg += ' · 덱이 부족해 시작 토큰이 CLOSED로 뒤집혔어요';
+    }
+    t.step = 5;
+    flash(msg || '4. 주문 처리 마침 — 5. 시간의 흐름으로');
+    render();
+  }
+
+  /* ---------- 시간의 흐름 ---------- */
+  function doTimeFlow() {
+    var t = S.turn;
+    if (S.phase !== 'play' || t.step !== 5) return;
+    var p = S.players[S.current];
+    var missed = p.queue[3].slice();
+    var msgs = [];
+    if (missed.length > 0) {
+      p.dislikes += missed.length;
+      p.cookies += missed.length;
+      msgs.push('주문 ' + missed.length + '장이 밀려 👎 싫어요 +' + missed.length + ' · 🍪 쿠키 +' + missed.length);
+      if (p.dislikes >= 5) setClosed('dislike');
+    }
+    p.queue[3] = p.queue[2]; p.queue[2] = p.queue[1]; p.queue[1] = p.queue[0]; p.queue[0] = [];
+    if (S.n === 2) {
+      if (S.deck.length > 0) {
+        p.queue[0].push(S.deck.pop());
+        msgs.push('2인 규칙: 새 주문 카드 1장을 1번 대기열에 놓았어요');
+      } else {
+        setClosed('deck');
+        msgs.push('덱에 카드가 없어 시작 토큰이 CLOSED로 뒤집혔어요');
+      }
+    }
+    var lastSeat = (S.startSeat + S.n - 1) % S.n;
+    if (S.closed && S.current === lastSeat) {
+      S.phase = 'end';
+      flashMsg = null;
+      if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+    } else {
+      S.current = (S.current + 1) % S.n;
+      startTurn();
+      msgs.unshift('🕒 시간의 흐름 — 이제 ' + S.players[S.current].name + ' 차례!');
+      flash(msgs.join(' · '));
+    }
+    render();
+  }
+
+  /* ---------- 업그레이드 활성화 ---------- */
+  function doActivate(id) {
+    var t = S.turn, p = S.players[S.current];
+    if (S.phase !== 'play' || t.step !== 1) return;
+    var u = null;
+    p.upgrades.forEach(function (x) { if (x.id === id) u = x; });
+    if (!u || u.active || p.likes < 3) return;
+    p.likes -= 3;
+    u.active = true;
+    t.activated = true;
+    t.step = 2;
+    flash('⬆ ' + p.name + ': 좋아요 3장을 버리고 「' + UP_BY_ID[id].name + '」 활성화! 이번 차례부터 적용돼요 (+5점)');
+    render();
+  }
+  function skipStep1() {
+    if (S.phase !== 'play' || S.turn.step !== 1) return;
+    S.turn.step = 2;
+    render();
+  }
+
+  /* ---------- 점수 계산 (겨울 버전) ---------- */
+  function computeResults() {
+    var rows = S.players.map(function (p, i) {
+      var ups = p.upgrades.filter(function (u) { return u.active; });
+      return {
+        p: p, idx: i,
+        likes: p.likes,
+        dislikes: p.dislikes,
+        ups: ups.length,
+        upsList: ups,
+        cookies: p.cookies,
+        score: p.likes * 2 + ups.length * 5 - p.dislikes
+      };
+    });
+    rows.sort(function (a, b) { return (b.score - a.score) || (b.likes - a.likes) || (b.cookies - a.cookies); });
+    var top = rows[0];
+    rows.forEach(function (r, k) {
+      r.rank = k + 1;
+      r.win = (r.score === top.score && r.likes === top.likes && r.cookies === top.cookies);
+      r.tieScore = (!r.win && r.score === top.score);
+    });
+    return rows;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  5. 화면 그리기 — 설정
+   * ------------------------------------------------------------------ */
+
+  function flashHTML() {
+    if (!flashMsg) return '';
+    return '<div class="cr-toast">' + esc(flashMsg) + '</div>';
+  }
+
+  function upgradeOptHTML(u) {
+    var on = CFG.upgrades.indexOf(u.id) >= 0;
+    return '<button type="button" class="cr-upopt' + (on ? ' on' : '') + '" data-act="up" data-id="' + u.id + '" aria-pressed="' + on + '">' +
+      '<span class="cr-up-ic">' + upgradeIcon(u.id, 24) + '</span>' +
+      '<span class="cr-up-tx"><b>' + u.name + '</b><small>' + u.short + '</small></span>' +
+      '<span class="cr-check">' + (on ? '✓' : '') + '</span>' +
+      '</button>';
+  }
+
+  function miniBoardHTML() {
+    var cell = 26;
+    var h = '<div class="cr-miniboard">';
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+      if (CFG.boardMode === 'basic') {
+        var ing = DEFAULT_BOARD[r][c];
+        h += '<span class="cr-minicell mi-' + ing + (ING[ing].spec ? ' spec' : '') + '">' + ingIcon(ing, 18) + '</span>';
+      } else {
+        if (isSnow(r, c)) h += '<span class="cr-minicell snow">' + SNOW_SVG + '</span>';
+        else h += '<span class="cr-minicell"><b>?</b></span>';
+      }
+    }
+    h += '</div>';
+    return h;
+  }
+
+  function setupHTML() {
+    var n = CFG.numPlayers;
+    var npBtns = [2, 3, 4].map(function (k) {
+      return '<button type="button" class="cr-seg' + (k === n ? ' on' : '') + '" data-act="np" data-n="' + k + '">' + k + '명</button>';
+    }).join('');
+
+    var rows = '';
+    for (var i = 0; i < 4; i++) {
+      var active = i < n;
+      var col = active ? CFG.colors[i] : i;
+      var sw = '';
+      for (var ci = 0; ci < COLORS.length; ci++) {
+        sw += '<button type="button" class="cr-sw pc' + ci + (active && col === ci ? ' on' : '') + '" data-act="color" data-i="' + i + '" data-c="' + ci + '"' + (active ? '' : ' disabled') + ' title="' + COLORS[ci].name + '" aria-label="' + COLORS[ci].name + '"></button>';
+      }
+      var cups = [3, 4].map(function (v) {
+        return '<button type="button" class="cr-seg sm' + (CFG.cupCounts[i] === v ? ' on' : '') + '" data-act="cup" data-i="' + i + '" data-v="' + v + '"' + (active ? '' : ' disabled') + '>' + v + '개</button>';
+      }).join('');
+      var isStart = active && CFG.startSeat === i;
+      rows += '<div class="cr-prow pc' + col + (active ? '' : ' off') + '">' +
+        '<span class="cr-pdot"></span>' +
+        '<div class="cr-swatches">' + sw + '</div>' +
+        '<input class="cr-namein" data-input="name" data-i="' + i + '" value="' + esc(CFG.names[i] || '') + '" maxlength="8"' + (active ? '' : ' disabled') + ' aria-label="플레이어 ' + (i + 1) + ' 이름">' +
+        '<div class="cr-cupseg" title="사용할 컵 수 — 기본 3개 · 맞춤 4개">' + cups + '</div>' +
+        '<button type="button" class="cr-startbtn' + (isStart ? ' on' : '') + '" data-act="start" data-i="' + i + '"' + (active ? '' : ' disabled') + '>' + (isStart ? '▶ 시작 플레이어' : '시작으로') + '</button>' +
+        '</div>';
+    }
+
+    var upTiles = UPGRADES.map(upgradeOptHTML).join('');
+    var upCount = CFG.upgrades.length;
+
+    return '<div class="cr-root cr-cafe cr-setup">' +
+      '<div class="cr-shead">' +
+        '<div class="cr-stitle">☕ 커피 러시 <span>겨울</span></div>' +
+        '<div class="cr-ssub">눈 내리는 겨울 카페 — 손님 주문을 처리하고 <b>평점</b>을 모아 최고의 바리스타가 되어 보세요!</div>' +
+        '<button type="button" class="cr-btn ghost" data-act="manual">📖 규칙서 보기</button>' +
+      '</div>' +
+      '<div class="cr-sbody">' +
+        '<div class="cr-spanel">' +
+          '<div class="cr-sec-title">함께하는 바리스타 <span class="cr-sec-note">인원</span><span class="cr-sright">' + npBtns + '</span></div>' +
+          '<div class="cr-plist">' + rows + '</div>' +
+          '<div class="cr-info-line">🎴 덱 장수 — <b>2인 70장</b> · <b>3인 80장</b> · <b>4인 90장</b> (스페셜티 쿠키 누적) · ' +
+          '<b>2인은 말 2개씩</b>, 상대만 주문 쇄도 · 시간의 흐름 때 카드 1장씩 받는 <b>2인 전용 규칙</b>이 자동 적용돼요.</div>' +
+          '<div class="cr-scorebox">' +
+            '<div class="cr-scorelb">게임이 끝나면 평점 계산 (겨울 버전)</div>' +
+            '<div class="cr-scorerow"><span>👍 좋아요 카드 1장</span><b>+2점</b></div>' +
+            '<div class="cr-scorerow"><span>⬆ 활성화한 업그레이드 1개</span><b>+5점</b></div>' +
+            '<div class="cr-scorerow"><span>👎 싫어요 카드 1장</span><b>−1점</b></div>' +
+            '<div class="cr-scorenote">동점이면 좋아요 수 → 쿠키 수 → 공동 우승 · 플레이 중에는 점수를 표시하지 않고 마지막에 결산해요</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cr-spanel">' +
+          '<div class="cr-sec-title">업그레이드 타일 <span class="cr-sec-note">6종 중 4종 선택</span><span class="cr-sright"><span class="cr-upcount' + (upCount === 4 ? ' ok' : '') + '">' + upCount + '/4 선택</span></span></div>' +
+          '<div class="cr-upgrid">' + upTiles + '</div>' +
+          '<div class="cr-rec">첫 게임 추천 조합: 게임말×2 · 꼭짓점×2 · 스페셜티 재료×2 · 대각선 이동 <button type="button" class="cr-link" data-act="uprecommend">추천 조합으로</button></div>' +
+          '<div class="cr-flowbox"><div class="cr-scorelb">한 차례 흐름 — 차례마다 1 → 5 순서</div><div class="cr-flowrow">' +
+            STEP_DEFS.map(function (s, k) { return '<span><i>' + s.n + '</i>' + s.label + '<small>' + s.tag + '</small></span>' + (k < STEP_DEFS.length - 1 ? '<b>›</b>' : ''); }).join('') +
+          '</div></div>' +
+          '<div class="cr-bmrow">' +
+            '<div class="cr-bmtext">' +
+              '<div class="cr-sec-title">재료판 배치</div>' +
+              '<div class="cr-bmbtns">' +
+                '<button type="button" class="cr-seg' + (CFG.boardMode === 'basic' ? ' on' : '') + '" data-act="boardmode" data-mode="basic">기본 배치</button>' +
+                '<button type="button" class="cr-seg' + (CFG.boardMode === 'random' ? ' on' : '') + '" data-act="boardmode" data-mode="random">랜덤 4×4</button>' +
+              '</div>' +
+              '<div class="cr-bmnote">' + (CFG.boardMode === 'random'
+                ? '금띠(스페셜티) 타일 4장은 <b>눈송이 칸</b>에만! 나머지 12칸은 커피콩·우유·스팀·얼음 각 3장'
+                : '규칙서 기본 4×4 — 커피콩·우유·스팀·얼음 각 3장 + 과일·초콜릿·물·찻잎 각 1장') + '</div>' +
+            '</div>' +
+            miniBoardHTML() +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cr-sfoot">' +
+        '<div class="cr-snote">기본 컵 3개 · 맞춤 규칙으로 플레이어별 <b>컵 4개</b> 사용 가능 (어린이 규칙은 사용하지 않아요)</div>' +
+        '<button type="button" class="cr-bigbtn" data-act="startgame"' + (upCount === 4 ? '' : ' disabled') + '>☕ 카페 오픈! <small>게임 시작</small></button>' +
+      '</div>' +
+      flashHTML() +
+      '</div>';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  6. 화면 그리기 — 진행 중
+   * ------------------------------------------------------------------ */
+
+  function stepsHTML(stepNow) {
+    var h = '';
+    for (var i = 0; i < STEP_DEFS.length; i++) {
+      var s = STEP_DEFS[i];
+      var cls = 'cr-step';
+      if (stepNow > 0) {
+        if (s.n < stepNow) cls += ' done';
+        else if (s.n === stepNow) cls += ' cur';
+      }
+      h += '<span class="' + cls + '"><i>' + (stepNow > 0 && s.n < stepNow ? '✓' : s.n) + '</i>' + s.label + '<small>' + s.tag + '</small></span>';
+      if (i < STEP_DEFS.length - 1) h += '<span class="cr-arrow">›</span>';
+    }
+    return h;
+  }
+
+  function topHTML(stepNow) {
+    return '<div class="cr-top">' +
+      '<div class="cr-logo">☕ 커피 러시 <span>겨울</span></div>' +
+      '<div class="cr-steps">' + stepsHTML(stepNow) + '</div>' +
+      '<div class="cr-topright">' +
+        '<span class="cr-pill" title="남은 주문 카드 더미">주문 덱 <b>' + S.deck.length + '</b>장</span>' +
+        '<span class="cr-pill' + (S.closed ? ' closed' : '') + '" title="시작 플레이어 토큰">시작 토큰 <b>' + (S.closed ? 'CLOSED' : 'OPEN') + '</b></span>' +
+        '<button type="button" class="cr-mini" data-act="manual">📖 규칙</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function boardHTML() {
+    var isPlace = S.phase === 'place';
+    var t = S.turn;
+    var cur = S.players[S.current];
+    var reach = {};
+    var showMove = (!isPlace && t.step === 2);
+    if (showMove && t.pawnIdx !== null) reach = bfsReach(cur, t.pawnIdx, t.stepsLeft);
+
+    var cells = '';
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 4; c++) {
+        var ing = S.board[r][c];
+        var def = ING[ing];
+        var occ = occAt(r, c);
+        var cls = 'cr-cell ing-' + ing + (def.spec ? ' spec' : '');
+        var dist = reach[r + '-' + c];
+        var passLb = '';
+        var clickable = false;
+
+        if (isPlace) {
+          if (occ.length === 0) { cls += ' cr-canplace'; clickable = true; }
+        } else if (showMove) {
+          var ownHere = cur.pawns.findIndex(function (pw) { return pw.r === r && pw.c === c; });
+          if (t.pawnIdx === null) {
+            if (ownHere >= 0) { cls += ' cr-pick'; clickable = true; }
+          } else {
+            var isFrom = (cur.pawns[t.pawnIdx].r === r && cur.pawns[t.pawnIdx].c === c);
+            if (isFrom) cls += ' cr-from';
+            if (dist && dist === 1 && isValidTarget(cur, t.pawnIdx, r, c)) { cls += ' cr-can'; clickable = true; }
+            else if (dist) cls += ' cr-reach';
+            if (dist && occ.length > 0 && !isFrom) passLb = '<span class="cr-passlb">통과</span>';
+            if (t.stepsTaken === 0 && ownHere >= 0 && ownHere !== t.pawnIdx) { cls += ' cr-pick'; clickable = true; }
+          }
+        }
+
+        var pawns = '';
+        if (occ.length) {
+          pawns = '<span class="cr-pawns">';
+          for (var k = 0; k < occ.length; k++) {
+            var o = occ[k];
+            var pl = S.players[o.seat];
+            var selThis = (showMove && o.seat === S.current && t.pawnIdx !== null && o.idx === t.pawnIdx);
+            pawns += '<span class="cr-pawn pc' + pl.color + (selThis ? ' sel' : '') + '" title="' + esc(pl.name) + ' 말">' + pawnIcon(18) +
+              '<i>' + esc(pl.name.slice(0, 2)) + ((pl.pawns.length > 1) ? (o.idx + 1) : '') + '</i></span>';
+          }
+          pawns += '</span>';
+        }
+
+        cells += '<button type="button" class="' + cls + '" data-act="cell" data-r="' + r + '" data-c="' + c + '" aria-label="' + r + '행 ' + c + '열 ' + def.name + '">' +
+          (def.spec ? '<span class="cr-ribbon"></span>' : '') +
+          (isSnow(r, c) ? '<span class="cr-snow">' + SNOW_SVG + '</span>' : '') +
+          '<span class="cr-ingic">' + ingIcon(ing, 44) + '</span>' +
+          '<span class="cr-ingnm">' + def.name + '</span>' +
+          pawns +
+          (dist ? '<span class="cr-dist">' + dist + '</span>' : '') +
+          passLb +
+          (clickable ? '' : '') +
+          '</button>';
+      }
+    }
+
+    return '<div class="cr-boardwrap">' +
+      '<div class="cr-boardtitle">공용 재료 보드 · 4×4</div>' +
+      '<div class="cr-board">' + cells + '</div>' +
+      '</div>';
+  }
+
+  function statusHTML() {
+    var isPlace = S.phase === 'place';
+    var t = S.turn;
+    var p = S.players[S.current];
+
+    if (isPlace) {
+      var seat = S.placement.order[S.placement.pos];
+      var pl = S.players[seat];
+      var stepNo = S.placement.pos + 1;
+      var total = S.placement.order.length;
+      var label = S.n === 2 ? ((pl.pawns.filter(function (pw) { return pw.r >= 0; }).length + 1) + '번째 말') : '말';
+      return '<div class="cr-panel cr-status">' +
+        '<div class="cr-status-line"><span class="cr-curbadge pc' + pl.color + '"><i></i>' + esc(pl.name) + '</span>' +
+        '<span class="cr-hint"><b>초기 배치 ' + stepNo + '/' + total + '</b> — <b>' + esc(pl.name) + '</b>의 ' + label + '을 놓을 빈 칸을 클릭하세요</span></div>' +
+        '<div class="cr-actions"><span class="cr-place-note">놓은 칸의 재료 토큰은 자기 컵에 담겨요 · 이미 말이 있는 칸에는 놓을 수 없어요</span></div>' +
+        '<div class="cr-legend">' + (flashMsg ? '<span class="cr-flashline">📣 ' + esc(flashMsg) + '</span>' : '시작 플레이어의 왼쪽 사람부터 돌고, 시작 플레이어가 마지막에 놓아요' + (S.n === 2 ? ' · 2인은 번갈아 말 2개씩' : '')) + '</div>' +
+        '</div>';
+    }
+
+    var hint = '', acts = '', legend = '';
+    var standing = (t.pawnIdx !== null && t.stepsTaken > 0) ? pawnOnOther(p, t.pawnIdx) : false;
+
+    if (t.step === 1) {
+      hint = '<b>1. 업그레이드</b> — 타일 1개 활성화 (선택)';
+      acts = '<button type="button" class="cr-btn ghost" data-act="skip1">건너뛰고 2. 이동 →</button>';
+      legend = '아래 타일을 누르면 활성화 · 이번 차례부터 바로 적용 (+5점)';
+    } else if (t.step === 2) {
+      var canCookie = (t.pawnIdx !== null && p.cookies > 0);
+      var canJump = (t.jumpAvail && !t.jumpUsed);
+      var canFinish = (t.stepsTaken >= 1 && !standing);
+      hint = '<b>2. 이동</b> — ' + (t.pawnIdx === null ? '움직일 <b>말</b>을 고르세요' : '남은 <b>' + t.stepsLeft + '칸</b> · 지금까지 ' + t.stepsTaken + '칸') +
+        (t.stepsTaken >= 1 ? '' : ' · 1~3칸 (필수)') +
+        (standing ? ' · <b>여기서 멈출 수 없어요!</b>' : '');
+      acts = (canJump ? '<button type="button" class="cr-btn jump" data-act="jump">🦘 첫 점프: 첫 칸 포기 · +1칸</button>' : '') +
+        '<button type="button" class="cr-btn ghost" data-act="cookie"' + (canCookie ? '' : ' disabled') + '>🍪 쿠키 +1칸 (' + p.cookies + '개)</button>' +
+        '<button type="button" class="cr-btn primary" data-act="finishmove"' + (canFinish ? '' : ' disabled') + '>이동 마치기 ▶</button>';
+      legend = '상하좌우 한 칸씩(대각선 업그레이드 시 대각선도) · 다른 말 칸은 통과만';
+    } else if (t.step === 3) {
+      hint = '<b>3. 재료 담기</b> — 재료 칩 → 컵 순서로 누르기';
+      acts = '<button type="button" class="cr-btn primary" data-act="finishfill">담기 완료 → 4. 주문 처리</button>';
+      legend = '한 컵·여러 컵 자유 · 남은 재료는 공급처로 · 컵 비우기 가능';
+    } else if (t.step === 4) {
+      hint = '<b>4. 주문 처리</b> — 카드의 <b>컵 처리</b> 버튼 (선택) · 처리 ' + t.processed + '장';
+      acts = '<button type="button" class="cr-btn primary" data-act="finishorders">주문 처리 마치기 → 5. 시간의 흐름</button>';
+      legend = t.processed > 0
+        ? '주문 쇄도: 처리한 ' + t.processed + '장만큼 ' + (S.n === 2 ? '상대방' : '왼쪽 두 플레이어') + '이(가) 카드 ' + t.processed + '장씩 받아요'
+        : '여러 장 가능 · 특제(금띠) 메뉴를 처리하면 🍪 쿠키 +1';
+    } else if (t.step === 5) {
+      hint = '<b>5. 시간의 흐름</b> — 대기열 밀고 차례 넘기기 (필수)';
+      acts = '<button type="button" class="cr-btn primary" data-act="timeflow">🕒 시간의 흐름 실행</button>';
+      legend = '4번 자리 카드는 싫어요 · 장당 🍪 쿠키 1개 · 싫어요 5장이면 시작 토큰 CLOSED' + (S.n === 2 ? ' · 2인은 카드 1장을 1번에' : '');
+    }
+
+    var legendOut = flashMsg ? '<span class="cr-flashline">📣 ' + esc(flashMsg) + '</span>' : legend;
+    return '<div class="cr-panel cr-status">' +
+      '<div class="cr-status-line"><span class="cr-curbadge pc' + p.color + '"><i></i>' + esc(p.name) + ' 차례</span><span class="cr-hint">' + hint + '</span></div>' +
+      '<div class="cr-actions">' + acts + '</div>' +
+      '<div class="cr-legend">' + legendOut + '</div>' +
+      '</div>';
+  }
+
+  function playersStripHTML() {
+    var curSeat = (S.phase === 'place') ? viewSeat() : S.current;
+    var h = '<div class="cr-players">';
+    S.players.forEach(function (p, i) {
+      var isCur = (i === curSeat);
+      h += '<div class="cr-player pc' + p.color + (isCur ? ' cur' : '') + '">' +
+        '<span class="cr-pdot"></span>' +
+        '<span class="cr-pname" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' +
+        (isCur ? '<span class="cr-ptag">' + (S.phase === 'place' ? '배치' : '차례') + '</span>' : '') +
+        '<span class="cr-pstat" title="좋아요 카드">👍<b>' + p.likes + '</b></span>' +
+        '<span class="cr-pstat" title="싫어요 카드">👎<b>' + p.dislikes + '</b></span>' +
+        '<span class="cr-pstat" title="활성화한 업그레이드 타일">⬆<b>' + activeUpCount(p) + '</b></span>' +
+        '<span class="cr-pstat" title="쿠키 토큰">🍪<b>' + p.cookies + '</b></span>' +
+        '</div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function orderCardHTML(card, slot, idx, owner) {
+    var T = ORDER_TYPES[card.tid];
+    var canProcess = (S.phase === 'play' && S.turn.step === 4 && owner === S.players[S.current]);
+    var matches = canProcess ? matchingCups(owner, card) : [];
+    var rec = '';
+    for (var i = 0; i < T.recipe.length; i++) {
+      var ing = T.recipe[i];
+      rec += '<span class="cr-ring ri-' + ing + '">' + ingIcon(ing, 16) + '</span>';
+    }
+    var btns = '';
+    if (matches.length) {
+      btns = '<div class="cr-oc-btns">';
+      for (var k = 0; k < matches.length; k++) {
+        btns += '<button type="button" class="cr-oc-btn" data-act="process" data-slot="' + slot + '" data-idx="' + idx + '" data-cup="' + matches[k] + '">컵 ' + (matches[k] + 1) + '로 처리</button>';
+      }
+      btns += '</div>';
+    }
+    return '<div class="cr-ocard' + (T.sp ? ' sp' : '') + (matches.length ? ' match' : '') + '" title="' + esc(T.name) + ' (' + esc(T.en) + ')">' +
+      '<div class="cr-oc-name">' + (T.sp ? '<span class="cr-oc-sp">특제</span>' : '') + esc(T.name) + '</div>' +
+      '<div class="cr-oc-rec">' + rec + '</div>' +
+      btns +
+      '</div>';
+  }
+
+  function queueHTML() {
+    var vp = S.players[viewSeat()];
+    var cols = '';
+    for (var s = 0; s < 4; s++) {
+      var cards = vp.queue[s];
+      var inner = '';
+      if (cards.length === 0) {
+        inner = '<div class="cr-empty">비어 있어요</div>';
+      } else {
+        for (var i = 0; i < cards.length; i++) inner += orderCardHTML(cards[i], s, i, vp);
+      }
+      cols += '<div class="cr-slot' + (s === 3 ? ' last' : '') + '">' +
+        '<div class="cr-slot-h"><b>' + (s + 1) + '번</b>' + (s === 3 ? '<span>⚠ 밀리면 싫어요</span>' : '') + '</div>' +
+        '<div class="cr-slot-c">' + inner + '</div>' +
+        '</div>';
+    }
+    return '<div class="cr-panel cr-queue">' +
+      '<div class="cr-ph"><b>' + esc(vp.name) + '의 주문 대기열</b><span>1번 → 4번 · 시간의 흐름이 지나면 오른쪽으로 한 칸씩 밀려요</span></div>' +
+      '<div class="cr-slots">' + cols + '</div>' +
+      '</div>';
+  }
+
+  function cupsHTML() {
+    var vs = viewSeat();
+    var vp = S.players[vs];
+    var isPlay = S.phase === 'play';
+    var t = S.turn;
+    var canAdd = isPlay && t.step === 3 && vs === S.current;
+    var canEmpty = isPlay && t.step >= 2 && t.step <= 4 && vs === S.current;
+
+    var cups = '';
+    for (var i = 0; i < vp.cups.length; i++) {
+      var cup = vp.cups[i];
+      var groups = groupIngs(cup);
+      var body = '';
+      if (groups.length === 0) body = '<span class="cr-cup-empty">비어 있어요</span>';
+      else {
+        for (var g = 0; g < groups.length; g++) {
+          body += '<span class="cr-cup-tok ri-' + groups[g].ing + '">' + ingIcon(groups[g].ing, 18) + (groups[g].n > 1 ? '<b>×' + groups[g].n + '</b>' : '') + '</span>';
+        }
+      }
+      cups += '<div class="cr-cup' + (canAdd ? ' addable' : '') + '"' + (canAdd ? ' data-act="cup" data-i="' + i + '"' : '') + '>' +
+        '<div class="cr-cup-h"><b>컵 ' + (i + 1) + '</b>' +
+        ((canEmpty && cup.length) ? '<button type="button" class="cr-mini" data-act="emptycup" data-i="' + i + '">비우기</button>' : '') +
+        '</div>' +
+        '<div class="cr-cup-b">' + body + '</div>' +
+        '</div>';
+    }
+
+    var pend = '';
+    if (isPlay) {
+      var keys = Object.keys(t.collected).filter(function (k) { return t.collected[k] > 0; });
+      // 표시 순서를 재료 순서로
+      keys.sort(function (a, b) { return ING_ORDER.indexOf(a) - ING_ORDER.indexOf(b); });
+      if (keys.length === 0) pend = '<span class="cr-pend-empty">아직 없어요</span>';
+      else {
+        for (var k = 0; k < keys.length; k++) {
+          var ing = keys[k];
+          var sel = (t.step === 3 && t.selectedIng === ing);
+          pend += '<button type="button" class="cr-chip ri-' + ing + (sel ? ' sel' : '') + '" data-act="chip" data-ing="' + ing + '"' + (t.step === 3 ? '' : ' disabled') + '>' + ingIcon(ing, 18) + '<b>×' + t.collected[ing] + '</b></button>';
+        }
+      }
+    } else {
+      pend = '<span class="cr-pend-empty">이동하면 여기에 모여요</span>';
+    }
+
+    var hintTxt = '';
+    if (canAdd) hintTxt = '<span class="cr-hint-inline">담을 재료 칩을 고른 뒤 컵을 누르세요</span>';
+
+    return '<div class="cr-panel cr-cups">' +
+      '<div class="cr-ph"><b>' + esc(vp.name) + '의 컵 ' + vp.cups.length + '개</b>' + hintTxt +
+      '<div class="cr-pendwrap"><span class="cr-pend-lb">이번 차례 모은 재료</span>' + pend + '</div></div>' +
+      '<div class="cr-cuproW">' + cups + '</div>' +
+      '</div>';
+  }
+
+  function upsHTML() {
+    var vs = viewSeat();
+    var vp = S.players[vs];
+    var isPlay = S.phase === 'play';
+    var t = S.turn;
+    var canAct = isPlay && t.step === 1 && vs === S.current;
+
+    var tiles = '';
+    for (var i = 0; i < vp.upgrades.length; i++) {
+      var u = vp.upgrades[i];
+      var def = UP_BY_ID[u.id];
+      var can = canAct && !u.active;
+      tiles += '<button type="button" class="cr-up' + (u.active ? ' on' : '') + (can ? ' can' : '') + '"' + (can ? ' data-act="activate" data-id="' + u.id + '"' : '') + '>' +
+        '<span class="cr-up-ic">' + upgradeIcon(u.id, 24) + '</span>' +
+        '<span class="cr-up-tx"><b>' + def.name + '</b><small>' + (u.active ? def.short : '뒷면 · ' + def.short) + '</small></span>' +
+        '<span class="cr-up-tag">' + (u.active ? '+5' : '뒷면') + '</span>' +
+        '</button>';
+    }
+    return '<div class="cr-panel cr-ups">' +
+      '<div class="cr-ph"><b>' + esc(vp.name) + '의 업그레이드 타일</b><span>' +
+      (canAct ? '활성화할 타일 1개를 누르세요 (좋아요 3장 버리기 · 선택)' : '좋아요 3장을 버리고 차례 시작 때 1개 활성화 · 활성화마다 +5점') +
+      '</span></div>' +
+      '<div class="cr-uprow">' + tiles + '</div>' +
+      '</div>';
+  }
+
+  function gameHTML() {
+    var stepNow = (S.phase === 'play') ? S.turn.step : 0;
+    return '<div class="cr-root cr-cafe">' +
+      topHTML(stepNow) +
+      '<div class="cr-body">' +
+        '<div class="cr-left">' + boardHTML() + statusHTML() + '</div>' +
+        '<div class="cr-right">' + playersStripHTML() + queueHTML() + cupsHTML() + upsHTML() + '</div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  7. 화면 그리기 — 종료 · 최종 점수
+   * ------------------------------------------------------------------ */
+
+  function endHTML() {
+    var rows = computeResults();
+    var reasons = S.endReasons.map(function (r) { return END_REASON_TEXT[r] || r; }).join(' · ') || '게임 종료';
+    var winners = rows.filter(function (r) { return r.win; });
+
+    var head = '<div class="cr-endhead">' +
+      '<div class="cr-endtitle">🎉 영업 종료! 오늘의 결산</div>' +
+      '<div class="cr-endsub">' + (winners.length > 1
+        ? '🤝 공동 우승 — ' + winners.map(function (r) { return esc(r.p.name); }).join(' · ')
+        : '🏆 오늘의 베스트 바리스타 — ' + esc(winners[0].p.name)) + '</div>' +
+      '<div class="cr-endreason">종료 사유: ' + esc(reasons) + ' · ' + S.n + '인 · 시작 플레이어 ' + esc(S.players[S.startSeat].name) + ' · 재료판 ' + (S.boardMode === 'random' ? '랜덤 4×4' : '기본 배치') + ' · 동점이면 좋아요 → 쿠키 순</div>' +
+      '</div>';
+
+    var totals = { likes: 0, dislikes: 0, ups: 0, cookies: 0 };
+    S.players.forEach(function (p) { totals.likes += p.likes; totals.dislikes += p.dislikes; totals.ups += activeUpCount(p); totals.cookies += p.cookies; });
+    var stats = '<div class="cr-endstats">' +
+      '<span>🎴 남은 주문 덱 <b>' + S.deck.length + '</b>장</span>' +
+      '<span>👍 좋아요 합계 <b>' + totals.likes + '</b>장</span>' +
+      '<span>👎 싫어요 합계 <b>' + totals.dislikes + '</b>장</span>' +
+      '<span>⬆ 활성화 업그레이드 <b>' + totals.ups + '</b>개</span>' +
+      '<span>🍪 쿠키 합계 <b>' + totals.cookies + '</b>개</span>' +
+      '</div>';
+
+    var cards = '<div class="cr-podium">';
+    rows.forEach(function (r) {
+      var p = r.p;
+      var upChips = '';
+      r.upsList.forEach(function (u) {
+        upChips += '<span class="cr-endup">' + upgradeIcon(u.id, 14) + UP_BY_ID[u.id].name + '</span>';
+      });
+      var inactiveChips = '';
+      p.upgrades.forEach(function (u) {
+        if (!u.active) inactiveChips += '<span class="cr-endup off">뒷면 ' + UP_BY_ID[u.id].name + '</span>';
+      });
+      r.inactiveChips = inactiveChips;
+      cards += '<div class="cr-pcard pc' + p.color + (r.win ? ' win' : '') + '">' +
+        (r.win ? '<div class="cr-crown">' + crownSvg(40) + '</div>' : '') +
+        '<div class="cr-prank">' + r.rank + '위' + (r.win ? ' · 우승!' : '') + (r.tieScore ? ' <span class="cr-tie">동점 · 동점 규칙에서 밀림</span>' : '') + '</div>' +
+        '<div class="cr-phead"><span class="cr-pdot"></span><span class="cr-pname2">' + esc(p.name) + '</span></div>' +
+        '<div class="cr-pscore">' + r.score + '<small>점</small></div>' +
+        '<div class="cr-break">' +
+          '<div><span>👍 좋아요 ' + r.likes + '장 × 2</span><b>+' + (r.likes * 2) + '</b></div>' +
+          '<div><span>⬆ 활성화 업그레이드 ' + r.ups + '개 × 5</span><b>+' + (r.ups * 5) + '</b></div>' +
+          '<div><span>👎 싫어요 ' + r.dislikes + '장 × (−1)</span><b>−' + r.dislikes + '</b></div>' +
+        '</div>' +
+        '<div class="cr-upchips">' + (upChips || '<span class="cr-endup none">활성화한 업그레이드 없음</span>') +
+          (r.inactiveChips || '') + '</div>' +
+        '<div class="cr-pfoot">🍪 쿠키 ' + r.cookies + '개 · 미처리 주문 ' + queueCount(p) + '장</div>' +
+        '</div>';
+    });
+    cards += '</div>';
+
+    var foot = '<div class="cr-endfoot">' +
+      '<div class="cr-endnote">평점 = 좋아요 ×2 <b>+</b> 활성화한 업그레이드 ×5 <b>−</b> 싫어요 ×1 &nbsp;·&nbsp; 동점 → 좋아요 수 → 쿠키 수 → 공동 우승</div>' +
+      '<div class="cr-endbtns">' +
+        '<button type="button" class="cr-btn primary" data-act="again">🔁 한 번 더 영업!</button>' +
+        '<button type="button" class="cr-btn ghost" data-act="tosetup">⚙ 설정 바꾸기</button>' +
+        '<button type="button" class="cr-btn ghost" data-act="home">🏠 홈으로</button>' +
+      '</div>' +
+      '</div>';
+
+    return '<div class="cr-root cr-cafe cr-end">' + head + stats + cards + foot + flashHTML() + '</div>';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  8. 자체 설명서 오버레이 (openManual 콜백이 없을 때만)
+   * ------------------------------------------------------------------ */
+
+  function ownManualHTML() {
+    return '<div class="cr-ownman" data-act="ownman-bg">' +
+      '<div class="cr-ownman-box">' +
+        '<div class="cr-ownman-head"><b>📖 커피 러시 : 겨울 — 규칙 요약</b><button type="button" class="cr-mini" data-act="ownman-close">닫기 ✕</button></div>' +
+        '<div class="cr-ownman-body">' + MANUAL + '</div>' +
+      '</div></div>';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  9. 이벤트
+   * ------------------------------------------------------------------ */
+
+  function onRootClick(e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el || !rootEl || !rootEl.contains(el)) return;
+    var act = el.getAttribute('data-act');
+
+    /* --- 공통 --- */
+    if (act === 'manual') {
+      if (opts && typeof opts.openManual === 'function') {
+        try { opts.openManual(); return; } catch (err) { /* 폴백 */ }
+      }
+      ownManualOpen = true; render(); return;
+    }
+    if (act === 'ownman-close') { ownManualOpen = false; render(); return; }
+    if (act === 'ownman-bg') { if (e.target === el) { ownManualOpen = false; render(); } return; }
+
+    /* --- 설정 화면 --- */
+    if (!S) {
+      if (act === 'np') { CFG.numPlayers = +el.getAttribute('data-n'); if (CFG.startSeat >= CFG.numPlayers) CFG.startSeat = 0; render(); return; }
+      if (act === 'color') {
+        var i = +el.getAttribute('data-i'), c = +el.getAttribute('data-c');
+        if (i >= CFG.numPlayers) return;
+        for (var k = 0; k < CFG.numPlayers; k++) if (k !== i && CFG.colors[k] === c) CFG.colors[k] = CFG.colors[i];
+        CFG.colors[i] = c; render(); return;
+      }
+      if (act === 'cup') { CFG.cupCounts[+el.getAttribute('data-i')] = +el.getAttribute('data-v'); render(); return; }
+      if (act === 'start') { CFG.startSeat = +el.getAttribute('data-i'); render(); return; }
+      if (act === 'up') {
+        var id = el.getAttribute('data-id');
+        var idx = CFG.upgrades.indexOf(id);
+        if (idx >= 0) CFG.upgrades.splice(idx, 1);
+        else if (CFG.upgrades.length >= 4) { flash('업그레이드 타일은 4종까지만 선택해요 — 하나를 먼저 해제해 주세요'); render(); return; }
+        else CFG.upgrades.push(id);
+        render(); return;
+      }
+      if (act === 'uprecommend') { CFG.upgrades = RECOMMEND_COMBO.slice(); flash('첫 게임 추천 조합으로 맞췄어요'); render(); return; }
+      if (act === 'boardmode') { CFG.boardMode = el.getAttribute('data-mode'); render(); return; }
+      if (act === 'startgame') {
+        if (CFG.upgrades.length !== 4) { flash('업그레이드 타일을 4종 선택해 주세요'); render(); return; }
+        startGame(); return;
+      }
+      if (act === 'home') { if (opts && typeof opts.onHome === 'function') opts.onHome(); return; }
+      return;
+    }
+
+    /* --- 종료 화면 --- */
+    if (S.phase === 'end') {
+      if (act === 'again') { startGame(); return; }
+      if (act === 'tosetup') { S = null; render(); return; }
+      if (act === 'home') { if (opts && typeof opts.onHome === 'function') opts.onHome(); return; }
+      return;
+    }
+
+    /* --- 진행 중 --- */
+    if (act === 'cell') { onCell(+el.getAttribute('data-r'), +el.getAttribute('data-c')); return; }
+    if (S.phase !== 'play') return;
+
+    if (act === 'skip1') { skipStep1(); return; }
+    if (act === 'activate') { doActivate(el.getAttribute('data-id')); return; }
+    if (act === 'cookie') { useCookie(); return; }
+    if (act === 'jump') { useJump(); return; }
+    if (act === 'finishmove') { finishMove(); return; }
+    if (act === 'chip') {
+      var ing = el.getAttribute('data-ing');
+      if (S.turn.step === 3 && S.turn.collected[ing] > 0) {
+        S.turn.selectedIng = (S.turn.selectedIng === ing) ? null : ing;
+        render();
+      }
+      return;
+    }
+    if (act === 'cup') { addToCup(+el.getAttribute('data-i')); return; }
+    if (act === 'emptycup') { emptyCup(+el.getAttribute('data-i')); return; }
+    if (act === 'finishfill') { finishFill(); return; }
+    if (act === 'process') { processOrder(+el.getAttribute('data-slot'), +el.getAttribute('data-idx'), +el.getAttribute('data-cup')); return; }
+    if (act === 'finishorders') { finishOrders(); return; }
+    if (act === 'timeflow') { doTimeFlow(); return; }
+  }
+
+  function onCell(r, c) {
+    if (!S) return;
+    if (S.phase === 'place') { placePawn(r, c); return; }
+    if (S.phase !== 'play') return;
+    var t = S.turn, p = S.players[S.current];
+    if (t.step !== 2) return;
+    var ownIdx = -1;
+    for (var i = 0; i < p.pawns.length; i++) if (p.pawns[i].r === r && p.pawns[i].c === c) { ownIdx = i; break; }
+
+    if (t.pawnIdx === null) {
+      if (ownIdx >= 0) { t.pawnIdx = ownIdx; flash(p.name + ': ' + (ownIdx + 1) + '번째 말을 골랐어요 — 반짝이는 칸을 누르세요'); render(); }
+      return;
+    }
+    if (t.stepsTaken === 0 && ownIdx >= 0 && ownIdx !== t.pawnIdx) {
+      t.pawnIdx = ownIdx; flash(p.name + ': ' + (ownIdx + 1) + '번째 말로 바꿨어요 (이동을 시작하면 바꿀 수 없어요)'); render(); return;
+    }
+    if (isValidTarget(p, t.pawnIdx, r, c)) { moveOne(r, c); return; }
+  }
+
+  function onRootInput(e) {
+    var t = e.target;
+    if (!t || t.getAttribute('data-input') !== 'name') return;
+    var i = +t.getAttribute('data-i');
+    if (i >= 0 && i < 4) CFG.names[i] = t.value;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  10. 마운트 / CSS
+   * ------------------------------------------------------------------ */
+
+  var CSS = `
+.cr-root{--ink:#4A3226; --ink2:#6B4A33; --muted:#8A6F5C; --cream:#FFF8EC; --paper:#FFFBF4; --line:#E6C9A8;
+  position:absolute; inset:0; width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden;
+  font-family:'Jua','Tmoney RoundWind','TMW',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;
+  color:var(--ink); background:radial-gradient(900px 460px at 10% -10%,#FFFAF1 0%,rgba(255,250,241,0) 60%),radial-gradient(800px 480px at 105% 110%,#F3DDBE 0%,rgba(243,221,190,0) 60%),linear-gradient(180deg,#FBF1E0 0%,#F5E5CE 100%);
+  padding:6px 10px 8px; gap:6px; box-sizing:border-box; -webkit-user-select:none; user-select:none; line-height:1.22; text-align:left;}
+.cr-root *{box-sizing:border-box;}
+.cr-root button{font-family:inherit; color:inherit; border:none; background:none; cursor:pointer; padding:0; margin:0;}
+.cr-root button:disabled{cursor:default;}
+.cr-root b{font-weight:800;}
+.pc0{--pc:#D8434E; --pcd:#9E2530; --pcl:#FBD9DC;}
+.pc1{--pc:#E8A61E; --pcd:#A56F06; --pcl:#FCEFC8;}
+.pc2{--pc:#3574C9; --pcd:#204E94; --pcl:#D7E6FA;}
+.pc3{--pc:#3F9553; --pcd:#286A39; --pcl:#D8EFDD;}
+
+/* ───── 상단 ───── */
+.cr-top{flex:0 0 36px; display:flex; align-items:center; gap:8px; min-width:0;}
+.cr-logo{flex:0 0 auto; font-size:17px; font-weight:800; letter-spacing:-.3px; color:#6B4426; white-space:nowrap;}
+.cr-logo span{font-size:11px; background:#D8434E; color:#fff; padding:1px 6px 2px; border-radius:8px; margin-left:2px; vertical-align:2px;}
+.cr-steps{flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:2px; min-width:0;}
+.cr-step{display:inline-flex; align-items:center; gap:3px; height:27px; padding:0 6px; border-radius:999px; background:#F3E6D3; border:1.5px solid #E3CDB0; color:#8A6F5C; font-size:11px; font-weight:700; white-space:nowrap;}
+.cr-step i{font-style:normal; width:15px; height:15px; border-radius:50%; background:#D8BE9C; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:800;}
+.cr-step small{font-size:9px; opacity:.85; margin-left:1px;}
+.cr-step.cur{background:#FFF4DC; border-color:#E8963A; color:#7A4A12; box-shadow:0 0 0 2px rgba(232,150,58,.25);}
+.cr-step.cur i{background:#E8963A;}
+.cr-step.done{background:#EAF5E9; border-color:#9CCB96; color:#3F7A4A;}
+.cr-step.done i{background:#57A97C;}
+.cr-arrow{color:#C9AE8C; font-weight:800; font-size:12px;}
+.cr-topright{flex:0 0 auto; display:flex; align-items:center; gap:4px;}
+.cr-pill{font-size:11px; font-weight:700; background:#FFF8EC; border:1.5px solid #E3CDB0; border-radius:999px; padding:3px 7px; color:#6B4A33; white-space:nowrap;}
+.cr-pill b{color:#4A3226;}
+.cr-pill.closed{border-color:#D8434E; color:#A62A35; background:#FBE4E4;}
+.cr-mini{font-size:10.5px; font-weight:800; padding:3px 7px; border-radius:999px; border:1.5px solid #D8BE9C; background:#fff8ec; color:#6B4A33; white-space:nowrap;}
+
+/* ───── 몸통 ───── */
+.cr-body{flex:1 1 auto; min-height:0; display:flex; gap:10px;}
+.cr-left{flex:0 0 452px; display:flex; flex-direction:column; gap:6px; min-height:0;}
+.cr-right{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:5px; min-height:0;}
+
+/* ───── 재료판 ───── */
+.cr-boardwrap{flex:0 0 auto; background:linear-gradient(180deg,#CB9866,#A9744A); border:3px solid #8E5F3D; border-radius:18px; padding:0 10px 10px; box-shadow:0 4px 0 #7A4E30,0 8px 16px rgba(80,40,10,.18);}
+.cr-boardtitle{height:22px; display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:#FFF3DF; letter-spacing:.4px;}
+.cr-board{display:grid; grid-template-columns:repeat(4,1fr); gap:4px;}
+.cr-cell{position:relative; aspect-ratio:1/1; width:100%; border-radius:12px; border:2px solid #C9B294; background:#F9F0E1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; overflow:hidden; box-shadow:inset 0 -3px 0 rgba(0,0,0,.07); transition:transform .08s; cursor:default; padding:0;}
+.cr-cell.ing-bean{background:#F0DFCB; border-color:#7A4A26;}
+.cr-cell.ing-milk{background:#F6F1E7; border-color:#9AA3AD;}
+.cr-cell.ing-steam{background:#FCE5DF; border-color:#D65A4A;}
+.cr-cell.ing-ice{background:#E0F1FB; border-color:#6FB5DD;}
+.cr-cell.ing-fruit{background:#FDE9D0; border-color:#E8862A;}
+.cr-cell.ing-water{background:#DFEAF9; border-color:#3B7FC8;}
+.cr-cell.ing-tea{background:#E4F1DC; border-color:#4C8B3B;}
+.cr-cell.ing-choc{background:#ECDAC3; border-color:#6E4527;}
+.cr-cell.cr-canplace{cursor:pointer; box-shadow:0 0 0 3px #8FCB8A,inset 0 -3px 0 rgba(0,0,0,.07);}
+.cr-cell.cr-canplace:active,.cr-cell.cr-can:active{transform:scale(.97);}
+.cr-cell.cr-can{cursor:pointer; box-shadow:0 0 0 3px #FFD24D,0 0 0 5px rgba(255,210,77,.4),inset 0 -3px 0 rgba(0,0,0,.07); z-index:2;}
+.cr-cell.cr-reach{box-shadow:0 0 0 2px rgba(255,210,77,.6),inset 0 -3px 0 rgba(0,0,0,.07);}
+.cr-cell.cr-from{box-shadow:0 0 0 3px #57A97C,inset 0 -3px 0 rgba(0,0,0,.07);}
+.cr-cell.cr-pick{cursor:pointer; box-shadow:0 0 0 3px #E8963A,0 0 0 6px rgba(232,150,58,.28); animation:crpulse 1.1s infinite;}
+@keyframes crpulse{0%,100%{box-shadow:0 0 0 3px #E8963A,0 0 0 6px rgba(232,150,58,.28);}50%{box-shadow:0 0 0 3px #E8963A,0 0 0 10px rgba(232,150,58,.06);}}
+.cr-ribbon{position:absolute; left:0; top:0; width:36px; height:36px; overflow:hidden; pointer-events:none;}
+.cr-ribbon::after{content:""; position:absolute; left:-15px; top:8px; width:56px; height:11px; background:linear-gradient(180deg,#FFE07A,#F0B233); transform:rotate(-45deg); box-shadow:0 1px 2px rgba(120,80,0,.3);}
+.cr-snow{position:absolute; right:3px; top:3px; opacity:.7; pointer-events:none; line-height:0;}
+.cr-ingic{display:flex; align-items:center; justify-content:center; margin-top:2px; line-height:0;}
+.cr-ingnm{font-size:10.5px; font-weight:800; color:#6B4A33; letter-spacing:-.2px;}
+.cr-dist{position:absolute; right:5px; bottom:5px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#E8963A; color:#fff; font-size:10.5px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,.2);}
+.cr-passlb{position:absolute; left:5px; bottom:5px; font-size:9px; font-weight:800; background:#7B6A5A; color:#fff; border-radius:6px; padding:1px 4px;}
+.cr-pawns{position:absolute; left:4px; top:4px; display:flex; gap:2px; z-index:3;}
+.cr-pawn{width:30px; height:30px; border-radius:50%; background:var(--pc); border:2.5px solid #fff; box-shadow:0 2px 4px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; position:relative; line-height:0;}
+.cr-pawn i{position:absolute; bottom:-7px; left:50%; transform:translateX(-50%); font-style:normal; font-size:8.5px; font-weight:800; background:var(--pcd); color:#fff; border-radius:6px; padding:0 3px; white-space:nowrap; line-height:11px;}
+.cr-pawn.sel{outline:3px solid #FFD24D; outline-offset:1px;}
+
+/* ───── 상태 · 버튼 ───── */
+.cr-status{flex:1 1 auto; min-height:0; background:var(--paper); border:2px solid var(--line); border-radius:14px; padding:6px 10px; display:flex; flex-direction:column; gap:4px; overflow:hidden;}
+.cr-panel.cr-status{flex:1 1 auto; display:flex; flex-direction:column;}
+.cr-status-line{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink); min-height:22px;}
+.cr-curbadge{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; background:var(--pcl); color:var(--pcd); border-radius:999px; padding:2px 8px; font-size:11.5px; font-weight:800; border:1.5px solid var(--pc);}
+.cr-curbadge i{width:8px; height:8px; border-radius:50%; background:var(--pc);}
+.cr-hint{font-size:12px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
+.cr-hint b{color:#7A4A12;}
+.cr-actions{display:flex; align-items:center; gap:5px; flex-wrap:nowrap; min-height:36px;}
+.cr-place-note{font-size:11.5px; color:var(--muted);}
+.cr-btn{height:34px; padding:0 11px; border-radius:11px; font-size:12px; font-weight:800; border:2px solid #D8BE9C; background:#FFF8EC; color:#6B4A33; box-shadow:0 2px 0 #D8BE9C; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; flex:0 0 auto;}
+.cr-btn.primary{background:linear-gradient(180deg,#F0A445,#E08A28); color:#fff; border-color:#B76A14; box-shadow:0 3px 0 #B76A14;}
+.cr-btn.ghost{background:#F7EDDD;}
+.cr-btn.jump{background:linear-gradient(180deg,#EAF5E9,#D6ECD4); border-color:#8FC28A; color:#2E6A3C; box-shadow:0 2px 0 #8FC28A;}
+.cr-btn:disabled{opacity:.4; box-shadow:none;}
+.cr-btn:active:not(:disabled){transform:translateY(1px); box-shadow:none;}
+.cr-legend{font-size:10px; color:var(--muted); line-height:1.3;}
+
+/* ───── 패널 공통 ───── */
+.cr-panel{background:var(--paper); border:2px solid var(--line); border-radius:14px; padding:5px 8px; min-height:0; flex:0 0 auto;}
+.cr-ph{display:flex; align-items:center; gap:7px; font-size:12px; margin-bottom:3px; white-space:nowrap; min-height:22px;}
+.cr-ph>b{color:#6B4426; flex:0 0 auto;}
+.cr-ph>span{font-size:10px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; min-width:0;}
+.cr-hint-inline{font-size:10px; color:#B16E1C; font-weight:700;}
+
+/* ───── 플레이어 스트립 ───── */
+.cr-players{flex:0 0 auto; display:flex; gap:5px;}
+.cr-player{flex:1 1 0; min-width:0; display:flex; align-items:center; gap:4px; background:var(--paper); border:2px solid var(--line); border-radius:12px; padding:3px 6px; overflow:hidden; white-space:nowrap; height:34px;}
+.cr-player.cur{border-color:var(--pc); background:var(--pcl);}
+.cr-pdot{flex:0 0 auto; width:11px; height:11px; border-radius:50%; background:var(--pc); border:1.5px solid #fff; box-shadow:0 0 0 1px var(--pcd); display:inline-block;}
+.cr-pname{font-size:12px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; max-width:60px; flex:0 1 auto;}
+.cr-ptag{font-size:9px; font-weight:800; background:var(--pc); color:#fff; border-radius:6px; padding:1px 4px; flex:0 0 auto;}
+.cr-pstat{font-size:10.5px; color:var(--ink2); display:inline-flex; align-items:center; gap:1px; flex:0 0 auto;}
+.cr-pstat b{font-size:11.5px; color:var(--ink); margin-left:1px;}
+
+/* ───── 주문 대기열 ───── */
+.cr-queue{flex:1 1 auto; display:flex; flex-direction:column; min-height:0;}
+.cr-slots{flex:1 1 auto; min-height:0; display:flex; gap:4px;}
+.cr-slot{flex:1 1 0; min-width:0; display:flex; flex-direction:column; background:#F8EEDD; border:1.5px solid #E3CDB0; border-radius:10px; padding:3px; min-height:0;}
+.cr-slot.last{background:#FDEDEA; border-color:#EFB7AE;}
+.cr-slot-h{flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; font-weight:800; color:var(--muted); padding:0 2px 2px;}
+.cr-slot-h b{color:var(--ink2); font-size:11px;}
+.cr-slot.last .cr-slot-h span{color:#B4463A; font-size:8.5px;}
+.cr-slot-c{flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:3px; scrollbar-width:thin;}
+.cr-empty{font-size:10px; color:#B39B85; text-align:center; margin:auto 0; padding:8px 0;}
+.cr-ocard{background:#FFFDF8; border:1.5px solid #E0C9AA; border-radius:9px; padding:3px 4px 4px; box-shadow:0 1px 0 rgba(120,80,30,.08); display:flex; flex-direction:column; gap:2px; flex:0 0 auto;}
+.cr-ocard.sp{border-color:#E2B64B; background:linear-gradient(180deg,#FFFCF2,#FFF4D8);}
+.cr-ocard.match{border-color:#5BAE6A; box-shadow:0 0 0 2px rgba(91,174,106,.28); background:#F4FBF2;}
+.cr-oc-name{font-size:11px; font-weight:800; color:var(--ink); line-height:1.12; letter-spacing:-.2px;}
+.cr-oc-sp{display:inline-block; font-size:8px; background:#F0B233; color:#4A2C00; border-radius:5px; padding:0 4px; margin-right:3px; vertical-align:1px;}
+.cr-oc-rec{display:flex; gap:2px; flex-wrap:wrap;}
+.cr-ring{width:21px; height:21px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--rb,#C9B294); background:var(--rbg,#F4E9D8); line-height:0; flex:0 0 auto;}
+.cr-ring svg,.cr-chip svg,.cr-cup-tok svg{display:block;}
+.ri-bean{--rb:#7A4A26; --rbg:#F1DFC9;}
+.ri-milk{--rb:#8D97A3; --rbg:#F6F1E7;}
+.ri-steam{--rb:#D65A4A; --rbg:#FCE5DF;}
+.ri-ice{--rb:#5AA7D6; --rbg:#E0F1FB;}
+.ri-fruit{--rb:#E8862A; --rbg:#FDE9D0;}
+.ri-water{--rb:#3B7FC8; --rbg:#DFEAF9;}
+.ri-tea{--rb:#4C8B3B; --rbg:#E4F1DC;}
+.ri-choc{--rb:#6E4527; --rbg:#ECDAC3;}
+.cr-oc-btns{display:flex; flex-wrap:wrap; gap:3px;}
+.cr-oc-btn{flex:1 1 auto; height:21px; font-size:10px; font-weight:800; border-radius:7px; background:linear-gradient(180deg,#6FC07D,#4E9E5E); color:#fff; border:1.5px solid #3E8550; white-space:nowrap; padding:0 5px;}
+.cr-oc-btn:active{transform:translateY(1px);}
+
+/* ───── 컵 · 모은 재료 ───── */
+.cr-cups{flex:0 0 auto;}
+.cr-pendwrap{margin-left:auto; display:flex; align-items:center; gap:3px; flex:0 0 auto;}
+.cr-pend-lb{font-size:9.5px; color:var(--muted);}
+.cr-pend-empty{font-size:10px; color:#B39B85;}
+.cr-chip{display:inline-flex; align-items:center; gap:1px; height:24px; padding:0 5px 0 2px; border-radius:999px; border:1.5px solid #E3CDB0; background:#fff; font-size:10px; font-weight:800; color:var(--ink);}
+.cr-chip b{margin-left:1px;}
+.cr-chip:disabled{opacity:.8;}
+.cr-chip:not(:disabled){cursor:pointer;}
+.cr-chip.sel{border-color:#E8963A; background:#FFF1D8; box-shadow:0 0 0 2px rgba(232,150,58,.32);}
+.cr-cuproW{display:flex; gap:4px;}
+.cr-cup{flex:1 1 0; min-width:0; height:108px; background:#F8EEDD; border:2px solid #D9C3A4; border-radius:12px; padding:3px 5px 4px; display:flex; flex-direction:column;}
+.cr-cup.addable{cursor:pointer; border-color:#E8963A; background:#FFF7E8;}
+.cr-cup.addable:active{background:#FFEED2;}
+.cr-cup-h{flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; font-size:11px; font-weight:800; color:var(--ink2); height:20px;}
+.cr-cup-b{flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-wrap:wrap; align-content:flex-start; gap:2px; padding-top:2px;}
+.cr-cup-tok{display:inline-flex; align-items:center; gap:1px; font-size:9.5px; font-weight:800; color:var(--ink); background:#fff; border:1.5px solid var(--rb,#E3CDB0); border-radius:8px; padding:0 3px 0 1px; line-height:1;}
+.cr-cup-tok b{margin-left:1px;}
+.cr-cup-empty{font-size:10px; color:#B39B85; margin:auto;}
+
+/* ───── 업그레이드 타일 ───── */
+.cr-ups{flex:0 0 auto;}
+.cr-uprow{display:flex; gap:4px;}
+.cr-up{flex:1 1 0; min-width:0; height:48px; display:flex; align-items:center; gap:4px; padding:0 5px; border-radius:11px; border:2px solid #C9A47E; background:linear-gradient(180deg,#B98C68,#9E704B); color:#FFF3DF; text-align:left; position:relative; overflow:hidden;}
+.cr-up.on{background:linear-gradient(180deg,#E0565E,#C03B45); border-color:#9E2530; color:#fff;}
+.cr-up.can{border-color:#FFD24D; cursor:pointer; animation:crpulse2 1.1s infinite;}
+@keyframes crpulse2{0%,100%{box-shadow:0 0 0 2px rgba(255,210,77,.45);}50%{box-shadow:0 0 0 5px rgba(255,210,77,.85);}}
+.cr-up-ic{flex:0 0 auto; width:28px; height:28px; border-radius:8px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; line-height:0;}
+.cr-up-tx{min-width:0; display:flex; flex-direction:column; line-height:1.1; overflow:hidden; padding-right:14px;}
+.cr-up-tx b{font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cr-up-tx small{font-size:8.5px; opacity:.88; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cr-up-tag{position:absolute; right:3px; top:3px; font-size:8.5px; font-weight:800; background:rgba(255,255,255,.92); color:#9E2530; border-radius:6px; padding:0 4px; line-height:1.25;}
+.cr-up:not(.on) .cr-up-tag{background:rgba(255,255,255,.25); color:#FFF3DF;}
+
+/* ───── 토스트 ───── */
+.cr-toast{position:absolute; left:50%; bottom:8px; transform:translateX(-50%); background:rgba(60,36,18,.94); color:#fff; font-size:12px; font-weight:800; padding:6px 15px; border-radius:999px; box-shadow:0 6px 16px rgba(0,0,0,.3); z-index:40; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; pointer-events:none;}
+.cr-flashline{color:#A8540C; font-weight:800;}
+
+/* ───── 설정 화면 ───── */
+.cr-setup{padding:8px 12px 10px; gap:8px;}
+.cr-shead{flex:0 0 auto; display:flex; align-items:center; gap:10px;}
+.cr-stitle{font-size:27px; font-weight:800; color:#6B4426; letter-spacing:-.5px; white-space:nowrap; line-height:1.1;}
+.cr-stitle span{font-size:14px; background:#D8434E; color:#fff; padding:2px 8px 3px; border-radius:10px; vertical-align:5px; margin-left:3px;}
+.cr-ssub{flex:1 1 auto; font-size:12px; color:var(--ink2); line-height:1.3;}
+.cr-ssub b{color:#B4463A;}
+.cr-sbody{flex:1 1 auto; min-height:0; display:flex; gap:10px;}
+.cr-spanel{flex:1 1 0; min-width:0; background:var(--paper); border:2px solid var(--line); border-radius:16px; padding:8px 11px; display:flex; flex-direction:column; gap:5px; min-height:0; overflow:hidden;}
+.cr-sec-title{flex:0 0 auto; display:flex; align-items:baseline; gap:6px; font-size:13.5px; font-weight:800; color:#6B4426; white-space:nowrap; min-height:22px;}
+.cr-sec-note{font-size:10.5px; color:var(--muted); font-weight:700;}
+.cr-sright{margin-left:auto; display:flex; align-items:center; gap:4px;}
+.cr-plist{flex:0 0 auto; display:flex; flex-direction:column; gap:5px;}
+.cr-prow{display:flex; align-items:center; gap:6px; height:44px; padding:0 7px; border-radius:12px; border:2px solid var(--line2,#EAD5B9); background:#FFFDF8;}
+.cr-prow.off{opacity:.38; filter:grayscale(.4);}
+.cr-prow.pc0{background:#FFF6F6; border-color:#F1C6CA;}
+.cr-prow.pc1{background:#FFFBF0; border-color:#F0DDB0;}
+.cr-prow.pc2{background:#F6FAFF; border-color:#C4D8F2;}
+.cr-prow.pc3{background:#F5FBF5; border-color:#C4E3CA;}
+.cr-prow.off{background:#F7F1E8; border-color:#E3D6C4;}
+.cr-swatches{display:flex; gap:4px; flex:0 0 auto;}
+.cr-sw{width:22px; height:22px; border-radius:50%; background:var(--pc); border:2px solid #fff; box-shadow:0 0 0 1.5px #D8C3A8; opacity:.55;}
+.cr-sw.on{opacity:1; box-shadow:0 0 0 2.5px var(--pc); transform:scale(1.08);}
+.cr-sw:disabled{opacity:.25;}
+.cr-namein{flex:1 1 auto; min-width:0; height:30px; border-radius:9px; border:1.5px solid #E0C9AC; background:#fff; padding:0 8px; font-family:inherit; font-size:13.5px; font-weight:800; color:var(--ink); outline:none;}
+.cr-namein:focus{border-color:#E8963A; box-shadow:0 0 0 2px rgba(232,150,58,.25);}
+.cr-cupseg{flex:0 0 auto; display:flex; gap:2px; align-items:center;}
+.cr-seg{height:30px; padding:0 10px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; font-size:12px; font-weight:800; color:var(--ink2); white-space:nowrap;}
+.cr-seg.sm{height:28px; padding:0 7px; font-size:11.5px;}
+.cr-seg.on{background:linear-gradient(180deg,#F0A445,#E08A28); color:#fff; border-color:#B76A14;}
+.cr-startbtn{flex:0 0 auto; height:28px; padding:0 9px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; font-size:11px; font-weight:800; color:var(--ink2); white-space:nowrap;}
+.cr-startbtn.on{background:var(--pc); color:#fff; border-color:var(--pcd);}
+.cr-info-line{flex:0 0 auto; font-size:10.5px; color:var(--ink2); line-height:1.4; background:#FBF3E4; border-radius:10px; padding:5px 8px;}
+.cr-info-line b{color:#B4463A;}
+.cr-scorebox{flex:1 1 auto; min-height:0; background:#FFF9EE; border:1.5px dashed #E0C49C; border-radius:12px; padding:6px 10px; display:flex; flex-direction:column; gap:2px;}
+.cr-scorelb{font-size:11px; font-weight:800; color:#6B4426; margin-bottom:1px;}
+.cr-scorerow{display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--ink2);}
+.cr-scorerow b{font-size:13px; color:#B4463A;}
+.cr-scorenote{font-size:10px; color:var(--muted); margin-top:2px; line-height:1.35;}
+.cr-upgrid{flex:0 0 auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px;}
+.cr-upopt{display:flex; align-items:center; gap:5px; height:46px; padding:0 7px; border-radius:11px; border:2px solid #C9A47E; background:linear-gradient(180deg,#B98C68,#9E704B); color:#FFF3DF; text-align:left; position:relative;}
+.cr-upopt.on{border-color:#4E9E5E; box-shadow:0 0 0 2px rgba(78,158,94,.28);}
+.cr-upopt .cr-up-ic{width:26px; height:26px;}
+.cr-upopt .cr-up-tx{padding-right:20px;}
+.cr-upopt .cr-up-tx b{font-size:11.5px;}
+.cr-upopt .cr-up-tx small{font-size:9px;}
+.cr-check{position:absolute; right:5px; top:50%; transform:translateY(-50%); width:18px; height:18px; border-radius:50%; background:rgba(255,255,255,.25); color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;}
+.cr-upopt.on .cr-check{background:#4E9E5E;}
+.cr-rec{flex:0 0 auto; font-size:10px; color:var(--muted); display:flex; align-items:center; gap:5px; white-space:nowrap;}
+.cr-flowbox{flex:0 0 auto; background:#FFF9EE; border:1.5px dashed #E0C49C; border-radius:12px; padding:4px 9px 5px;}
+.cr-flowrow{display:flex; align-items:center; gap:2px; flex-wrap:nowrap; overflow:hidden;}
+.cr-flowrow span{display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:800; color:#6B4A33; background:#fff; border:1.5px solid #E3CDB0; border-radius:999px; padding:1px 6px; white-space:nowrap;}
+.cr-flowrow span i{font-style:normal; width:13px; height:13px; border-radius:50%; background:#E8963A; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:8.5px;}
+.cr-flowrow span small{font-size:8px; color:#A18770;}
+.cr-flowrow b{color:#C9AE8C; font-size:11px;}
+.cr-link{font-size:10px; font-weight:800; color:#B4463A; text-decoration:underline; white-space:nowrap;}
+.cr-bmrow{flex:1 1 auto; min-height:0; display:flex; align-items:center; gap:8px;}
+.cr-bmtext{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px;}
+.cr-bmbtns{display:flex; gap:4px;}
+.cr-bmnote{font-size:10px; color:var(--ink2); line-height:1.35;}
+.cr-bmnote b{color:#B4463A;}
+.cr-miniboard{flex:0 0 auto; display:grid; grid-template-columns:repeat(4,26px); grid-auto-rows:26px; gap:2px; padding:4px; background:linear-gradient(180deg,#CB9866,#A9744A); border-radius:9px;}
+.cr-minicell{display:flex; align-items:center; justify-content:center; border-radius:5px; background:#F9F0E1; position:relative; line-height:0; font-size:11px; color:#B39B85;}
+.cr-minicell.mi-bean{background:#F0DFCB;} .cr-minicell.mi-milk{background:#F6F1E7;} .cr-minicell.mi-steam{background:#FCE5DF;}
+.cr-minicell.mi-ice{background:#E0F1FB;} .cr-minicell.mi-fruit{background:#FDE9D0;} .cr-minicell.mi-water{background:#DFEAF9;}
+.cr-minicell.mi-tea{background:#E4F1DC;} .cr-minicell.mi-choc{background:#ECDAC3;}
+.cr-minicell.spec::after{content:""; position:absolute; left:-1px; top:5px; width:16px; height:5px; background:#F0B233; transform:rotate(-45deg);}
+.cr-sfoot{flex:0 0 auto; display:flex; align-items:center; gap:10px;}
+.cr-snote{flex:1 1 auto; font-size:11px; color:var(--ink2);}
+.cr-snote b{color:#B4463A;}
+.cr-bigbtn{flex:0 0 auto; height:46px; padding:0 30px; border-radius:14px; background:linear-gradient(180deg,#F3A94C,#E08A28); color:#fff; font-size:19px; font-weight:800; border:2px solid #B76A14; box-shadow:0 4px 0 #B76A14; white-space:nowrap;}
+.cr-bigbtn small{font-size:11px; font-weight:700; opacity:.9; margin-left:4px;}
+.cr-bigbtn:disabled{opacity:.45;}
+.cr-bigbtn:active:not(:disabled){transform:translateY(2px); box-shadow:0 1px 0 #B76A14;}
+
+/* ───── 종료 · 최종 점수 ───── */
+.cr-end{padding:10px 16px 12px; gap:8px; align-items:stretch;}
+.cr-endhead{flex:0 0 auto; text-align:center;}
+.cr-endtitle{font-size:26px; font-weight:800; color:#6B4426; letter-spacing:-.5px; line-height:1.15;}
+.cr-endsub{font-size:15px; font-weight:800; color:#B4463A; margin-top:1px;}
+.cr-endreason{font-size:11px; color:var(--muted);}
+.cr-podium{flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; gap:10px; padding:2px 0;}
+.cr-pcard{flex:0 1 300px; min-width:0; background:var(--paper); border:2.5px solid var(--line); border-radius:20px; padding:14px 16px 15px; display:flex; flex-direction:column; gap:6px; position:relative; box-shadow:0 4px 0 rgba(150,110,70,.18);}
+.cr-pcard.win{border-color:#E8A61E; background:linear-gradient(180deg,#FFFDF2,#FFF3D2); box-shadow:0 0 0 3px rgba(232,166,30,.25),0 4px 0 rgba(150,110,70,.18);}
+.cr-crown{position:absolute; right:10px; top:-14px; width:40px; height:40px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.2));}
+.cr-crown svg{width:40px; height:40px; display:block;}
+.cr-endstats{flex:0 0 auto; display:flex; justify-content:center; flex-wrap:wrap; gap:6px;}
+.cr-endstats span{font-size:11.5px; font-weight:700; color:var(--ink2); background:#FFFBF4; border:1.5px solid var(--line); border-radius:999px; padding:3px 11px; white-space:nowrap;}
+.cr-endstats b{color:#6B4426; font-size:12.5px;}
+.cr-prank{font-size:12.5px; font-weight:800; color:var(--muted);}
+.cr-pcard.win .cr-prank{color:#B77A08;}
+.cr-tie{font-size:9.5px; font-weight:700; color:#B4463A; background:#FBE4E4; border-radius:6px; padding:1px 5px; margin-left:3px;}
+.cr-phead{display:flex; align-items:center; gap:5px;}
+.cr-pname2{font-size:21px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cr-pscore{font-size:56px; font-weight:800; color:var(--pc); line-height:1.02; letter-spacing:-1px;}
+.cr-pscore small{font-size:15px; margin-left:2px; color:var(--ink2);}
+.cr-break{border-top:1.5px dashed #E0C9AC; border-bottom:1.5px dashed #E0C9AC; padding:6px 0; display:flex; flex-direction:column; gap:4px;}
+.cr-break>div{display:flex; align-items:center; justify-content:space-between; font-size:13.5px; color:var(--ink2);}
+.cr-break b{font-size:15px; color:var(--ink);}
+.cr-upchips{display:flex; flex-wrap:wrap; gap:3px; min-height:20px;}
+.cr-endup{display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:800; background:linear-gradient(180deg,#E0565E,#C03B45); color:#fff; border-radius:7px; padding:2px 6px; line-height:1.1;}
+.cr-endup svg{display:block;}
+.cr-endup.none{background:#F3E6D3; color:var(--muted);}
+.cr-endup.off{background:#F1E4D0; color:#8A6F5C;}
+.cr-pfoot{font-size:11.5px; color:var(--muted); margin-top:auto;}
+.cr-endfoot{flex:0 0 auto; display:flex; align-items:center; gap:10px;}
+.cr-endnote{flex:1 1 auto; font-size:11px; color:var(--ink2);}
+.cr-endnote b{color:#B4463A;}
+.cr-endbtns{flex:0 0 auto; display:flex; gap:6px;}
+.cr-endbtns .cr-btn{height:38px; font-size:13px; padding:0 14px;}
+
+/* ───── 자체 설명서 오버레이 ───── */
+.cr-ownman{position:absolute; inset:0; background:rgba(30,18,8,.55); z-index:60; display:flex; align-items:center; justify-content:center; padding:10px;}
+.cr-ownman-box{width:min(900px,100%); height:100%; max-height:100%; background:#fff; border-radius:16px; overflow:hidden; display:flex; flex-direction:column;}
+.cr-ownman-head{flex:0 0 auto; height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; background:#6B4426; color:#fff; font-size:15px;}
+.cr-ownman-body{flex:1 1 auto; min-height:0; overflow-y:auto; padding:12px 18px 18px; font-size:13px; line-height:1.55; color:#1f2a40; -webkit-user-select:text; user-select:text;}
+.cr-ownman-body h2{font-size:16px; margin:12px 0 4px; color:#6B4426; border-bottom:2px solid #eadbc4; padding-bottom:3px;}
+.cr-ownman-body h2:first-child{margin-top:0;}
+.cr-ownman-body h3{font-size:13.5px; margin:8px 0 2px; color:#8E5F3D;}
+.cr-ownman-body ul,.cr-ownman-body ol{margin:4px 0; padding-left:20px;}
+.cr-ownman-body li{margin:2px 0;}
+.cr-ownman-body table{border-collapse:collapse; width:100%; margin:6px 0; font-size:12px;}
+.cr-ownman-body th,.cr-ownman-body td{border:1px solid #d7c9b2; padding:4px 7px; text-align:left; vertical-align:top;}
+.cr-ownman-body th{background:#f6eddf;}
+.cr-ownman-body .note{background:#fff7e0; border:1px solid #f0d998; border-radius:10px; padding:7px 9px; margin:6px 0;}
+.cr-ownman-body .tip{background:#eaf4ff; border:1px solid #b9d6fa; border-radius:10px; padding:7px 9px; margin:6px 0;}
+`;
+
+  function injectCSS() {
+    if (document.getElementById('cr-style')) return;
+    var st = document.createElement('style');
+    st.id = 'cr-style';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  var MANUAL = `
+<h2>☕ 커피 러시 : 겨울 — 규칙 요약</h2>
+<p>눈 내리는 겨울 카페 거리, 손님 주문을 처리하고 <b>평점</b>을 모아 가장 높은 플레이어가 승리합니다. (2~4명 · 약 30분 · 만 8세 이상)</p>
+<div class="note"><b>게임 종료</b>: 주문 카드 더미가 부족해 카드를 받을 수 없게 되거나, 누군가 <b>싫어요 카드 5장</b>을 받으면 즉시 시작 플레이어 토큰을 Closed 면으로 뒤집습니다. 모든 플레이어가 같은 횟수의 차례를 마치면(시작 플레이어의 오른쪽에 앉은 사람까지) 게임이 끝나고 평점을 계산합니다.</div>
+
+<h2>구성물</h2>
+<ul>
+<li>재료판 1개 · 재료 타일 16개 (기본 배치: 커피콩·우유·스팀·얼음 각 3장, 과일·초콜릿·물·찻잎 각 1장)</li>
+<li>주문 카드 90장 (스페셜티 메뉴 40장 + 일반 메뉴 50장) · 쿠키 토큰 15개 (모양에 따른 기능 차이는 없습니다)</li>
+<li>개인판 4개 · 게임말 8개(색깔당 2개) · 컵 12개(색깔당 3개) · 업그레이드 타일 24개(색깔당 6종) · 시작 플레이어 토큰 · 재료 토큰과 쿠키 토큰 공급처</li>
+</ul>
+
+<h2>게임 준비</h2>
+<ol>
+<li>재료판을 가운데에 두고 재료 타일을 기본 배치대로 놓습니다.</li>
+<li>플레이어 수에 따라 주문 카드를 앞면을 보지 않고 무작위로 덱에서 뺍니다 — <b>2인 20장 · 3인 10장 · 4인 0장</b>. 남은 카드를 잘 섞어 뒷면으로 덱을 만듭니다. → <b>2인 70장 · 3인 80장 · 4인 90장</b></li>
+<li>모든 재료 토큰과 쿠키 토큰을 공급처에 모으고 각자 쿠키 토큰 1개를 가져옵니다.</li>
+<li>각자 원하는 색을 골라 개인판 1개, 게임말 1개(2인은 2개), 업그레이드 타일 6개, 컵 3개(맞춤 규칙: 4개)를 가져옵니다. <b>업그레이드 타일은 6종 중 이번 게임에 함께 쓸 4종을 골라</b> 개인판에 뒷면으로 올려둡니다. 첫 게임 추천 조합: 게임말×2 · 꼭짓점×2 · 스페셜티 재료×2 · 대각선 이동. 남은 타일은 상자에 돌려놓습니다.</li>
+<li>시작 플레이어를 정하고 시작 플레이어 토큰을 자리 앞에 <b>Open</b> 면으로 놓습니다.</li>
+<li>각자 덱 맨 위에서 카드 2장씩 가져와 <b>1번 옆에 1장, 2번 옆에 1장</b> 놓습니다(주문 대기열). 시작 플레이어는 카드 1장을 더 가져와 1번 옆에 놓습니다.</li>
+<li>시작 플레이어의 오른쪽에 앉은 사람부터 원하는 빈 칸에 자기 게임말을 놓습니다(다른 말이 있는 칸은 불가). 놓은 칸의 재료 토큰을 공급처에서 가져와 자기 컵에 담습니다. 오른쪽으로 돌아가며 모두 놓습니다. <b>2인은 번갈아 말 2개씩</b>(시작 플레이어가 아닌 사람부터) 놓습니다.</li>
+</ol>
+
+<h2>차례 진행 — 1 → 2 → 3 → 4 → 5</h2>
+<h3>1. 업그레이드 활성화 (선택)</h3>
+<p>자기 차례가 시작될 때 개인판 왼쪽 위에 좋아요 카드가 <b>3장 이상</b> 있으면 그중 3장을 버리고 <b>업그레이드 타일 1개를 앞면으로 뒤집어</b> 활성화합니다. 이번 차례부터 바로 사용할 수 있고, 한 번 뒤집은 타일은 게임이 끝날 때까지 유지됩니다.</p>
+<h3>2. 이동 (필수)</h3>
+<ul>
+<li>차례마다 <b>1~3번</b> 원하는 만큼 이동합니다. 상하좌우 인접 칸으로 한 칸씩 이동합니다.</li>
+<li>도착한 칸의 재료 토큰을 받습니다. 같은 칸을 여러 번 지나가거나, 지나갔던 칸에 돌아와 멈춰도 됩니다.</li>
+<li><b>다른 게임말이 있는 칸은 지나갈 수는 있지만 멈출 수는 없습니다.</b> 지나가며 그 칸의 재료도 받습니다.</li>
+<li><b>쿠키 토큰 1개를 사용할 때마다 1번 더 이동</b>하고, 그 칸의 재료도 받습니다. 이동 중 원하는 만큼 쓸 수 있으며 쓴 쿠키는 공급처로 돌아갑니다.</li>
+</ul>
+<h3>3. 재료 담기 (필수)</h3>
+<ul>
+<li>이번 차례 받은 재료 토큰을 자기 컵에 담습니다. 한 컵에 몰아 담거나 여러 컵에 나눠 담아도 됩니다.</li>
+<li>이미 컵에 담긴 토큰을 꺼내 다른 컵으로 옮길 수 없습니다. 차례 중 컵을 비우면 그 컵의 토큰이 모두 공급처로 돌아갑니다.</li>
+<li>원하는 만큼 담은 뒤 남은 재료 토큰은 모두 공급처로 되돌립니다.</li>
+</ul>
+<h3>4. 주문 처리 (선택)</h3>
+<ul>
+<li>컵에 담긴 재료의 <b>종류와 양이 주문 카드와 정확히 일치</b>하면 처리할 수 있습니다. 컵의 재료를 모두 공급처로 되돌리고, 주문 카드는 개인판 왼쪽 위에 뒷면으로 보관합니다(이제부터 <b>좋아요 카드</b>). 한 차례에 여러 장 처리할 수 있습니다.</li>
+<li><b>스페셜티 메뉴</b>(금띠 SPECIALTY MENU) 카드를 처리할 때마다 <b>쿠키 토큰 1개</b>를 가져옵니다.</li>
+<li><b>주문 쇄도</b>: 이번 차례 처리한 주문 카드 수만큼, 내 왼쪽 플레이어와 그 왼쪽 플레이어가 덱에서 카드를 가져와 각자의 <b>1번 대기열</b>에 놓습니다(왼쪽 플레이어부터). 덱이 부족하면 받을 수 있는 만큼만 받고 <b>시작 토큰을 Closed</b>로 뒤집습니다. (2인은 상대방만 받습니다.)</li>
+</ul>
+<h3>5. 시간의 흐름 (필수)</h3>
+<ul>
+<li>내 주문 대기열의 모든 카드를 아래쪽으로 한 칸씩 옮기고 차례를 넘깁니다.</li>
+<li>4번 대기열에서 대기열 밖으로 밀려난 카드는 개인판 왼쪽 아래에 뒷면으로 보관하며 <b>싫어요 카드</b>가 됩니다. 방금 보관한 싫어요 카드 수만큼 <b>쿠키 토큰</b>을 가져옵니다.</li>
+<li>누군가의 싫어요 카드가 <b>5장 이상</b>이 되면 즉시 시작 플레이어 토큰을 Closed로 뒤집습니다.</li>
+<li><b>2인 전용</b>: 대기열을 한 칸씩 옮긴 뒤, 주문 카드 더미 맨 위 카드 1장을 가져와 자기 <b>1번 대기열</b>에 놓고 차례를 마칩니다. 시간의 흐름에 의해 주문 카드가 다 떨어져도 시작 토큰을 Closed로 뒤집습니다.</li>
+</ul>
+
+<h2>업그레이드 타일 6종</h2>
+<table>
+<tr><th>타일</th><th>효과</th></tr>
+<tr><td><b>게임말×2</b></td><td>다른 게임말이 있는 칸에서 재료 토큰 2배 (2인은 다른 자기 게임말이 있는 칸을 지나칠 때도)</td></tr>
+<tr><td><b>도착점×2</b></td><td>이동을 마친 칸에서 재료 토큰 2배</td></tr>
+<tr><td><b>꼭짓점×2</b></td><td>재료판의 네 꼭짓점 칸에서 재료 토큰 2배</td></tr>
+<tr><td><b>스페셜티 재료×2</b></td><td>과일, 초콜릿, 물, 찻잎 칸에서 재료 토큰 2배</td></tr>
+<tr><td><b>대각선 이동</b></td><td>대각선 칸으로도 이동할 수 있습니다.</td></tr>
+<tr><td><b>첫 이동 점프</b></td><td>처음 이동한 칸에서 재료 토큰을 받지 않으면 이번 차례에 한 번 더 이동할 수 있습니다.</td></tr>
+</table>
+<div class="tip">업그레이드 효과가 여러 개 겹치면 <b>모든 효과를 곱해</b> 적용합니다. 예: 게임말×2 + 꼭짓점×2 칸 → 재료 4개.</div>
+
+<h2>게임 종료 · 점수 계산 (겨울 버전)</h2>
+<ul>
+<li>좋아요 카드 1장당 <b>+2점</b></li>
+<li>활성화한 업그레이드 타일 1개당 <b>+5점</b></li>
+<li>싫어요 카드 1장당 <b>−1점</b></li>
+</ul>
+<p>가장 평점이 높은 플레이어가 승리합니다. 동점이면 <b>좋아요 카드가 더 많은 플레이어</b> → <b>쿠키 토큰이 더 많은 플레이어</b> 순으로 승자를 가리며, 쿠키 개수까지 같으면 공동 우승입니다.</p>
+<div class="note">시작 플레이어 토큰이 Closed가 되면 모든 플레이어가 같은 횟수의 차례를 갖도록 <b>시작 플레이어의 오른쪽에 앉은 사람까지</b> 차례를 진행한 뒤 게임이 끝납니다. 시작 플레이어의 오른쪽 사람 차례에 Closed가 되었다면 그 차례를 마치고 바로 끝납니다.</div>
+
+<h2>2인 전용 규칙</h2>
+<ul>
+<li><b>준비</b>: 게임말을 1개가 아닌 <b>2개</b>씩 가져옵니다. 시작 플레이어가 아닌 사람부터 번갈아 말 2개를 모두 놓고, 놓은 칸의 재료를 자기 컵에 담습니다.</li>
+<li><b>이동</b>: 한 차례에는 자기 말 2개 중에서 <b>하나만</b> 골라 이동합니다. 이동 횟수를 나눠 두 말을 움직일 수 없습니다.</li>
+<li><b>업그레이드</b>: 게임말×2는 다른 자기 게임말이 있는 칸을 지나칠 때도 적용됩니다.</li>
+<li><b>주문 쇄도</b>: 처리한 주문 카드 수만큼 <b>상대방</b>이 카드를 가져와 1번 대기열에 놓습니다.</li>
+<li><b>시간의 흐름</b>: 대기열을 한 칸 내린 뒤 덱 맨 위 카드 1장을 자기 1번 대기열에 놓고 차례를 마칩니다. 이때 덱이 다 떨어져도 시작 토큰을 Closed로 뒤집습니다.</li>
+</ul>
+
+<h2>변형 규칙</h2>
+<h3>더 혼란스러운 재료판 — 랜덤 4×4</h3>
+<p>스페셜티 재료 타일(과일·초콜릿·물·찻잎) 4장을 뒷면으로 뒤집어 섞어 <b>눈송이 표시 칸</b>에만 하나씩 놓고, 나머지 타일(커피콩·우유·스팀·얼음 각 3장)을 남은 칸에 채운 뒤 모두 앞면으로 뒤집어 공개합니다.</p>
+<h3>업그레이드 자유 선택</h3>
+<p>게임에 익숙해지면 6종 중 각자 원하는 4종을 골라 사용합니다.</p>
+<h3>맞춤 규칙 — 컵 4개</h3>
+<p>플레이어별로 기본 컵 3개 대신 <b>4개</b>를 사용할 수 있습니다. (이 앱은 어린이 규칙을 사용하지 않습니다.)</p>
+
+<h2>이 앱에서 헷갈리기 쉬운 점</h2>
+<ul>
+<li><b>주문 대기열 1→4번</b>: 1번이 가장 새 카드, 4번이 가장 오래된 카드입니다. 4번 자리 카드는 이번 차례 <b>5. 시간의 흐름</b>에 밀려나 싫어요가 됩니다.</li>
+<li><b>재료 담기</b>: "이번 차례 모은 재료" 칩을 누른 뒤 컵을 누르면 1개씩 담깁니다. 남은 재료는 담기 완료를 누를 때 공급처로 돌아갑니다.</li>
+<li><b>쿠키 +1칸</b>: 이동 단계에서 언제든 누를 수 있고, 누른 즉시 남은 이동 칸이 1 늘어납니다.</li>
+<li><b>첫 이동 점프</b>: 첫 칸에 도착한 직후에만 나타나는 버튼입니다. 누르면 첫 칸 재료를 포기하고 +1칸을 받습니다.</li>
+<li><b>도착점×2</b>: "이동 마치기"를 누를 때 마지막 칸에 자동으로 2배가 적용됩니다.</li>
+<li>플레이 중에는 실시간 점수를 보여주지 않고 <b>좋아요·싫어요·업그레이드·쿠키 개수</b>만 표시합니다. 점수는 마지막 결산 화면에서 계산됩니다.</li>
+</ul>
+`;
+
+  function render() {
+    if (!rootEl) return;
+    if (!S) rootEl.innerHTML = setupHTML();
+    else if (S.phase === 'end') rootEl.innerHTML = endHTML();
+    else rootEl.innerHTML = gameHTML();
+    if (ownManualOpen) rootEl.insertAdjacentHTML('beforeend', ownManualHTML());
+  }
+
+  var clickHandler = null, inputHandler = null;
+
+  function mount(container, o) {
+    injectCSS();
+    opts = o || {};
+    rootEl = container;
+    S = null;
+    ownManualOpen = false;
+    if (clickHandler) rootEl.removeEventListener('click', clickHandler);
+    if (inputHandler) rootEl.removeEventListener('input', inputHandler);
+    clickHandler = onRootClick;
+    inputHandler = onRootInput;
+    rootEl.addEventListener('click', clickHandler);
+    rootEl.addEventListener('input', inputHandler);
+    render();
+  }
+
+  function newGame() {
+    if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+    flashMsg = null;
+    S = null;
+    ownManualOpen = false;
+    render();
+  }
+
+  function unmount() {
+    if (rootEl && clickHandler) rootEl.removeEventListener('click', clickHandler);
+    if (rootEl && inputHandler) rootEl.removeEventListener('input', inputHandler);
+    if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+    rootEl = null;
+    opts = null;
+    S = null;
+  }
+
+  // 검증용 읽기 전용 스냅샷 (UI에는 쓰지 않음)
+  function debugState() {
+    if (!S) return { phase: 'setup', cfg: JSON.parse(JSON.stringify(CFG)) };
+    return JSON.parse(JSON.stringify({
+      phase: S.phase, n: S.n, current: S.current, startSeat: S.startSeat, closed: S.closed, endReasons: S.endReasons,
+      deck: S.deck.length, board: S.board, placement: S.placement, turn: S.turn,
+      players: S.players.map(function (p) {
+        return { name: p.name, color: p.color, cups: p.cups, cupCount: p.cupCount, likes: p.likes, dislikes: p.dislikes, cookies: p.cookies, pawns: p.pawns, upgrades: p.upgrades,
+          queue: p.queue.map(function (q) { return q.map(function (c) { return { tid: c.tid, name: ORDER_TYPES[c.tid].name, sp: !!ORDER_TYPES[c.tid].sp, recipe: ORDER_TYPES[c.tid].recipe.slice() }; }); }) };
+      }),
+      orderTypes: ORDER_TYPES.map(function (t) { return { name: t.name, sp: !!t.sp, recipe: t.recipe.slice() }; })
+    }));
+  }
+
+  window.BG_GAMES['coffee-rush'] = {
+    title: '커피 러시 : 겨울',
+    manual: MANUAL,
+    mount: mount,
+    newGame: newGame,
+    unmount: unmount,
+    _debug: debugState
+  };
+})();

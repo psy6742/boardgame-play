@@ -4,31 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="보드게임 플레이">
+<meta name="theme-color" content="#F5EFE4">
 <title>보드게임 플레이</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
-  <header id="topbar">
-    <button id="btnHome" class="tb-btn" type="button" hidden>← 홈</button>
-    <div id="topTitle">보드게임 플레이</div>
-    <div id="topActions">
-      <button id="btnManual" class="tb-btn" type="button" hidden>📖 설명서</button>
-      <button id="btnNew" class="tb-btn" type="button" hidden>🔄 새 게임</button>
-    </div>
-  </header>
   <main id="view"></main>
 </div>
 
+<!-- 텍스트 설명서 모달 (PDF 규칙서가 없는 게임 — 카르카손) -->
 <div id="manualModal" class="modal-backdrop" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
     <div class="modal-head">
-      <div id="manualTitle">📖 설명서</div>
+      <div id="manualTitle" class="modal-title">📖 설명서</div>
       <button id="manualClose" class="tb-btn dark" type="button">닫기 ✕</button>
     </div>
     <div id="manualBody" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- 실제 규칙서 PDF 페이지 뷰어 -->
+<div id="pdfViewer" class="pv-backdrop" hidden>
+  <div class="pv" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+    <div class="pv-head">
+      <div class="pv-head-l">
+        <span class="pv-ic" aria-hidden="true">📖</span>
+        <div class="pv-ttl">
+          <b id="pvTitle">규칙서</b>
+          <small id="pvSub">원본 규칙서</small>
+        </div>
+      </div>
+      <div class="pv-tools">
+        <button type="button" id="pvZoomOut" class="pv-tool" aria-label="축소">－</button>
+        <span id="pvZoomPct" class="pv-pct">맞춤</span>
+        <button type="button" id="pvZoomIn" class="pv-tool" aria-label="확대">＋</button>
+        <button type="button" id="pvFit" class="pv-tool wide" aria-label="화면에 맞춤">⤢ 전체</button>
+        <button type="button" id="pvClose" class="pv-close">닫기 ✕</button>
+      </div>
+    </div>
+    <div class="pv-main">
+      <nav id="pvThumbs" class="pv-thumbs" aria-label="규칙서 쪽 목록"></nav>
+      <div id="pvStage" class="pv-stage" tabindex="0">
+        <img id="pvImg" alt="" draggable="false">
+        <div id="pvMsg" class="pv-msg" hidden>페이지를 불러오지 못했어요.</div>
+      </div>
+    </div>
+    <div class="pv-foot">
+      <button type="button" id="pvPrev" class="pv-nav">◀ 이전 쪽</button>
+      <span id="pvPgNo" class="pv-pgno">1 / 1</span>
+      <button type="button" id="pvNext" class="pv-nav">다음 쪽 ▶</button>
+      <span class="pv-hint">두 손가락으로 벌리면 확대 · ＋/－ 버튼 · 쪽 목록을 눌러 이동</span>
+    </div>
   </div>
 </div>
 

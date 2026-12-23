@@ -180,7 +180,7 @@
 
   var CFG = {
     numPlayers: 3,
-    names: ['엄마', '아빠', '아이', '친구'],
+    names: ['플레이어 1', '플레이어 2', '플레이어 3', '플레이어 4'],
     colors: [0, 1, 2, 3],
     startSeat: 0,
     cupCounts: [3, 3, 3, 3],
@@ -190,13 +190,19 @@
 
   var S = null;                 // 진행 중인 게임 상태 (null = 설정 화면)
   var rootEl = null;            // 마운트된 컨테이너
-  var opts = null;              // { onHome, openManual }
+  var opts = null;              // { onHome, openManual, onNewGame }
   var flashMsg = null;
   var flashTimer = null;
   var ownManualOpen = false;
+  var pickCup = null;           // 주문 카드 탭 시 일치하는 컵이 여러 개면 고르는 팝업 { slot, idx, cups }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function pawnTag(name) {
+    var m = String(name || '').match(/(\d+)\s*$/);
+    if (m) return 'P' + m[1];
+    return String(name || '').slice(0, 2);
   }
   function shuffleInPlace(a) {
     for (var i = a.length - 1; i > 0; i--) {
@@ -258,7 +264,7 @@
         cups: cups,
         likes: 0,
         dislikes: 0,
-        cookies: 1,
+        cookies: 0,             // v2.0: 시작 쿠키 0개 (★S 스페셜티 완성 시에만 +1)
         pawns: [],
         upgrades: CFG.upgrades.map(function (id) { return { id: id, active: false }; }),
         queue: [[], [], [], []]
@@ -298,10 +304,13 @@
       closed: false,
       endReasons: [],
       phase: 'place',
-      placement: { order: order, pos: 0 },
-      turn: null
+      placement: { order: order, pos: 0, pending: null },
+      turn: null,
+      finalSeat: null,
+      history: []
     };
-    flash('재료판과 주문 카드 90장 중 ' + deck.length + '장을 준비했어요 · 초기 배치를 시작합니다');
+    pickCup = null;
+    flash('재료판과 주문 카드 90장 중 ' + deck.length + '장을 준비했어요 · 초기 배치를 시작합니다 (쿠키 0개)');
     render();
   }
 
@@ -361,25 +370,70 @@
       var pos = Math.min(S.placement.pos, S.placement.order.length - 1);
       return S.placement.order[pos];
     }
+    if (S.phase === 'end' && S.finalSeat !== null && S.finalSeat !== undefined) return S.finalSeat;
     return S.current;
+  }
+
+  /* ---------- 되돌리기 (모든 상황) ---------- */
+  function cloneState(src) {
+    var out = {};
+    for (var k in src) if (k !== 'history') out[k] = src[k];
+    return JSON.parse(JSON.stringify(out));
+  }
+  function pushUndo() {
+    if (!S) return;
+    S.history.push(cloneState(S));
+    if (S.history.length > 120) S.history.shift();
+  }
+  function undoLast() {
+    if (!S) return;
+    pickCup = null;
+    if (S.phase === 'place' && S.history.length === 0) {
+      // 아직 아무 말도 놓지 않았으면 '배치 전 취소' → 설정 화면으로
+      S = null;
+      if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+      flashMsg = null;
+      render();
+      return;
+    }
+    if (!S.history.length) return;
+    var prev = S.history.pop();
+    var hist = S.history;
+    S = prev;
+    S.history = hist;
+    flash('↩ 직전 상태로 되돌렸어요');
+    render();
   }
 
   /* ---------- 초기 배치 ---------- */
   function placePawn(r, c) {
     if (!S || S.phase !== 'place') return;
     if (S.placement.pos >= S.placement.order.length) return;
+    if (S.placement.pending) { flash('먼저 놓은 칸의 재료를 담을 컵을 눌러 주세요'); render(); return; }
     if (occAt(r, c).length > 0) { flash('이미 다른 말이 있는 칸이에요 — 빈 칸을 골라 주세요'); render(); return; }
     var seat = S.placement.order[S.placement.pos];
     var p = S.players[seat];
     var pawIdx = -1;
     for (var k = 0; k < p.pawns.length; k++) if (p.pawns[k].r < 0) { pawIdx = k; break; }
     if (pawIdx < 0) return;
+    pushUndo();
     p.pawns[pawIdx].r = r; p.pawns[pawIdx].c = c;
     var ing = S.board[r][c];
-    var cupIdx = Math.min(pawIdx, p.cups.length - 1);
-    p.cups[cupIdx].push(ing);
+    S.placement.pending = { seat: seat, pawnIdx: pawIdx, r: r, c: c, ing: ing };
+    flash(p.name + (p.pawns.length > 1 ? ' ' + (pawIdx + 1) + '번째 말' : ' 말') + '을 놓았어요 — ' + ING[ing].name + ' 재료를 담을 컵을 눌러 주세요');
+    render();
+  }
+  function placePawnToCup(cupIdx) {
+    if (!S || S.phase !== 'place') return;
+    var pd = S.placement.pending;
+    if (!pd) return;
+    var p = S.players[pd.seat];
+    if (cupIdx < 0 || cupIdx >= p.cups.length) return;
+    pushUndo();
+    p.cups[cupIdx].push(pd.ing);
+    S.placement.pending = null;
     S.placement.pos++;
-    var msg = p.name + (p.pawns.length > 1 ? ' ' + (pawIdx + 1) + '번째 말' : ' 말') + ' → ' + ING[ing].name + ' 토큰을 컵 ' + (cupIdx + 1) + '에 담았어요';
+    var msg = p.name + (p.pawns.length > 1 ? ' ' + (pd.pawnIdx + 1) + '번째 말' : ' 말') + ' → ' + ING[pd.ing].name + ' 토큰을 컵 ' + (cupIdx + 1) + '에 담았어요';
     if (S.placement.pos >= S.placement.order.length) {
       S.phase = 'play';
       S.current = S.startSeat;
@@ -432,14 +486,19 @@
     }
     return out;
   }
-  function isValidTarget(p, pawnIdx, r, c) {
-    var t = S.turn;
+  function isAdjacentCell(p, pawnIdx, r, c) {
     var pawn = p.pawns[pawnIdx];
     var dr = r - pawn.r, dc = c - pawn.c;
     var adr = Math.abs(dr), adc = Math.abs(dc);
     var orth = (adr + adc === 1);
     var diag = (adr === 1 && adc === 1 && !!activeUpSet(p).diag);
-    if (!orth && !diag) return false;
+    return orth || diag;
+  }
+  function isValidTarget(p, pawnIdx, r, c) {
+    var t = S.turn;
+    // v2.0: 남은 이동 칸이 없으면 절대 이동 불가 — 반드시 🍪 쿠키 사용 (+1칸) 버튼으로만 한 칸이 열림
+    if (t.stepsLeft <= 0) return false;
+    if (!isAdjacentCell(p, pawnIdx, r, c)) return false;
     var occupied = occAt(r, c).some(function (o) { return !(o.seat === S.current && o.idx === pawnIdx); });
     if (occupied) {
       // 다른 말이 있는 칸은 통과만 가능 — 딛고 나갈 수 있을 때만(남은 이동이 있거나 쿠키가 있을 때)
@@ -453,6 +512,8 @@
   }
   function moveOne(r, c) {
     var t = S.turn, p = S.players[S.current];
+    if (t.stepsLeft <= 0) return;
+    pushUndo();
     var pawn = p.pawns[t.pawnIdx];
     t.stepsLeft--; t.stepsTaken++;
     pawn.r = r; pawn.c = c;
@@ -469,13 +530,15 @@
   function useCookie() {
     var t = S.turn, p = S.players[S.current];
     if (S.phase !== 'play' || t.step !== 2 || t.pawnIdx === null || p.cookies <= 0) return;
+    pushUndo();
     p.cookies--; t.stepsLeft++;
-    flash('🍪 쿠키 1개 사용 → 이동 ' + t.stepsLeft + '칸 남음 (이동한 칸의 재료도 받아요)');
+    flash('🍪 쿠키 1개 사용 → 이동 ' + t.stepsLeft + '칸 남음 (남은 쿠키 ' + p.cookies + '개) · 이제 1칸 더 움직일 수 있어요');
     render();
   }
   function useJump() {
     var t = S.turn;
     if (S.phase !== 'play' || t.step !== 2 || !t.jumpAvail || t.jumpUsed) return;
+    pushUndo();
     var g0 = t.stepGains[0];
     if (g0 && !g0.skipped) { addGain(g0.gain, -1); g0.skipped = true; }
     t.jumpUsed = true; t.jumpAvail = false; t.stepsLeft++;
@@ -487,6 +550,7 @@
     if (S.phase !== 'play' || t.step !== 2) return;
     if (t.stepsTaken < 1) { flash('이동은 필수예요 — 1칸 이상 움직여 주세요'); render(); return; }
     if (pawnOnOther(p, t.pawnIdx)) { flash('다른 말이 있는 칸에서는 멈출 수 없어요 — 한 칸 더 이동하거나 🍪 쿠키를 쓰세요'); render(); return; }
+    pushUndo();
     var lastG = t.stepGains[t.stepGains.length - 1];
     if (activeUpSet(p).dest2 && lastG && !lastG.skipped) {
       addGain(lastG.gain, +1);
@@ -504,6 +568,7 @@
     var ing = t.selectedIng;
     if (!ing) { flash('먼저 담을 재료 칩을 누른 뒤 컵을 눌러 주세요'); render(); return; }
     if (!(t.collected[ing] > 0)) return;
+    pushUndo();
     p.cups[cupIdx].push(ing);
     t.collected[ing]--;
     if (t.collected[ing] <= 0) { delete t.collected[ing]; t.selectedIng = null; }
@@ -513,6 +578,7 @@
     var t = S.turn, p = S.players[S.current];
     if (S.phase !== 'play' || t.step < 2 || t.step > 4) return;
     if (!p.cups[cupIdx] || p.cups[cupIdx].length === 0) return;
+    pushUndo();
     p.cups[cupIdx] = [];
     flash('컵 ' + (cupIdx + 1) + '을 비웠어요 — 재료는 공급처로 돌아갔어요');
     render();
@@ -522,6 +588,7 @@
     if (S.phase !== 'play' || t.step !== 3) return;
     var left = 0;
     Object.keys(t.collected).forEach(function (k) { left += t.collected[k]; });
+    pushUndo();
     t.collected = {}; t.selectedIng = null; t.step = 4;
     flash(left > 0 ? '담지 않은 재료 ' + left + '개는 공급처로 돌아갔어요 — 4. 주문 처리로' : '컵에 재료를 다 담았어요 — 4. 주문 처리로');
     render();
@@ -544,13 +611,26 @@
     var card = p.queue[slot] && p.queue[slot][idx];
     if (!card) return;
     if (matchingCups(p, card).indexOf(cupIdx) < 0) return;
+    pushUndo();
     var T = ORDER_TYPES[card.tid];
     p.cups[cupIdx] = [];
     p.queue[slot].splice(idx, 1);
     p.likes++; t.processed++;
     var msg = '✅ ' + T.name + ' 완성! 👍 좋아요 +1';
-    if (T.sp) { p.cookies++; msg += ' · 특제 메뉴 🍪 쿠키 +1'; }
+    if (T.sp) { p.cookies++; msg += ' · ★S 스펙셜티 🍪 쿠키 +1'; }
     flash(msg + ' (이번 차례 처리 ' + t.processed + '장)');
+    render();
+  }
+  /* 카드 본체를 탭하면 처리 — 일치하는 컵이 여러 개면 선택 팝업 */
+  function onProcessCard(slot, idx) {
+    var t = S.turn, p = S.players[S.current];
+    if (S.phase !== 'play' || t.step !== 4) return;
+    var card = p.queue[slot] && p.queue[slot][idx];
+    if (!card) return;
+    var matches = matchingCups(p, card);
+    if (!matches.length) { flash('이 주문과 정확히 일치하는 컵이 아직 없어요'); render(); return; }
+    if (matches.length === 1) { pickCup = null; processOrder(slot, idx, matches[0]); return; }
+    pickCup = { slot: slot, idx: idx, cups: matches.slice() };
     render();
   }
   function setClosed(reason) {
@@ -560,6 +640,7 @@
   function finishOrders() {
     var t = S.turn;
     if (S.phase !== 'play' || t.step !== 4) return;
+    pushUndo();
     var K = t.processed;
     var msg = '';
     if (K > 0) {
@@ -586,13 +667,14 @@
   function doTimeFlow() {
     var t = S.turn;
     if (S.phase !== 'play' || t.step !== 5) return;
+    pushUndo();
     var p = S.players[S.current];
     var missed = p.queue[3].slice();
     var msgs = [];
     if (missed.length > 0) {
       p.dislikes += missed.length;
-      p.cookies += missed.length;
-      msgs.push('주문 ' + missed.length + '장이 밀려 👎 싫어요 +' + missed.length + ' · 🍪 쿠키 +' + missed.length);
+      // v2.0: 쿠키는 ★S 스페셜티 메뉴 완성 시에만 +1 (시작 쿠키 0개 · 놓친 주문 쿠키 지급 없음)
+      msgs.push('주문 ' + missed.length + '장이 밀려 👎 싫어요 +' + missed.length);
       if (p.dislikes >= 5) setClosed('dislike');
     }
     p.queue[3] = p.queue[2]; p.queue[2] = p.queue[1]; p.queue[1] = p.queue[0]; p.queue[0] = [];
@@ -626,15 +708,17 @@
     var u = null;
     p.upgrades.forEach(function (x) { if (x.id === id) u = x; });
     if (!u || u.active || p.likes < 3) return;
+    pushUndo();
     p.likes -= 3;
     u.active = true;
     t.activated = true;
     t.step = 2;
-    flash('⬆ ' + p.name + ': 좋아요 3장을 버리고 「' + UP_BY_ID[id].name + '」 활성화! 이번 차례부터 적용돼요 (+5점)');
+    flash('⚡ ' + p.name + ': 좋아요 3장을 버리고 「' + UP_BY_ID[id].name + '」 활성화! 이번 차례부터 적용돼요 (+5점)');
     render();
   }
   function skipStep1() {
     if (S.phase !== 'play' || S.turn.step !== 1) return;
+    pushUndo();
     S.turn.step = 2;
     render();
   }
@@ -664,8 +748,26 @@
   }
 
   /* ------------------------------------------------------------------ *
-   *  5. 화면 그리기 — 설정
+   *  5. 통일 1줄 헤더 · 화면 그리기 — 설정
    * ------------------------------------------------------------------ */
+
+  var COFFEE_ICON_SVG = '<svg class="cr-hcof" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M3.4 9.4 H14.8 V14 A4.6 4.6 0 0 1 10.2 18.6 H8 A4.6 4.6 0 0 1 3.4 14 Z" fill="#FFF8EC" stroke="#8E5F3D" stroke-width="1.7" stroke-linejoin="round"/>' +
+    '<path d="M14.8 10.8 H16.8 A2.4 2.4 0 0 1 16.8 15.4 H14.8" fill="none" stroke="#8E5F3D" stroke-width="1.7"/>' +
+    '<path d="M7.4 7 C 6.4 6, 8 5.2, 7 3.8 M11 7 C 10 6, 11.6 5.2, 10.6 3.8" fill="none" stroke="#C9A47E" stroke-width="1.5" stroke-linecap="round"/>' +
+    '<path d="M2.8 20.6 H16" stroke="#C9A47E" stroke-width="1.7" stroke-linecap="round"/>' +
+    '</svg>';
+
+  /* 통일 1줄 헤더 — 왼쪽: ← 홈 + 커피 아이콘 + 커피 러시 : 겨울 / 오른쪽: 📖 설명서 + 🔄 새 게임 */
+  function headerHTML() {
+    return '<div class="cr-header">' +
+      '<button type="button" class="cr-hbtn cr-hhome" data-act="home">← 홈</button>' +
+      '<span class="cr-hbrand">' + COFFEE_ICON_SVG + '<span class="cr-htitle">커피 러시 : 겨울</span></span>' +
+      '<span class="cr-hgap"></span>' +
+      '<button type="button" class="cr-hbtn" data-act="manual">📖 설명서</button>' +
+      '<button type="button" class="cr-hbtn" data-act="newgame">🔄 새 게임</button>' +
+      '</div>';
+  }
 
   function flashHTML() {
     if (!flashMsg) return '';
@@ -675,19 +777,18 @@
   function upgradeOptHTML(u) {
     var on = CFG.upgrades.indexOf(u.id) >= 0;
     return '<button type="button" class="cr-upopt' + (on ? ' on' : '') + '" data-act="up" data-id="' + u.id + '" aria-pressed="' + on + '">' +
-      '<span class="cr-up-ic">' + upgradeIcon(u.id, 24) + '</span>' +
+      '<span class="cr-up-ic">' + upgradeIcon(u.id, 28) + '</span>' +
       '<span class="cr-up-tx"><b>' + u.name + '</b><small>' + u.short + '</small></span>' +
       '<span class="cr-check">' + (on ? '✓' : '') + '</span>' +
       '</button>';
   }
 
   function miniBoardHTML() {
-    var cell = 26;
     var h = '<div class="cr-miniboard">';
     for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
       if (CFG.boardMode === 'basic') {
         var ing = DEFAULT_BOARD[r][c];
-        h += '<span class="cr-minicell mi-' + ing + (ING[ing].spec ? ' spec' : '') + '">' + ingIcon(ing, 18) + '</span>';
+        h += '<span class="cr-minicell mi-' + ing + (ING[ing].spec ? ' spec' : '') + '">' + ingIcon(ing, 24) + '</span>';
       } else {
         if (isSnow(r, c)) h += '<span class="cr-minicell snow">' + SNOW_SVG + '</span>';
         else h += '<span class="cr-minicell"><b>?</b></span>';
@@ -709,16 +810,17 @@
       var col = active ? CFG.colors[i] : i;
       var sw = '';
       for (var ci = 0; ci < COLORS.length; ci++) {
-        sw += '<button type="button" class="cr-sw pc' + ci + (active && col === ci ? ' on' : '') + '" data-act="color" data-i="' + i + '" data-c="' + ci + '"' + (active ? '' : ' disabled') + ' title="' + COLORS[ci].name + '" aria-label="' + COLORS[ci].name + '"></button>';
+        var onC = active && col === ci;
+        sw += '<button type="button" class="cr-sw pc' + ci + (onC ? ' on' : '') + '" data-act="color" data-i="' + i + '" data-c="' + ci + '"' + (active ? '' : ' disabled') +
+          ' title="' + COLORS[ci].name + '" aria-label="' + COLORS[ci].name + '" aria-pressed="' + onC + '"></button>';
       }
       var cups = [3, 4].map(function (v) {
         return '<button type="button" class="cr-seg sm' + (CFG.cupCounts[i] === v ? ' on' : '') + '" data-act="cup" data-i="' + i + '" data-v="' + v + '"' + (active ? '' : ' disabled') + '>' + v + '개</button>';
       }).join('');
       var isStart = active && CFG.startSeat === i;
       rows += '<div class="cr-prow pc' + col + (active ? '' : ' off') + '">' +
-        '<span class="cr-pdot"></span>' +
         '<div class="cr-swatches">' + sw + '</div>' +
-        '<input class="cr-namein" data-input="name" data-i="' + i + '" value="' + esc(CFG.names[i] || '') + '" maxlength="8"' + (active ? '' : ' disabled') + ' aria-label="플레이어 ' + (i + 1) + ' 이름">' +
+        '<input class="cr-namein" data-input="name" data-i="' + i + '" value="' + esc(CFG.names[i] || '') + '" maxlength="10"' + (active ? '' : ' disabled') + ' aria-label="플레이어 ' + (i + 1) + ' 이름">' +
         '<div class="cr-cupseg" title="사용할 컵 수 — 기본 3개 · 맞춤 4개">' + cups + '</div>' +
         '<button type="button" class="cr-startbtn' + (isStart ? ' on' : '') + '" data-act="start" data-i="' + i + '"' + (active ? '' : ' disabled') + '>' + (isStart ? '▶ 시작 플레이어' : '시작으로') + '</button>' +
         '</div>';
@@ -728,23 +830,19 @@
     var upCount = CFG.upgrades.length;
 
     return '<div class="cr-root cr-cafe cr-setup">' +
-      '<div class="cr-shead">' +
-        '<div class="cr-stitle">☕ 커피 러시 <span>겨울</span></div>' +
-        '<div class="cr-ssub">눈 내리는 겨울 카페 — 손님 주문을 처리하고 <b>평점</b>을 모아 최고의 바리스타가 되어 보세요!</div>' +
-        '<button type="button" class="cr-btn ghost" data-act="manual">📖 규칙서 보기</button>' +
-      '</div>' +
+      headerHTML() +
+      '<div class="cr-ssub">눈 내리는 겨울 카페 — 손님 주문을 처리하고 <b>평점</b>을 모아 최고의 바리스타가 되어 보세요!</div>' +
       '<div class="cr-sbody">' +
         '<div class="cr-spanel">' +
           '<div class="cr-sec-title">함께하는 바리스타 <span class="cr-sec-note">인원</span><span class="cr-sright">' + npBtns + '</span></div>' +
           '<div class="cr-plist">' + rows + '</div>' +
-          '<div class="cr-info-line">🎴 덱 장수 — <b>2인 70장</b> · <b>3인 80장</b> · <b>4인 90장</b> (스페셜티 쿠키 누적) · ' +
-          '<b>2인은 말 2개씩</b>, 상대만 주문 쇄도 · 시간의 흐름 때 카드 1장씩 받는 <b>2인 전용 규칙</b>이 자동 적용돼요.</div>' +
+          '<div class="cr-info-line">🎴 덱 장수 — <b>2인 70장</b> · <b>3인 80장</b> · <b>4인 90장</b> · <b>2인은 말 2개씩</b>, 상대만 주문 쇄도 · 시간의 흐름 때 카드 1장씩 받는 <b>2인 전용 규칙</b> 자동 적용</div>' +
           '<div class="cr-scorebox">' +
             '<div class="cr-scorelb">게임이 끝나면 평점 계산 (겨울 버전)</div>' +
             '<div class="cr-scorerow"><span>👍 좋아요 카드 1장</span><b>+2점</b></div>' +
-            '<div class="cr-scorerow"><span>⬆ 활성화한 업그레이드 1개</span><b>+5점</b></div>' +
+            '<div class="cr-scorerow"><span>⚡ 활성화한 업그레이드 1개</span><b>+5점</b></div>' +
             '<div class="cr-scorerow"><span>👎 싫어요 카드 1장</span><b>−1점</b></div>' +
-            '<div class="cr-scorenote">동점이면 좋아요 수 → 쿠키 수 → 공동 우승 · 플레이 중에는 점수를 표시하지 않고 마지막에 결산해요</div>' +
+            '<div class="cr-scorenote">동점이면 좋아요 수 → 쿠키 수 → 공동 우승 · 플레이 중에는 점수를 표시하지 않고 마지막에 결산해요<br>🍪 쿠키는 <b>0개</b>로 시작 · <b>★S 스페셜티</b> 메뉴를 완성할 때만 +1개</div>' +
           '</div>' +
         '</div>' +
         '<div class="cr-spanel">' +
@@ -770,7 +868,7 @@
         '</div>' +
       '</div>' +
       '<div class="cr-sfoot">' +
-        '<div class="cr-snote">기본 컵 3개 · 맞춤 규칙으로 플레이어별 <b>컵 4개</b> 사용 가능 (어린이 규칙은 사용하지 않아요)</div>' +
+        '<div class="cr-snote">기본 컵 3개 · 맞춤 규칙으로 플레이어별 <b>컵 4개</b> 사용 가능 (어린이 규칙은 사용하지 않아요) · 시작 쿠키 <b>0개</b></div>' +
         '<button type="button" class="cr-bigbtn" data-act="startgame"' + (upCount === 4 ? '' : ' disabled') + '>☕ 카페 오픈! <small>게임 시작</small></button>' +
       '</div>' +
       flashHTML() +
@@ -798,12 +896,10 @@
 
   function topHTML(stepNow) {
     return '<div class="cr-top">' +
-      '<div class="cr-logo">☕ 커피 러시 <span>겨울</span></div>' +
       '<div class="cr-steps">' + stepsHTML(stepNow) + '</div>' +
       '<div class="cr-topright">' +
         '<span class="cr-pill" title="남은 주문 카드 더미">주문 덱 <b>' + S.deck.length + '</b>장</span>' +
         '<span class="cr-pill' + (S.closed ? ' closed' : '') + '" title="시작 플레이어 토큰">시작 토큰 <b>' + (S.closed ? 'CLOSED' : 'OPEN') + '</b></span>' +
-        '<button type="button" class="cr-mini" data-act="manual">📖 규칙</button>' +
       '</div>' +
     '</div>';
   }
@@ -813,7 +909,7 @@
     var t = S.turn;
     var cur = S.players[S.current];
     var reach = {};
-    var showMove = (!isPlace && t.step === 2);
+    var showMove = (!isPlace && S.phase === 'play' && t && t.step === 2);
     if (showMove && t.pawnIdx !== null) reach = bfsReach(cur, t.pawnIdx, t.stepsLeft);
 
     var cells = '';
@@ -828,7 +924,9 @@
         var clickable = false;
 
         if (isPlace) {
-          if (occ.length === 0) { cls += ' cr-canplace'; clickable = true; }
+          if (S.placement.pending) {
+            if (S.placement.pending.r === r && S.placement.pending.c === c) cls += ' cr-from';
+          } else if (occ.length === 0) { cls += ' cr-canplace'; clickable = true; }
         } else if (showMove) {
           var ownHere = cur.pawns.findIndex(function (pw) { return pw.r === r && pw.c === c; });
           if (t.pawnIdx === null) {
@@ -851,7 +949,7 @@
             var pl = S.players[o.seat];
             var selThis = (showMove && o.seat === S.current && t.pawnIdx !== null && o.idx === t.pawnIdx);
             pawns += '<span class="cr-pawn pc' + pl.color + (selThis ? ' sel' : '') + '" title="' + esc(pl.name) + ' 말">' + pawnIcon(18) +
-              '<i>' + esc(pl.name.slice(0, 2)) + ((pl.pawns.length > 1) ? (o.idx + 1) : '') + '</i></span>';
+              '<i>' + esc(pawnTag(pl.name)) + ((pl.pawns.length > 1) ? '·' + (o.idx + 1) : '') + '</i></span>';
           }
           pawns += '</span>';
         }
@@ -859,12 +957,11 @@
         cells += '<button type="button" class="' + cls + '" data-act="cell" data-r="' + r + '" data-c="' + c + '" aria-label="' + r + '행 ' + c + '열 ' + def.name + '">' +
           (def.spec ? '<span class="cr-ribbon"></span>' : '') +
           (isSnow(r, c) ? '<span class="cr-snow">' + SNOW_SVG + '</span>' : '') +
-          '<span class="cr-ingic">' + ingIcon(ing, 44) + '</span>' +
+          '<span class="cr-ingic">' + ingIcon(ing, 50) + '</span>' +
           '<span class="cr-ingnm">' + def.name + '</span>' +
           pawns +
           (dist ? '<span class="cr-dist">' + dist + '</span>' : '') +
           passLb +
-          (clickable ? '' : '') +
           '</button>';
       }
     }
@@ -873,6 +970,15 @@
       '<div class="cr-boardtitle">공용 재료 보드 · 4×4</div>' +
       '<div class="cr-board">' + cells + '</div>' +
       '</div>';
+  }
+
+  function undoBtnHTML() {
+    if (!S) return '';
+    if (S.phase === 'place') {
+      var cancel = (S.history.length === 0 && !S.placement.pending);
+      return '<button type="button" class="cr-btn ghost cr-undo" data-act="undo" title="' + (cancel ? '배치를 취소하고 설정 화면으로 돌아가요' : '직전 배치를 되돌려요') + '">' + (cancel ? '↩ 배치 취소' : '↩ 되돌리기') + '</button>';
+    }
+    return '<button type="button" class="cr-btn ghost cr-undo" data-act="undo" title="직전 행동을 되돌려요"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>';
   }
 
   function statusHTML() {
@@ -886,10 +992,15 @@
       var stepNo = S.placement.pos + 1;
       var total = S.placement.order.length;
       var label = S.n === 2 ? ((pl.pawns.filter(function (pw) { return pw.r >= 0; }).length + 1) + '번째 말') : '말';
+      var pd = S.placement.pending;
+      var hint0 = pd
+        ? '<b>초기 배치 ' + stepNo + '/' + total + '</b> — <b>' + esc(pl.name) + '</b> 말을 놓았어요! <b>' + ING[pd.ing].name + '</b> 재료를 담을 <b>컵</b>을 눌러 주세요'
+        : '<b>초기 배치 ' + stepNo + '/' + total + '</b> — <b>' + esc(pl.name) + '</b>의 ' + label + '을 놓을 빈 칸을 클릭하세요';
       return '<div class="cr-panel cr-status">' +
         '<div class="cr-status-line"><span class="cr-curbadge pc' + pl.color + '"><i></i>' + esc(pl.name) + '</span>' +
-        '<span class="cr-hint"><b>초기 배치 ' + stepNo + '/' + total + '</b> — <b>' + esc(pl.name) + '</b>의 ' + label + '을 놓을 빈 칸을 클릭하세요</span></div>' +
-        '<div class="cr-actions"><span class="cr-place-note">놓은 칸의 재료 토큰은 자기 컵에 담겨요 · 이미 말이 있는 칸에는 놓을 수 없어요</span></div>' +
+        '<span class="cr-hint">' + hint0 + '</span></div>' +
+        '<div class="cr-actions">' + undoBtnHTML() +
+        '<span class="cr-place-note">' + (pd ? '컵을 누르는 즉시 그 컵에 담겨요' : '말을 놓은 뒤 원하는 컵에 직접 담아요 · 이미 말이 있는 칸에는 놓을 수 없어요') + '</span></div>' +
         '<div class="cr-legend">' + (flashMsg ? '<span class="cr-flashline">📣 ' + esc(flashMsg) + '</span>' : '시작 플레이어의 왼쪽 사람부터 돌고, 시작 플레이어가 마지막에 놓아요' + (S.n === 2 ? ' · 2인은 번갈아 말 2개씩' : '')) + '</div>' +
         '</div>';
     }
@@ -905,51 +1016,61 @@
       var canCookie = (t.pawnIdx !== null && p.cookies > 0);
       var canJump = (t.jumpAvail && !t.jumpUsed);
       var canFinish = (t.stepsTaken >= 1 && !standing);
-      hint = '<b>2. 이동</b> — ' + (t.pawnIdx === null ? '움직일 <b>말</b>을 고르세요' : '남은 <b>' + t.stepsLeft + '칸</b> · 지금까지 ' + t.stepsTaken + '칸') +
-        (t.stepsTaken >= 1 ? '' : ' · 1~3칸 (필수)') +
-        (standing ? ' · <b>여기서 멈출 수 없어요!</b>' : '');
+      var stepsMsg = t.pawnIdx === null
+        ? '움직일 <b>말</b>을 고르세요'
+        : (t.stepsLeft > 0
+            ? '남은 <b>' + t.stepsLeft + '칸</b> · 지금까지 ' + t.stepsTaken + '칸'
+            : '<b>이동 3칸을 다 썼어요</b> — 🍪 쿠키 사용 (+1칸) 버튼으로 1칸 더!');
+      hint = '<b>2. 이동</b> — ' + stepsMsg + (t.stepsTaken >= 1 ? '' : ' · 1~3칸 (필수)') + (standing ? ' · <b>여기서 멈출 수 없어요!</b>' : '');
       acts = (canJump ? '<button type="button" class="cr-btn jump" data-act="jump">🦘 첫 점프: 첫 칸 포기 · +1칸</button>' : '') +
-        '<button type="button" class="cr-btn ghost" data-act="cookie"' + (canCookie ? '' : ' disabled') + '>🍪 쿠키 +1칸 (' + p.cookies + '개)</button>' +
+        '<button type="button" class="cr-btn cookie" data-act="cookie"' + (canCookie ? '' : ' disabled') + '>🍪 쿠키 사용 (+1칸) <small>' + p.cookies + '개</small></button>' +
         '<button type="button" class="cr-btn primary" data-act="finishmove"' + (canFinish ? '' : ' disabled') + '>이동 마치기 ▶</button>';
-      legend = '상하좌우 한 칸씩(대각선 업그레이드 시 대각선도) · 다른 말 칸은 통과만';
+      legend = '상하좌우 한 칸씩(대각선 업그레이드 시 대각선도) · 다른 말 칸은 통과만 · 추가 이동은 반드시 🍪 쿠키 사용 버튼으로!';
     } else if (t.step === 3) {
       hint = '<b>3. 재료 담기</b> — 재료 칩 → 컵 순서로 누르기';
       acts = '<button type="button" class="cr-btn primary" data-act="finishfill">담기 완료 → 4. 주문 처리</button>';
       legend = '한 컵·여러 컵 자유 · 남은 재료는 공급처로 · 컵 비우기 가능';
     } else if (t.step === 4) {
-      hint = '<b>4. 주문 처리</b> — 카드의 <b>컵 처리</b> 버튼 (선택) · 처리 ' + t.processed + '장';
+      hint = '<b>4. 주문 처리</b> — 일치하는 <b>주문 카드를 터치</b>하면 바로 처리 (선택) · 처리 ' + t.processed + '장';
       acts = '<button type="button" class="cr-btn primary" data-act="finishorders">주문 처리 마치기 → 5. 시간의 흐름</button>';
       legend = t.processed > 0
         ? '주문 쇄도: 처리한 ' + t.processed + '장만큼 ' + (S.n === 2 ? '상대방' : '왼쪽 두 플레이어') + '이(가) 카드 ' + t.processed + '장씩 받아요'
-        : '여러 장 가능 · 특제(금띠) 메뉴를 처리하면 🍪 쿠키 +1';
+        : '여러 장 가능 · ★S 스페셜티 메뉴를 처리하면 🍪 쿠키 +1 · 일치하는 컵이 여러 개면 선택 팝업이 열려요';
     } else if (t.step === 5) {
       hint = '<b>5. 시간의 흐름</b> — 대기열 밀고 차례 넘기기 (필수)';
       acts = '<button type="button" class="cr-btn primary" data-act="timeflow">🕒 시간의 흐름 실행</button>';
-      legend = '4번 자리 카드는 싫어요 · 장당 🍪 쿠키 1개 · 싫어요 5장이면 시작 토큰 CLOSED' + (S.n === 2 ? ' · 2인은 카드 1장을 1번에' : '');
+      legend = '4번 자리 카드는 싫어요 · 싫어요 5장이면 시작 토큰 CLOSED' + (S.n === 2 ? ' · 2인은 카드 1장을 1번에' : '');
     }
 
     var legendOut = flashMsg ? '<span class="cr-flashline">📣 ' + esc(flashMsg) + '</span>' : legend;
     return '<div class="cr-panel cr-status">' +
       '<div class="cr-status-line"><span class="cr-curbadge pc' + p.color + '"><i></i>' + esc(p.name) + ' 차례</span><span class="cr-hint">' + hint + '</span></div>' +
-      '<div class="cr-actions">' + acts + '</div>' +
+      '<div class="cr-actions">' + acts + undoBtnHTML() + '</div>' +
       '<div class="cr-legend">' + legendOut + '</div>' +
       '</div>';
   }
 
   function playersStripHTML() {
-    var curSeat = (S.phase === 'place') ? viewSeat() : S.current;
+    var curSeat = viewSeat();
     var h = '<div class="cr-players">';
     S.players.forEach(function (p, i) {
       var isCur = (i === curSeat);
+      var ptag = '';
+      if (isCur) {
+        if (S.phase === 'place') ptag = '배치';
+        else if (S.phase === 'play') ptag = '차례';
+        else ptag = '보는 중';
+      }
       h += '<div class="cr-player pc' + p.color + (isCur ? ' cur' : '') + '">' +
-        '<span class="cr-pdot"></span>' +
+        '<div class="cr-pl1"><span class="cr-pdot"></span>' +
         '<span class="cr-pname" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' +
-        (isCur ? '<span class="cr-ptag">' + (S.phase === 'place' ? '배치' : '차례') + '</span>' : '') +
+        (ptag ? '<span class="cr-ptag">' + ptag + '</span>' : '') + '</div>' +
+        '<div class="cr-pl2">' +
         '<span class="cr-pstat" title="좋아요 카드">👍<b>' + p.likes + '</b></span>' +
         '<span class="cr-pstat" title="싫어요 카드">👎<b>' + p.dislikes + '</b></span>' +
-        '<span class="cr-pstat" title="활성화한 업그레이드 타일">⬆<b>' + activeUpCount(p) + '</b></span>' +
+        '<span class="cr-pstat cr-pstat-up" title="활성화한 업그레이드 타일">⚡<b>' + activeUpCount(p) + '</b></span>' +
         '<span class="cr-pstat" title="쿠키 토큰">🍪<b>' + p.cookies + '</b></span>' +
-        '</div>';
+        '</div></div>';
     });
     h += '</div>';
     return h;
@@ -962,21 +1083,20 @@
     var rec = '';
     for (var i = 0; i < T.recipe.length; i++) {
       var ing = T.recipe[i];
-      rec += '<span class="cr-ring ri-' + ing + '">' + ingIcon(ing, 16) + '</span>';
+      rec += '<span class="cr-ring ri-' + ing + '">' + ingIcon(ing, 26) + '</span>';
     }
-    var btns = '';
+    var go = '';
     if (matches.length) {
-      btns = '<div class="cr-oc-btns">';
-      for (var k = 0; k < matches.length; k++) {
-        btns += '<button type="button" class="cr-oc-btn" data-act="process" data-slot="' + slot + '" data-idx="' + idx + '" data-cup="' + matches[k] + '">컵 ' + (matches[k] + 1) + '로 처리</button>';
-      }
-      btns += '</div>';
+      go = '<span class="cr-oc-go">' + (matches.length > 1 ? '👆 탭해서 처리 (컵 ' + matches.length + '개 중 선택)' : '👆 탭해서 처리 → 컵 ' + (matches[0] + 1)) + '</span>';
     }
-    return '<div class="cr-ocard' + (T.sp ? ' sp' : '') + (matches.length ? ' match' : '') + '" title="' + esc(T.name) + ' (' + esc(T.en) + ')">' +
-      '<div class="cr-oc-name">' + (T.sp ? '<span class="cr-oc-sp">특제</span>' : '') + esc(T.name) + '</div>' +
-      '<div class="cr-oc-rec">' + rec + '</div>' +
-      btns +
-      '</div>';
+    return '<button type="button" class="cr-ocard' + (T.sp ? ' sp' : '') + (matches.length ? ' match' : '') + '"' +
+      (matches.length ? ' data-act="processcard" data-slot="' + slot + '" data-idx="' + idx + '"' : ' disabled') +
+      ' title="' + esc(T.name) + ' (' + esc(T.en) + ')">' +
+      (T.sp ? '<span class="cr-oc-s">★S</span>' : '') +
+      '<span class="cr-oc-name' + (T.sp ? ' has-s' : '') + '">' + esc(T.name) + '</span>' +
+      '<span class="cr-oc-rec">' + rec + '</span>' +
+      go +
+      '</button>';
   }
 
   function queueHTML() {
@@ -996,7 +1116,8 @@
         '</div>';
     }
     return '<div class="cr-panel cr-queue">' +
-      '<div class="cr-ph"><b>' + esc(vp.name) + '의 주문 대기열</b><span>1번 → 4번 · 시간의 흐름이 지나면 오른쪽으로 한 칸씩 밀려요</span></div>' +
+      '<div class="cr-ph"><b>' + esc(vp.name) + '의 주문 대기열</b><span>1번 → 4번 · 시간의 흐름이 지나면 오른쪽으로 한 칸씩 밀려요</span>' +
+      '<span class="cr-spec-legend"><b>★S</b> 스페셜티 · 완성 시 🍪+1</span></div>' +
       '<div class="cr-slots">' + cols + '</div>' +
       '</div>';
   }
@@ -1006,6 +1127,8 @@
     var vp = S.players[vs];
     var isPlay = S.phase === 'play';
     var t = S.turn;
+    var pending = (S.phase === 'place') ? S.placement.pending : null;
+    var canPlaceCup = !!pending;
     var canAdd = isPlay && t.step === 3 && vs === S.current;
     var canEmpty = isPlay && t.step >= 2 && t.step <= 4 && vs === S.current;
 
@@ -1013,44 +1136,55 @@
     for (var i = 0; i < vp.cups.length; i++) {
       var cup = vp.cups[i];
       var groups = groupIngs(cup);
+      var total = 0;
+      for (var q = 0; q < groups.length; q++) total += groups[q].n;
+      var tokH = total <= 4 ? 44 : total <= 6 ? 38 : 32;
+      var tokIcon = total <= 4 ? 32 : total <= 6 ? 28 : 24;
       var body = '';
       if (groups.length === 0) body = '<span class="cr-cup-empty">비어 있어요</span>';
       else {
         for (var g = 0; g < groups.length; g++) {
-          body += '<span class="cr-cup-tok ri-' + groups[g].ing + '">' + ingIcon(groups[g].ing, 18) + (groups[g].n > 1 ? '<b>×' + groups[g].n + '</b>' : '') + '</span>';
+          body += '<span class="cr-cup-tok ri-' + groups[g].ing + '" style="height:' + tokH + 'px;min-width:' + tokH + 'px">' + ingIcon(groups[g].ing, tokIcon) + (groups[g].n > 1 ? '<b>×' + groups[g].n + '</b>' : '') + '</span>';
         }
       }
-      cups += '<div class="cr-cup' + (canAdd ? ' addable' : '') + '"' + (canAdd ? ' data-act="cup" data-i="' + i + '"' : '') + '>' +
+      var act = (canAdd || canPlaceCup) ? ' data-act="cupclick" data-i="' + i + '"' : '';
+      cups += '<div class="cr-cup' + (canAdd ? ' addable' : '') + (canPlaceCup ? ' pickable' : '') + '"' + act + '>' +
         '<div class="cr-cup-h"><b>컵 ' + (i + 1) + '</b>' +
         ((canEmpty && cup.length) ? '<button type="button" class="cr-mini" data-act="emptycup" data-i="' + i + '">비우기</button>' : '') +
         '</div>' +
-        '<div class="cr-cup-b">' + body + '</div>' +
+        '<div class="cr-mugwrap"><div class="cr-mug"><div class="cr-mug-in">' + body + '</div></div><span class="cr-mughandle"></span></div>' +
         '</div>';
     }
 
     var pend = '';
-    if (isPlay) {
+    var hintTxt = '';
+    if (S.phase === 'place') {
+      if (pending) {
+        pend = '<button type="button" class="cr-chip ri-' + pending.ing + ' sel" disabled>' + ingIcon(pending.ing, 26) + '<b>×1</b></button>';
+        hintTxt = '<span class="cr-hint-inline">방금 놓은 칸의 ' + ING[pending.ing].name + ' — 담을 컵을 누르세요!</span>';
+      } else {
+        pend = '<span class="cr-pend-empty">말을 놓으면 여기에</span>';
+        hintTxt = '<span class="cr-hint-inline">초기 배치 — 말을 놓은 뒤 원하는 컵에 담아요</span>';
+      }
+    } else if (isPlay) {
       var keys = Object.keys(t.collected).filter(function (k) { return t.collected[k] > 0; });
-      // 표시 순서를 재료 순서로
       keys.sort(function (a, b) { return ING_ORDER.indexOf(a) - ING_ORDER.indexOf(b); });
       if (keys.length === 0) pend = '<span class="cr-pend-empty">아직 없어요</span>';
       else {
         for (var k = 0; k < keys.length; k++) {
           var ing = keys[k];
           var sel = (t.step === 3 && t.selectedIng === ing);
-          pend += '<button type="button" class="cr-chip ri-' + ing + (sel ? ' sel' : '') + '" data-act="chip" data-ing="' + ing + '"' + (t.step === 3 ? '' : ' disabled') + '>' + ingIcon(ing, 18) + '<b>×' + t.collected[ing] + '</b></button>';
+          pend += '<button type="button" class="cr-chip ri-' + ing + (sel ? ' sel' : '') + '" data-act="chip" data-ing="' + ing + '"' + (t.step === 3 ? '' : ' disabled') + '>' + ingIcon(ing, 26) + '<b>×' + t.collected[ing] + '</b></button>';
         }
       }
+      if (canAdd) hintTxt = '<span class="cr-hint-inline">담을 재료 칩을 고른 뒤 컵을 누르세요</span>';
     } else {
-      pend = '<span class="cr-pend-empty">이동하면 여기에 모여요</span>';
+      pend = '<span class="cr-pend-empty">아직 없어요</span>';
     }
 
-    var hintTxt = '';
-    if (canAdd) hintTxt = '<span class="cr-hint-inline">담을 재료 칩을 고른 뒤 컵을 누르세요</span>';
-
-    return '<div class="cr-panel cr-cups">' +
+    return '<div class="cr-panel cr-cups' + (canPlaceCup ? ' picking' : '') + '">' +
       '<div class="cr-ph"><b>' + esc(vp.name) + '의 컵 ' + vp.cups.length + '개</b>' + hintTxt +
-      '<div class="cr-pendwrap"><span class="cr-pend-lb">이번 차례 모은 재료</span>' + pend + '</div></div>' +
+      '<div class="cr-pendwrap"><span class="cr-pend-lb">' + (S.phase === 'place' ? '배치할 재료' : '이번 차례 모은 재료') + '</span>' + pend + '</div></div>' +
       '<div class="cr-cuproW">' + cups + '</div>' +
       '</div>';
   }
@@ -1067,33 +1201,70 @@
       var u = vp.upgrades[i];
       var def = UP_BY_ID[u.id];
       var can = canAct && !u.active;
-      tiles += '<button type="button" class="cr-up' + (u.active ? ' on' : '') + (can ? ' can' : '') + '"' + (can ? ' data-act="activate" data-id="' + u.id + '"' : '') + '>' +
-        '<span class="cr-up-ic">' + upgradeIcon(u.id, 24) + '</span>' +
-        '<span class="cr-up-tx"><b>' + def.name + '</b><small>' + (u.active ? def.short : '뒷면 · ' + def.short) + '</small></span>' +
+      tiles += '<button type="button" class="cr-up' + (u.active ? ' on' : '') + (can ? ' can' : '') + '"' + (can ? ' data-act="activate" data-id="' + u.id + '"' : '') +
+        ' title="' + esc(def.name + ' — ' + def.short) + '">' +
+        '<span class="cr-up-ic">' + upgradeIcon(u.id, 22) + '</span>' +
+        '<span class="cr-up-nm">' + def.name + '</span>' +
         '<span class="cr-up-tag">' + (u.active ? '+5' : '뒷면') + '</span>' +
         '</button>';
     }
-    return '<div class="cr-panel cr-ups">' +
-      '<div class="cr-ph"><b>' + esc(vp.name) + '의 업그레이드 타일</b><span>' +
-      (canAct ? '활성화할 타일 1개를 누르세요 (좋아요 3장 버리기 · 선택)' : '좋아요 3장을 버리고 차례 시작 때 1개 활성화 · 활성화마다 +5점') +
+    return '<div class="cr-panel cr-ups pc' + vp.color + '">' +
+      '<div class="cr-ph"><b>⚡ ' + esc(vp.name) + '의 업그레이드 타일</b><span>' +
+      (canAct ? '좋아요 3장을 버리고 활성화할 타일 1개를 누르세요 (선택)' : '좋아요 3장을 버리고 차례 시작 때 1개 활성화 · 활성화마다 +5점 · 활성화되면 내 말 색으로 채워져요') +
       '</span></div>' +
       '<div class="cr-uprow">' + tiles + '</div>' +
+      '</div>';
+  }
+
+  function pickCupHTML() {
+    if (!pickCup || !S || S.phase !== 'play') return '';
+    var p = S.players[S.current];
+    var card = p.queue[pickCup.slot] && p.queue[pickCup.slot][pickCup.idx];
+    if (!card) return '';
+    var T = ORDER_TYPES[card.tid];
+    var btns = pickCup.cups.map(function (ci) {
+      var groups = groupIngs(p.cups[ci]);
+      var rec = '';
+      groups.forEach(function (g) {
+        rec += '<span class="cr-ring ri-' + g.ing + '">' + ingIcon(g.ing, 24) + '</span>';
+      });
+      return '<button type="button" class="cr-pickbtn" data-act="pickcup" data-cup="' + ci + '">' +
+        '<span class="cr-pickno">컵 ' + (ci + 1) + '</span>' +
+        '<span class="cr-pickrec">' + rec + '</span>' +
+        '<span class="cr-pickgo">이 컵으로 처리 →</span></button>';
+    }).join('');
+    return '<div class="cr-pop" data-act="pop-bg">' +
+      '<div class="cr-popbox">' +
+        '<div class="cr-poptitle">' + (T.sp ? '★S ' : '') + '「' + esc(T.name) + '」 — 일치하는 컵이 ' + pickCup.cups.length + '개예요</div>' +
+        '<div class="cr-popsub">어느 컵으로 처리할까요? 그 컵은 비워지고 주문 카드는 좋아요 카드가 돼요' + (T.sp ? ' · ★S 스페셜티 🍪+1' : '') + '</div>' +
+        '<div class="cr-pickrow">' + btns + '</div>' +
+        '<button type="button" class="cr-btn ghost" data-act="pop-cancel">취소</button>' +
+      '</div></div>';
+  }
+
+  function finalStatusHTML() {
+    var p = S.players[S.finalSeat];
+    return '<div class="cr-panel cr-status cr-finalstatus">' +
+      '<div class="cr-status-line"><span class="cr-curbadge pc' + p.color + '"><i></i>' + esc(p.name) + '</span>' +
+      '<span class="cr-hint"><b>마지막 플레이 상태</b> — 👍 좋아요 ' + p.likes + ' · 👎 싫어요 ' + p.dislikes + ' · ⚡ 업그레이드 ' + activeUpCount(p) + ' · 🍪 쿠키 ' + p.cookies + ' · 미처리 주문 ' + queueCount(p) + '장</span></div>' +
+      '<div class="cr-legend">게임이 끝난 뒤의 상태라 조작은 할 수 없어요 · 위의 다른 플레이어를 눌러 마지막 상태를 비교하거나 ← 결산 화면으로 돌아가세요</div>' +
       '</div>';
   }
 
   function gameHTML() {
     var stepNow = (S.phase === 'play') ? S.turn.step : 0;
     return '<div class="cr-root cr-cafe">' +
+      headerHTML() +
       topHTML(stepNow) +
       '<div class="cr-body">' +
-        '<div class="cr-left">' + boardHTML() + statusHTML() + '</div>' +
-        '<div class="cr-right">' + playersStripHTML() + queueHTML() + cupsHTML() + upsHTML() + '</div>' +
+        '<div class="cr-left">' + boardHTML() + upsHTML() + '</div>' +
+        '<div class="cr-right">' + playersStripHTML() + queueHTML() + cupsHTML() + statusHTML() + '</div>' +
       '</div>' +
       '</div>';
   }
 
   /* ------------------------------------------------------------------ *
-   *  7. 화면 그리기 — 종료 · 최종 점수
+   *  7. 화면 그리기 — 종료 · 최종 점수 · 최종 플레이 상태
    * ------------------------------------------------------------------ */
 
   function endHTML() {
@@ -1115,7 +1286,7 @@
       '<span>🎴 남은 주문 덱 <b>' + S.deck.length + '</b>장</span>' +
       '<span>👍 좋아요 합계 <b>' + totals.likes + '</b>장</span>' +
       '<span>👎 싫어요 합계 <b>' + totals.dislikes + '</b>장</span>' +
-      '<span>⬆ 활성화 업그레이드 <b>' + totals.ups + '</b>개</span>' +
+      '<span>⚡ 활성화 업그레이드 <b>' + totals.ups + '</b>개</span>' +
       '<span>🍪 쿠키 합계 <b>' + totals.cookies + '</b>개</span>' +
       '</div>';
 
@@ -1131,33 +1302,54 @@
         if (!u.active) inactiveChips += '<span class="cr-endup off">뒷면 ' + UP_BY_ID[u.id].name + '</span>';
       });
       r.inactiveChips = inactiveChips;
-      cards += '<div class="cr-pcard pc' + p.color + (r.win ? ' win' : '') + '">' +
+      cards += '<button type="button" class="cr-pcard pc' + p.color + (r.win ? ' win' : '') + '" data-act="endview" data-i="' + r.idx + '" title="눌러서 ' + esc(p.name) + '의 마지막 플레이 화면 보기">' +
         (r.win ? '<div class="cr-crown">' + crownSvg(40) + '</div>' : '') +
         '<div class="cr-prank">' + r.rank + '위' + (r.win ? ' · 우승!' : '') + (r.tieScore ? ' <span class="cr-tie">동점 · 동점 규칙에서 밀림</span>' : '') + '</div>' +
         '<div class="cr-phead"><span class="cr-pdot"></span><span class="cr-pname2">' + esc(p.name) + '</span></div>' +
         '<div class="cr-pscore">' + r.score + '<small>점</small></div>' +
         '<div class="cr-break">' +
           '<div><span>👍 좋아요 ' + r.likes + '장 × 2</span><b>+' + (r.likes * 2) + '</b></div>' +
-          '<div><span>⬆ 활성화 업그레이드 ' + r.ups + '개 × 5</span><b>+' + (r.ups * 5) + '</b></div>' +
+          '<div><span>⚡ 활성화 업그레이드 ' + r.ups + '개 × 5</span><b>+' + (r.ups * 5) + '</b></div>' +
           '<div><span>👎 싫어요 ' + r.dislikes + '장 × (−1)</span><b>−' + r.dislikes + '</b></div>' +
         '</div>' +
         '<div class="cr-upchips">' + (upChips || '<span class="cr-endup none">활성화한 업그레이드 없음</span>') +
           (r.inactiveChips || '') + '</div>' +
-        '<div class="cr-pfoot">🍪 쿠키 ' + r.cookies + '개 · 미처리 주문 ' + queueCount(p) + '장</div>' +
-        '</div>';
+        '<div class="cr-pfoot">🍪 쿠키 ' + r.cookies + '개 · 미처리 주문 ' + queueCount(p) + '장<span class="cr-pview">👆 마지막 플레이 화면 보기</span></div>' +
+        '</button>';
     });
     cards += '</div>';
 
     var foot = '<div class="cr-endfoot">' +
       '<div class="cr-endnote">평점 = 좋아요 ×2 <b>+</b> 활성화한 업그레이드 ×5 <b>−</b> 싫어요 ×1 &nbsp;·&nbsp; 동점 → 좋아요 수 → 쿠키 수 → 공동 우승</div>' +
       '<div class="cr-endbtns">' +
+        '<button type="button" class="cr-btn ghost" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>' +
         '<button type="button" class="cr-btn primary" data-act="again">🔁 한 번 더 영업!</button>' +
         '<button type="button" class="cr-btn ghost" data-act="tosetup">⚙ 설정 바꾸기</button>' +
         '<button type="button" class="cr-btn ghost" data-act="home">🏠 홈으로</button>' +
       '</div>' +
       '</div>';
 
-    return '<div class="cr-root cr-cafe cr-end">' + head + stats + cards + foot + flashHTML() + '</div>';
+    return '<div class="cr-root cr-cafe cr-end">' + headerHTML() + head + stats + cards + foot + flashHTML() + '</div>';
+  }
+
+  function finalViewHTML() {
+    var seat = S.finalSeat;
+    var p = S.players[seat];
+    var chips = S.players.map(function (pl, i) {
+      return '<button type="button" class="cr-fchip pc' + pl.color + (i === seat ? ' on' : '') + '" data-act="endview" data-i="' + i + '">' + esc(pl.name) + '</button>';
+    }).join('');
+    return '<div class="cr-root cr-cafe cr-final">' +
+      headerHTML() +
+      '<div class="cr-finalbar">' +
+        '<span class="cr-fb-title"><span class="cr-pdot pc' + p.color + '"></span><b>' + esc(p.name) + '</b>의 마지막 플레이 상태</span>' +
+        '<span class="cr-fb-chips">' + chips + '</span>' +
+        '<button type="button" class="cr-btn primary" data-act="endback">← 결산 화면으로</button>' +
+      '</div>' +
+      '<div class="cr-body">' +
+        '<div class="cr-left">' + boardHTML() + upsHTML() + '</div>' +
+        '<div class="cr-right">' + playersStripHTML() + queueHTML() + cupsHTML() + finalStatusHTML() + '</div>' +
+      '</div>' +
+      '</div>';
   }
 
   /* ------------------------------------------------------------------ *
@@ -1181,7 +1373,7 @@
     if (!el || !rootEl || !rootEl.contains(el)) return;
     var act = el.getAttribute('data-act');
 
-    /* --- 공통 --- */
+    /* --- 공통 1줄 헤더 --- */
     if (act === 'manual') {
       if (opts && typeof opts.openManual === 'function') {
         try { opts.openManual(); return; } catch (err) { /* 폴백 */ }
@@ -1190,6 +1382,11 @@
     }
     if (act === 'ownman-close') { ownManualOpen = false; render(); return; }
     if (act === 'ownman-bg') { if (e.target === el) { ownManualOpen = false; render(); } return; }
+    if (act === 'home') { if (opts && typeof opts.onHome === 'function') opts.onHome(); return; }
+    if (act === 'newgame') {
+      if (opts && typeof opts.onNewGame === 'function') { try { opts.onNewGame(); return; } catch (err) {} }
+      newGame(); return;
+    }
 
     /* --- 설정 화면 --- */
     if (!S) {
@@ -1216,20 +1413,38 @@
         if (CFG.upgrades.length !== 4) { flash('업그레이드 타일을 4종 선택해 주세요'); render(); return; }
         startGame(); return;
       }
-      if (act === 'home') { if (opts && typeof opts.onHome === 'function') opts.onHome(); return; }
       return;
     }
 
-    /* --- 종료 화면 --- */
+    /* --- 종료 화면 · 최종 플레이 상태 --- */
     if (S.phase === 'end') {
+      if (act === 'endview') { S.finalSeat = +el.getAttribute('data-i'); pickCup = null; render(); return; }
+      if (act === 'endback') { S.finalSeat = null; render(); return; }
+      if (act === 'undo') { undoLast(); return; }
       if (act === 'again') { startGame(); return; }
-      if (act === 'tosetup') { S = null; render(); return; }
-      if (act === 'home') { if (opts && typeof opts.onHome === 'function') opts.onHome(); return; }
+      if (act === 'tosetup') { S = null; pickCup = null; render(); return; }
       return;
     }
 
-    /* --- 진행 중 --- */
+    /* --- 되돌리기 (모든 상황) --- */
+    if (act === 'undo') { undoLast(); return; }
+
+    /* --- 컵 선택 팝업 --- */
+    if (act === 'pop-cancel') { pickCup = null; render(); return; }
+    if (act === 'pop-bg') { if (e.target === el) { pickCup = null; render(); } return; }
+    if (act === 'pickcup') {
+      if (!pickCup) return;
+      var choose = pickCup; pickCup = null;
+      processOrder(choose.slot, choose.idx, +el.getAttribute('data-cup'));
+      return;
+    }
+
+    /* --- 초기 배치 --- */
     if (act === 'cell') { onCell(+el.getAttribute('data-r'), +el.getAttribute('data-c')); return; }
+    if (S.phase === 'place') {
+      if (act === 'cupclick') { placePawnToCup(+el.getAttribute('data-i')); return; }
+      return;
+    }
     if (S.phase !== 'play') return;
 
     if (act === 'skip1') { skipStep1(); return; }
@@ -1245,9 +1460,10 @@
       }
       return;
     }
-    if (act === 'cup') { addToCup(+el.getAttribute('data-i')); return; }
+    if (act === 'cupclick') { if (S.turn.step === 3) addToCup(+el.getAttribute('data-i')); return; }
     if (act === 'emptycup') { emptyCup(+el.getAttribute('data-i')); return; }
     if (act === 'finishfill') { finishFill(); return; }
+    if (act === 'processcard') { onProcessCard(+el.getAttribute('data-slot'), +el.getAttribute('data-idx')); return; }
     if (act === 'process') { processOrder(+el.getAttribute('data-slot'), +el.getAttribute('data-idx'), +el.getAttribute('data-cup')); return; }
     if (act === 'finishorders') { finishOrders(); return; }
     if (act === 'timeflow') { doTimeFlow(); return; }
@@ -1270,6 +1486,10 @@
       t.pawnIdx = ownIdx; flash(p.name + ': ' + (ownIdx + 1) + '번째 말로 바꿨어요 (이동을 시작하면 바꿀 수 없어요)'); render(); return;
     }
     if (isValidTarget(p, t.pawnIdx, r, c)) { moveOne(r, c); return; }
+    if (t.stepsLeft <= 0 && isAdjacentCell(p, t.pawnIdx, r, c)) {
+      flash('이동 3칸을 다 썼어요 — 🍪 쿠키 사용 (+1칸) 버튼을 누르면 1칸 더 이동할 수 있어요');
+      render(); return;
+    }
   }
 
   function onRootInput(e) {
@@ -1288,43 +1508,51 @@
   position:absolute; inset:0; width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden;
   font-family:'Jua','Tmoney RoundWind','TMW',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;
   color:var(--ink); background:radial-gradient(900px 460px at 10% -10%,#FFFAF1 0%,rgba(255,250,241,0) 60%),radial-gradient(800px 480px at 105% 110%,#F3DDBE 0%,rgba(243,221,190,0) 60%),linear-gradient(180deg,#FBF1E0 0%,#F5E5CE 100%);
-  padding:6px 10px 8px; gap:6px; box-sizing:border-box; -webkit-user-select:none; user-select:none; line-height:1.22; text-align:left;}
+  padding:6px 10px 8px; gap:5px; box-sizing:border-box; -webkit-user-select:none; user-select:none; line-height:1.2; text-align:left; font-size:13px;}
 .cr-root *{box-sizing:border-box;}
-.cr-root button{font-family:inherit; color:inherit; border:none; background:none; cursor:pointer; padding:0; margin:0;}
-.cr-root button:disabled{cursor:default;}
+.cr-root :where(button){font-family:inherit; color:inherit; border:none; background:none; cursor:pointer; padding:0; margin:0;}
+.cr-root :where(button):disabled{cursor:default;}
 .cr-root b{font-weight:800;}
-.pc0{--pc:#D8434E; --pcd:#9E2530; --pcl:#FBD9DC;}
-.pc1{--pc:#E8A61E; --pcd:#A56F06; --pcl:#FCEFC8;}
-.pc2{--pc:#3574C9; --pcd:#204E94; --pcl:#D7E6FA;}
-.pc3{--pc:#3F9553; --pcd:#286A39; --pcl:#D8EFDD;}
+.cr-root .pc0{--pc:#D8434E; --pcd:#9E2530; --pcl:#FBD9DC;}
+.cr-root .pc1{--pc:#E8A61E; --pcd:#A56F06; --pcl:#FCEFC8;}
+.cr-root .pc2{--pc:#3574C9; --pcd:#204E94; --pcl:#D7E6FA;}
+.cr-root .pc3{--pc:#3F9553; --pcd:#286A39; --pcl:#D8EFDD;}
 
-/* ───── 상단 ───── */
-.cr-top{flex:0 0 36px; display:flex; align-items:center; gap:8px; min-width:0;}
-.cr-logo{flex:0 0 auto; font-size:17px; font-weight:800; letter-spacing:-.3px; color:#6B4426; white-space:nowrap;}
-.cr-logo span{font-size:11px; background:#D8434E; color:#fff; padding:1px 6px 2px; border-radius:8px; margin-left:2px; vertical-align:2px;}
-.cr-steps{flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:2px; min-width:0;}
-.cr-step{display:inline-flex; align-items:center; gap:3px; height:27px; padding:0 6px; border-radius:999px; background:#F3E6D3; border:1.5px solid #E3CDB0; color:#8A6F5C; font-size:11px; font-weight:700; white-space:nowrap;}
-.cr-step i{font-style:normal; width:15px; height:15px; border-radius:50%; background:#D8BE9C; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:800;}
-.cr-step small{font-size:9px; opacity:.85; margin-left:1px;}
+/* ───── 통일 1줄 헤더 ───── */
+.cr-header{flex:0 0 42px; min-height:0; display:flex; align-items:center; gap:8px; min-width:0;}
+.cr-hbtn{height:34px; padding:0 13px; border-radius:11px; font-size:14px; font-weight:800; color:#6B4A33; background:#FFF8EC;
+  border:2px solid #D8BE9C; box-shadow:0 2px 0 #D8BE9C; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:4px; flex:0 0 auto;}
+.cr-hbtn:active{transform:translateY(1px); box-shadow:none;}
+.cr-hbtn.cr-hhome{background:#FFFDF8;}
+.cr-hbrand{display:inline-flex; align-items:center; gap:7px; min-width:0; flex:0 0 auto;}
+.cr-hcof{display:block; flex:0 0 auto; filter:drop-shadow(0 1px 1px rgba(120,80,30,.22));}
+.cr-htitle{font-size:21px; font-weight:800; color:#6B4426; letter-spacing:-.4px; white-space:nowrap; line-height:1;}
+.cr-hgap{flex:1 1 auto; min-width:0;}
+
+/* ───── 상단 단계 · 덱 ───── */
+.cr-top{flex:0 0 30px; display:flex; align-items:center; gap:8px; min-width:0;}
+.cr-steps{flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:3px; min-width:0;}
+.cr-step{display:inline-flex; align-items:center; gap:4px; height:29px; padding:0 9px; border-radius:999px; background:#F3E6D3; border:1.5px solid #E3CDB0; color:#8A6F5C; font-size:12.5px; font-weight:700; white-space:nowrap;}
+.cr-step i{font-style:normal; width:17px; height:17px; border-radius:50%; background:#D8BE9C; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800;}
+.cr-step small{font-size:10px; opacity:.85; margin-left:1px;}
 .cr-step.cur{background:#FFF4DC; border-color:#E8963A; color:#7A4A12; box-shadow:0 0 0 2px rgba(232,150,58,.25);}
 .cr-step.cur i{background:#E8963A;}
 .cr-step.done{background:#EAF5E9; border-color:#9CCB96; color:#3F7A4A;}
 .cr-step.done i{background:#57A97C;}
-.cr-arrow{color:#C9AE8C; font-weight:800; font-size:12px;}
-.cr-topright{flex:0 0 auto; display:flex; align-items:center; gap:4px;}
-.cr-pill{font-size:11px; font-weight:700; background:#FFF8EC; border:1.5px solid #E3CDB0; border-radius:999px; padding:3px 7px; color:#6B4A33; white-space:nowrap;}
+.cr-arrow{color:#C9AE8C; font-weight:800; font-size:13px;}
+.cr-topright{flex:0 0 auto; display:flex; align-items:center; gap:5px;}
+.cr-pill{font-size:12px; font-weight:700; background:#FFF8EC; border:1.5px solid #E3CDB0; border-radius:999px; padding:4px 10px; color:#6B4A33; white-space:nowrap;}
 .cr-pill b{color:#4A3226;}
 .cr-pill.closed{border-color:#D8434E; color:#A62A35; background:#FBE4E4;}
-.cr-mini{font-size:10.5px; font-weight:800; padding:3px 7px; border-radius:999px; border:1.5px solid #D8BE9C; background:#fff8ec; color:#6B4A33; white-space:nowrap;}
 
 /* ───── 몸통 ───── */
 .cr-body{flex:1 1 auto; min-height:0; display:flex; gap:10px;}
-.cr-left{flex:0 0 452px; display:flex; flex-direction:column; gap:6px; min-height:0;}
+.cr-left{flex:0 0 452px; width:452px; max-width:452px; min-width:0; display:flex; flex-direction:column; gap:6px; min-height:0;}
 .cr-right{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:5px; min-height:0;}
 
-/* ───── 재료판 ───── */
+/* ───── 공용 재료 보드 ───── */
 .cr-boardwrap{flex:0 0 auto; background:linear-gradient(180deg,#CB9866,#A9744A); border:3px solid #8E5F3D; border-radius:18px; padding:0 10px 10px; box-shadow:0 4px 0 #7A4E30,0 8px 16px rgba(80,40,10,.18);}
-.cr-boardtitle{height:22px; display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:#FFF3DF; letter-spacing:.4px;}
+.cr-boardtitle{height:24px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; color:#FFF3DF; letter-spacing:.4px;}
 .cr-board{display:grid; grid-template-columns:repeat(4,1fr); gap:4px;}
 .cr-cell{position:relative; aspect-ratio:1/1; width:100%; border-radius:12px; border:2px solid #C9B294; background:#F9F0E1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; overflow:hidden; box-shadow:inset 0 -3px 0 rgba(0,0,0,.07); transition:transform .08s; cursor:default; padding:0;}
 .cr-cell.ing-bean{background:#F0DFCB; border-color:#7A4A26;}
@@ -1342,70 +1570,61 @@
 .cr-cell.cr-from{box-shadow:0 0 0 3px #57A97C,inset 0 -3px 0 rgba(0,0,0,.07);}
 .cr-cell.cr-pick{cursor:pointer; box-shadow:0 0 0 3px #E8963A,0 0 0 6px rgba(232,150,58,.28); animation:crpulse 1.1s infinite;}
 @keyframes crpulse{0%,100%{box-shadow:0 0 0 3px #E8963A,0 0 0 6px rgba(232,150,58,.28);}50%{box-shadow:0 0 0 3px #E8963A,0 0 0 10px rgba(232,150,58,.06);}}
-.cr-ribbon{position:absolute; left:0; top:0; width:36px; height:36px; overflow:hidden; pointer-events:none;}
-.cr-ribbon::after{content:""; position:absolute; left:-15px; top:8px; width:56px; height:11px; background:linear-gradient(180deg,#FFE07A,#F0B233); transform:rotate(-45deg); box-shadow:0 1px 2px rgba(120,80,0,.3);}
+.cr-ribbon{position:absolute; left:0; top:0; width:38px; height:38px; overflow:hidden; pointer-events:none;}
+.cr-ribbon::after{content:""; position:absolute; left:-16px; top:9px; width:60px; height:12px; background:linear-gradient(180deg,#FFE07A,#F0B233); transform:rotate(-45deg); box-shadow:0 1px 2px rgba(120,80,0,.3);}
 .cr-snow{position:absolute; right:3px; top:3px; opacity:.7; pointer-events:none; line-height:0;}
 .cr-ingic{display:flex; align-items:center; justify-content:center; margin-top:2px; line-height:0;}
-.cr-ingnm{font-size:10.5px; font-weight:800; color:#6B4A33; letter-spacing:-.2px;}
-.cr-dist{position:absolute; right:5px; bottom:5px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#E8963A; color:#fff; font-size:10.5px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,.2);}
-.cr-passlb{position:absolute; left:5px; bottom:5px; font-size:9px; font-weight:800; background:#7B6A5A; color:#fff; border-radius:6px; padding:1px 4px;}
+.cr-ingnm{font-size:11.5px; font-weight:800; color:#6B4A33; letter-spacing:-.2px;}
+.cr-dist{position:absolute; right:5px; bottom:5px; min-width:19px; height:19px; padding:0 4px; border-radius:999px; background:#E8963A; color:#fff; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,.2);}
+.cr-passlb{position:absolute; left:5px; bottom:5px; font-size:9.5px; font-weight:800; background:#7B6A5A; color:#fff; border-radius:6px; padding:1px 4px;}
 .cr-pawns{position:absolute; left:4px; top:4px; display:flex; gap:2px; z-index:3;}
-.cr-pawn{width:30px; height:30px; border-radius:50%; background:var(--pc); border:2.5px solid #fff; box-shadow:0 2px 4px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; position:relative; line-height:0;}
+.cr-pawn{width:32px; height:32px; border-radius:50%; background:var(--pc); border:2.5px solid #fff; box-shadow:0 2px 4px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; position:relative; line-height:0;}
 .cr-pawn i{position:absolute; bottom:-7px; left:50%; transform:translateX(-50%); font-style:normal; font-size:8.5px; font-weight:800; background:var(--pcd); color:#fff; border-radius:6px; padding:0 3px; white-space:nowrap; line-height:11px;}
 .cr-pawn.sel{outline:3px solid #FFD24D; outline-offset:1px;}
 
-/* ───── 상태 · 버튼 ───── */
-.cr-status{flex:1 1 auto; min-height:0; background:var(--paper); border:2px solid var(--line); border-radius:14px; padding:6px 10px; display:flex; flex-direction:column; gap:4px; overflow:hidden;}
-.cr-panel.cr-status{flex:1 1 auto; display:flex; flex-direction:column;}
-.cr-status-line{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink); min-height:22px;}
-.cr-curbadge{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; background:var(--pcl); color:var(--pcd); border-radius:999px; padding:2px 8px; font-size:11.5px; font-weight:800; border:1.5px solid var(--pc);}
-.cr-curbadge i{width:8px; height:8px; border-radius:50%; background:var(--pc);}
-.cr-hint{font-size:12px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
-.cr-hint b{color:#7A4A12;}
-.cr-actions{display:flex; align-items:center; gap:5px; flex-wrap:nowrap; min-height:36px;}
-.cr-place-note{font-size:11.5px; color:var(--muted);}
-.cr-btn{height:34px; padding:0 11px; border-radius:11px; font-size:12px; font-weight:800; border:2px solid #D8BE9C; background:#FFF8EC; color:#6B4A33; box-shadow:0 2px 0 #D8BE9C; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; flex:0 0 auto;}
-.cr-btn.primary{background:linear-gradient(180deg,#F0A445,#E08A28); color:#fff; border-color:#B76A14; box-shadow:0 3px 0 #B76A14;}
-.cr-btn.ghost{background:#F7EDDD;}
-.cr-btn.jump{background:linear-gradient(180deg,#EAF5E9,#D6ECD4); border-color:#8FC28A; color:#2E6A3C; box-shadow:0 2px 0 #8FC28A;}
-.cr-btn:disabled{opacity:.4; box-shadow:none;}
-.cr-btn:active:not(:disabled){transform:translateY(1px); box-shadow:none;}
-.cr-legend{font-size:10px; color:var(--muted); line-height:1.3;}
-
 /* ───── 패널 공통 ───── */
 .cr-panel{background:var(--paper); border:2px solid var(--line); border-radius:14px; padding:5px 8px; min-height:0; flex:0 0 auto;}
-.cr-ph{display:flex; align-items:center; gap:7px; font-size:12px; margin-bottom:3px; white-space:nowrap; min-height:22px;}
-.cr-ph>b{color:#6B4426; flex:0 0 auto;}
-.cr-ph>span{font-size:10px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; min-width:0;}
-.cr-hint-inline{font-size:10px; color:#B16E1C; font-weight:700;}
+.cr-ph{display:flex; align-items:center; gap:7px; font-size:13px; margin-bottom:3px; white-space:nowrap; min-height:24px;}
+.cr-ph>b{color:#6B4426; flex:0 0 auto; font-size:13px;}
+.cr-ph>span{font-size:10.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; min-width:0;}
+.cr-hint-inline{font-size:11px; color:#B16E1C; font-weight:800; flex:0 0 auto;}
 
-/* ───── 플레이어 스트립 ───── */
+/* ───── 플레이어 현황 스트립 (2줄 컴팩트) ───── */
 .cr-players{flex:0 0 auto; display:flex; gap:5px;}
-.cr-player{flex:1 1 0; min-width:0; display:flex; align-items:center; gap:4px; background:var(--paper); border:2px solid var(--line); border-radius:12px; padding:3px 6px; overflow:hidden; white-space:nowrap; height:34px;}
+.cr-player{flex:1 1 0; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:1px; background:var(--paper); border:2px solid var(--line); border-radius:12px; padding:2px 7px; overflow:hidden; white-space:nowrap; height:46px;}
 .cr-player.cur{border-color:var(--pc); background:var(--pcl);}
+.cr-pl1{display:flex; align-items:center; gap:4px; min-width:0; height:18px;}
+.cr-pl2{display:flex; align-items:center; gap:7px; min-width:0; height:18px;}
 .cr-pdot{flex:0 0 auto; width:11px; height:11px; border-radius:50%; background:var(--pc); border:1.5px solid #fff; box-shadow:0 0 0 1px var(--pcd); display:inline-block;}
-.cr-pname{font-size:12px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; max-width:60px; flex:0 1 auto;}
-.cr-ptag{font-size:9px; font-weight:800; background:var(--pc); color:#fff; border-radius:6px; padding:1px 4px; flex:0 0 auto;}
-.cr-pstat{font-size:10.5px; color:var(--ink2); display:inline-flex; align-items:center; gap:1px; flex:0 0 auto;}
-.cr-pstat b{font-size:11.5px; color:var(--ink); margin-left:1px;}
+.cr-pname{font-size:13.5px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; min-width:0; line-height:1.1;}
+.cr-ptag{font-size:9.5px; font-weight:800; background:var(--pc); color:#fff; border-radius:6px; padding:1px 5px; flex:0 0 auto; line-height:1.25;}
+.cr-pstat{font-size:11.5px; color:var(--ink2); display:inline-flex; align-items:center; gap:1px; flex:0 0 auto; line-height:1;}
+.cr-pstat b{font-size:12.5px; color:var(--ink); margin-left:1px;}
+.cr-pstat-up{background:#FFE9A8; border:1.5px solid #E3B341; border-radius:999px; padding:0 5px 0 3px; height:19px; color:#7A5200;}
+.cr-pstat-up b{color:#5C3D00;}
 
 /* ───── 주문 대기열 ───── */
 .cr-queue{flex:1 1 auto; display:flex; flex-direction:column; min-height:0;}
+.cr-spec-legend{margin-left:auto; flex:0 0 auto; font-size:11px; font-weight:800; color:#7A5200; background:linear-gradient(180deg,#FFF6D8,#FFE9A6); border:1.5px solid #E2B64B; border-radius:999px; padding:2px 9px; white-space:nowrap;}
+.cr-spec-legend b{color:#B77A08; font-size:12px;}
 .cr-slots{flex:1 1 auto; min-height:0; display:flex; gap:4px;}
 .cr-slot{flex:1 1 0; min-width:0; display:flex; flex-direction:column; background:#F8EEDD; border:1.5px solid #E3CDB0; border-radius:10px; padding:3px; min-height:0;}
 .cr-slot.last{background:#FDEDEA; border-color:#EFB7AE;}
-.cr-slot-h{flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; font-weight:800; color:var(--muted); padding:0 2px 2px;}
-.cr-slot-h b{color:var(--ink2); font-size:11px;}
-.cr-slot.last .cr-slot-h span{color:#B4463A; font-size:8.5px;}
+.cr-slot-h{flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; font-size:11px; font-weight:800; color:var(--muted); padding:0 2px 2px;}
+.cr-slot-h b{color:var(--ink2); font-size:12px;}
+.cr-slot.last .cr-slot-h span{color:#B4463A; font-size:9px;}
 .cr-slot-c{flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:3px; scrollbar-width:thin;}
-.cr-empty{font-size:10px; color:#B39B85; text-align:center; margin:auto 0; padding:8px 0;}
-.cr-ocard{background:#FFFDF8; border:1.5px solid #E0C9AA; border-radius:9px; padding:3px 4px 4px; box-shadow:0 1px 0 rgba(120,80,30,.08); display:flex; flex-direction:column; gap:2px; flex:0 0 auto;}
-.cr-ocard.sp{border-color:#E2B64B; background:linear-gradient(180deg,#FFFCF2,#FFF4D8);}
-.cr-ocard.match{border-color:#5BAE6A; box-shadow:0 0 0 2px rgba(91,174,106,.28); background:#F4FBF2;}
-.cr-oc-name{font-size:11px; font-weight:800; color:var(--ink); line-height:1.12; letter-spacing:-.2px;}
-.cr-oc-sp{display:inline-block; font-size:8px; background:#F0B233; color:#4A2C00; border-radius:5px; padding:0 4px; margin-right:3px; vertical-align:1px;}
-.cr-oc-rec{display:flex; gap:2px; flex-wrap:wrap;}
-.cr-ring{width:21px; height:21px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--rb,#C9B294); background:var(--rbg,#F4E9D8); line-height:0; flex:0 0 auto;}
+.cr-empty{font-size:10.5px; color:#B39B85; text-align:center; margin:auto 0; padding:8px 0;}
+.cr-ocard{position:relative; background:#FFFDF8; border:1.5px solid #E0C9AA; border-radius:9px; padding:4px 5px 5px; box-shadow:0 1px 0 rgba(120,80,30,.08); display:flex; flex-direction:column; align-items:stretch; gap:2px; flex:0 0 auto; text-align:left; width:100%;}
+.cr-ocard:disabled{opacity:1;}
+.cr-ocard.sp{border:2px solid #E2B64B; background:linear-gradient(180deg,#FFFDF4,#FFF3D4);}
+.cr-ocard.match{border-color:#3E9B52; box-shadow:0 0 0 2.5px rgba(91,174,106,.32); background:#F2FBF0; cursor:pointer;}
+.cr-ocard.match:active{transform:scale(.98);}
+.cr-oc-s{position:absolute; left:-2px; top:4px; height:19px; padding:0 7px 0 4px; display:inline-flex; align-items:center; font-size:11px; font-weight:900; color:#5C3A00; letter-spacing:-.2px; background:linear-gradient(180deg,#FFE785,#F0B233); border-radius:0 9px 9px 0; clip-path:polygon(0 0,100% 0,calc(100% - 5px) 50%,100% 100%,0 100%); box-shadow:0 1px 2px rgba(120,80,0,.25); line-height:1;}
+.cr-oc-name{font-size:13px; font-weight:800; color:var(--ink); line-height:1.14; letter-spacing:-.2px; white-space:normal; word-break:keep-all; padding-left:1px;}
+.cr-oc-name.has-s{padding-left:29px; min-height:19px;}
+.cr-oc-rec{display:flex; gap:3px; flex-wrap:wrap;}
+.cr-ring{width:29px; height:29px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--rb,#C9B294); background:var(--rbg,#F4E9D8); line-height:0; flex:0 0 auto;}
 .cr-ring svg,.cr-chip svg,.cr-cup-tok svg{display:block;}
 .ri-bean{--rb:#7A4A26; --rbg:#F1DFC9;}
 .ri-milk{--rb:#8D97A3; --rbg:#F6F1E7;}
@@ -1415,158 +1634,213 @@
 .ri-water{--rb:#3B7FC8; --rbg:#DFEAF9;}
 .ri-tea{--rb:#4C8B3B; --rbg:#E4F1DC;}
 .ri-choc{--rb:#6E4527; --rbg:#ECDAC3;}
-.cr-oc-btns{display:flex; flex-wrap:wrap; gap:3px;}
-.cr-oc-btn{flex:1 1 auto; height:21px; font-size:10px; font-weight:800; border-radius:7px; background:linear-gradient(180deg,#6FC07D,#4E9E5E); color:#fff; border:1.5px solid #3E8550; white-space:nowrap; padding:0 5px;}
-.cr-oc-btn:active{transform:translateY(1px);}
+.cr-oc-go{font-size:11px; font-weight:800; color:#2E7A40; background:#E2F5E0; border:1px solid #9CCB96; border-radius:6px; padding:1px 4px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 
-/* ───── 컵 · 모은 재료 ───── */
+/* ───── 컵 (머그) · 모은 재료 ───── */
 .cr-cups{flex:0 0 auto;}
-.cr-pendwrap{margin-left:auto; display:flex; align-items:center; gap:3px; flex:0 0 auto;}
-.cr-pend-lb{font-size:9.5px; color:var(--muted);}
-.cr-pend-empty{font-size:10px; color:#B39B85;}
-.cr-chip{display:inline-flex; align-items:center; gap:1px; height:24px; padding:0 5px 0 2px; border-radius:999px; border:1.5px solid #E3CDB0; background:#fff; font-size:10px; font-weight:800; color:var(--ink);}
-.cr-chip b{margin-left:1px;}
-.cr-chip:disabled{opacity:.8;}
+.cr-cups.picking{border-color:#E8963A; box-shadow:0 0 0 3px rgba(232,150,58,.22);}
+.cr-pendwrap{margin-left:auto; display:flex; align-items:center; gap:4px; flex:0 0 auto;}
+.cr-pend-lb{font-size:10.5px; color:var(--muted); font-weight:700;}
+.cr-pend-empty{font-size:10.5px; color:#B39B85;}
+.cr-chip{display:inline-flex; align-items:center; gap:2px; height:36px; padding:0 8px 0 3px; border-radius:999px; border:2px solid #E3CDB0; background:#fff; font-size:13px; font-weight:800; color:var(--ink); line-height:1;}
+.cr-chip b{margin-left:2px;}
+.cr-chip:disabled{opacity:.95;}
 .cr-chip:not(:disabled){cursor:pointer;}
-.cr-chip.sel{border-color:#E8963A; background:#FFF1D8; box-shadow:0 0 0 2px rgba(232,150,58,.32);}
-.cr-cuproW{display:flex; gap:4px;}
-.cr-cup{flex:1 1 0; min-width:0; height:108px; background:#F8EEDD; border:2px solid #D9C3A4; border-radius:12px; padding:3px 5px 4px; display:flex; flex-direction:column;}
-.cr-cup.addable{cursor:pointer; border-color:#E8963A; background:#FFF7E8;}
+.cr-chip.sel{border-color:#E8963A; background:#FFF1D8; box-shadow:0 0 0 3px rgba(232,150,58,.32);}
+.cr-cuproW{display:flex; gap:6px;}
+.cr-cup{flex:1 1 0; min-width:0; background:#F8EEDD; border:2px solid #D9C3A4; border-radius:14px; padding:3px 6px 4px; display:flex; flex-direction:column; height:139px;}
+.cr-cup.addable{cursor:pointer; border-color:#E8963A; background:#FFF7E8; box-shadow:0 0 0 2px rgba(232,150,58,.25);}
 .cr-cup.addable:active{background:#FFEED2;}
-.cr-cup-h{flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; font-size:11px; font-weight:800; color:var(--ink2); height:20px;}
-.cr-cup-b{flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-wrap:wrap; align-content:flex-start; gap:2px; padding-top:2px;}
-.cr-cup-tok{display:inline-flex; align-items:center; gap:1px; font-size:9.5px; font-weight:800; color:var(--ink); background:#fff; border:1.5px solid var(--rb,#E3CDB0); border-radius:8px; padding:0 3px 0 1px; line-height:1;}
-.cr-cup-tok b{margin-left:1px;}
-.cr-cup-empty{font-size:10px; color:#B39B85; margin:auto;}
+.cr-cup.pickable{cursor:pointer; border-color:#E8963A; background:#FFF7E8; box-shadow:0 0 0 3px rgba(232,150,58,.4); animation:crpulse3 1.1s infinite;}
+.cr-cup.pickable:active{background:#FFEED2;}
+@keyframes crpulse3{0%,100%{box-shadow:0 0 0 2px rgba(232,150,58,.35);}50%{box-shadow:0 0 0 5px rgba(232,150,58,.75);}}
+.cr-cup-h{flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:800; color:var(--ink2); height:22px; padding:0 1px;}
+.cr-mini{font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; border:1.5px solid #D8BE9C; background:#FFF8EC; color:#6B4A33; white-space:nowrap; line-height:1.15;}
+.cr-mugwrap{flex:1 1 auto; min-height:0; display:flex; align-items:stretch; gap:2px;}
+.cr-mug{flex:1 1 auto; min-width:0; position:relative; border:3px solid #8E5F3D; border-radius:9px 9px 26px 26px / 9px 9px 34px 34px; background:linear-gradient(180deg,#FFFFFF 0%,#FBF5EB 46%,#F1E5D2 100%); box-shadow:inset 0 3px 0 rgba(142,95,61,.18),0 2px 3px rgba(90,55,25,.18); overflow:hidden; display:flex;}
+.cr-mug::before{content:""; position:absolute; left:0; top:0; right:0; height:5px; background:linear-gradient(180deg,#B9855C,#8E5F3D); opacity:.75;}
+.cr-mug-in{flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:3px; padding:6px 5px 5px; overflow:hidden;}
+.cr-mughandle{flex:0 0 22px; width:22px; margin:20px 0 16px -2px; border:4px solid #8E5F3D; border-left:none; border-radius:0 16px 16px 0; background:transparent; display:block;}
+.cr-cup-tok{display:inline-flex; align-items:center; justify-content:center; gap:1px; font-size:12.5px; font-weight:800; color:var(--ink); background:#fff; border:2px solid var(--rb,#E3CDB0); border-radius:11px; padding:0 3px; line-height:1; box-shadow:0 1px 2px rgba(90,55,25,.14);}
+.cr-cup-tok b{margin-left:1px; font-size:12px;}
+.cr-cup-empty{font-size:11px; color:#B39B85; margin:auto;}
 
-/* ───── 업그레이드 타일 ───── */
-.cr-ups{flex:0 0 auto;}
-.cr-uprow{display:flex; gap:4px;}
-.cr-up{flex:1 1 0; min-width:0; height:48px; display:flex; align-items:center; gap:4px; padding:0 5px; border-radius:11px; border:2px solid #C9A47E; background:linear-gradient(180deg,#B98C68,#9E704B); color:#FFF3DF; text-align:left; position:relative; overflow:hidden;}
-.cr-up.on{background:linear-gradient(180deg,#E0565E,#C03B45); border-color:#9E2530; color:#fff;}
-.cr-up.can{border-color:#FFD24D; cursor:pointer; animation:crpulse2 1.1s infinite;}
-@keyframes crpulse2{0%,100%{box-shadow:0 0 0 2px rgba(255,210,77,.45);}50%{box-shadow:0 0 0 5px rgba(255,210,77,.85);}}
-.cr-up-ic{flex:0 0 auto; width:28px; height:28px; border-radius:8px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; line-height:0;}
-.cr-up-tx{min-width:0; display:flex; flex-direction:column; line-height:1.1; overflow:hidden; padding-right:14px;}
-.cr-up-tx b{font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.cr-up-tx small{font-size:8.5px; opacity:.88; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.cr-up-tag{position:absolute; right:3px; top:3px; font-size:8.5px; font-weight:800; background:rgba(255,255,255,.92); color:#9E2530; border-radius:6px; padding:0 4px; line-height:1.25;}
-.cr-up:not(.on) .cr-up-tag{background:rgba(255,255,255,.25); color:#FFF3DF;}
+/* ───── 업그레이드 타일 (보드 아래) ───── */
+.cr-ups{flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; min-width:0; overflow:hidden;}
+.cr-uprow{display:flex; gap:5px; min-width:0;}
+.cr-up{flex:1 1 0; min-width:0; width:0; height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:2px 4px 1px; border-radius:12px; border:2.5px solid var(--pc); background:#FFFBF2; color:var(--ink); text-align:center; position:relative; overflow:hidden; box-shadow:0 2px 0 rgba(120,80,30,.16);}
+.cr-up.on{background:linear-gradient(180deg,var(--pc),var(--pcd)); border-color:var(--pcd); color:#fff; box-shadow:0 2px 0 rgba(60,30,10,.28);}
+.cr-up.can{border-color:#FFB800; cursor:pointer; animation:crpulse2 1.1s infinite;}
+@keyframes crpulse2{0%,100%{box-shadow:0 0 0 2px rgba(255,184,0,.45);}50%{box-shadow:0 0 0 5px rgba(255,184,0,.85);}}
+.cr-up-ic{flex:0 0 auto; width:27px; height:27px; border-radius:8px; background:var(--pc); display:flex; align-items:center; justify-content:center; line-height:0;}
+.cr-up.on .cr-up-ic{background:rgba(255,255,255,.25);}
+.cr-up-nm{max-width:100%; font-size:11.5px; font-weight:800; line-height:1.12; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.3px;}
+.cr-up-tag{position:absolute; right:2px; top:2px; font-size:8.5px; font-weight:800; background:var(--pcl); color:var(--pcd); border-radius:6px; padding:0 4px; line-height:1.3;}
+.cr-up.on .cr-up-tag{background:rgba(255,255,255,.92); color:var(--pcd);}
+
+/* ───── 상태 · 액션 (컵 아래) ───── */
+.cr-status{flex:0 0 auto; background:var(--paper); border:2px solid var(--line); border-radius:14px; padding:5px 10px; display:flex; flex-direction:column; gap:4px; overflow:hidden;}
+.cr-status-line{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink); min-height:23px;}
+.cr-curbadge{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; background:var(--pcl); color:var(--pcd); border-radius:999px; padding:2px 9px; font-size:12px; font-weight:800; border:1.5px solid var(--pc); white-space:nowrap;}
+.cr-curbadge i{width:8px; height:8px; border-radius:50%; background:var(--pc);}
+.cr-hint{font-size:12.5px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
+.cr-hint b{color:#7A4A12;}
+.cr-actions{display:flex; align-items:center; gap:5px; flex-wrap:nowrap; min-height:38px;}
+.cr-place-note{font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;}
+.cr-btn{height:36px; padding:0 12px; border-radius:11px; font-size:13px; font-weight:800; border:2px solid #D8BE9C; background:#FFF8EC; color:#6B4A33; box-shadow:0 2px 0 #D8BE9C; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; flex:0 0 auto;}
+.cr-btn small{font-size:11px; font-weight:700; opacity:.85; margin-left:2px;}
+.cr-btn.primary{background:linear-gradient(180deg,#F0A445,#E08A28); color:#fff; border-color:#B76A14; box-shadow:0 3px 0 #B76A14;}
+.cr-btn.ghost{background:#F7EDDD;}
+.cr-btn.jump{background:linear-gradient(180deg,#EAF5E9,#D6ECD4); border-color:#8FC28A; color:#2E6A3C; box-shadow:0 2px 0 #8FC28A;}
+.cr-btn.cookie{background:linear-gradient(180deg,#FFF3CF,#FFE39A); border-color:#D9A93C; color:#6B4700; box-shadow:0 2px 0 #D9A93C;}
+.cr-btn.cr-undo{margin-left:auto;}
+.cr-btn:disabled{opacity:.42; box-shadow:none;}
+.cr-btn:active:not(:disabled){transform:translateY(1px); box-shadow:none;}
+.cr-legend{font-size:10.5px; color:var(--muted); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 
 /* ───── 토스트 ───── */
-.cr-toast{position:absolute; left:50%; bottom:8px; transform:translateX(-50%); background:rgba(60,36,18,.94); color:#fff; font-size:12px; font-weight:800; padding:6px 15px; border-radius:999px; box-shadow:0 6px 16px rgba(0,0,0,.3); z-index:40; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; pointer-events:none;}
+.cr-toast{position:absolute; left:50%; bottom:8px; transform:translateX(-50%); background:rgba(60,36,18,.94); color:#fff; font-size:13px; font-weight:800; padding:7px 16px; border-radius:999px; box-shadow:0 6px 16px rgba(0,0,0,.3); z-index:40; white-space:nowrap; max-width:94%; overflow:hidden; text-overflow:ellipsis; pointer-events:none;}
 .cr-flashline{color:#A8540C; font-weight:800;}
 
+/* ───── 컵 선택 팝업 ───── */
+.cr-pop{position:absolute; inset:0; z-index:55; background:rgba(30,18,8,.55); display:flex; align-items:center; justify-content:center; padding:12px;}
+.cr-popbox{width:min(640px,100%); background:#FFFBF4; border:3px solid #E2B64B; border-radius:18px; padding:14px 16px 14px; display:flex; flex-direction:column; gap:8px; align-items:center; box-shadow:0 18px 40px rgba(0,0,0,.35);}
+.cr-poptitle{font-size:19px; font-weight:800; color:#6B4426; text-align:center;}
+.cr-popsub{font-size:12.5px; color:var(--muted); text-align:center;}
+.cr-pickrow{display:flex; gap:8px; width:100%;}
+.cr-pickbtn{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:5px; background:#FFF7E8; border:2.5px solid #E8963A; border-radius:14px; padding:8px 6px; box-shadow:0 3px 0 #D9A93C;}
+.cr-pickbtn:active{transform:translateY(1px); box-shadow:none;}
+.cr-pickno{font-size:16px; font-weight:800; color:#6B4700;}
+.cr-pickrec{display:flex; gap:3px;}
+.cr-pickgo{font-size:12.5px; font-weight:800; color:#2E7A40;}
+
 /* ───── 설정 화면 ───── */
-.cr-setup{padding:8px 12px 10px; gap:8px;}
-.cr-shead{flex:0 0 auto; display:flex; align-items:center; gap:10px;}
-.cr-stitle{font-size:27px; font-weight:800; color:#6B4426; letter-spacing:-.5px; white-space:nowrap; line-height:1.1;}
-.cr-stitle span{font-size:14px; background:#D8434E; color:#fff; padding:2px 8px 3px; border-radius:10px; vertical-align:5px; margin-left:3px;}
-.cr-ssub{flex:1 1 auto; font-size:12px; color:var(--ink2); line-height:1.3;}
+.cr-cafe.cr-setup{padding:6px 12px 8px; gap:6px;}
+.cr-ssub{flex:0 0 22px; font-size:13.5px; color:var(--ink2); line-height:1.3; display:flex; align-items:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .cr-ssub b{color:#B4463A;}
 .cr-sbody{flex:1 1 auto; min-height:0; display:flex; gap:10px;}
-.cr-spanel{flex:1 1 0; min-width:0; background:var(--paper); border:2px solid var(--line); border-radius:16px; padding:8px 11px; display:flex; flex-direction:column; gap:5px; min-height:0; overflow:hidden;}
-.cr-sec-title{flex:0 0 auto; display:flex; align-items:baseline; gap:6px; font-size:13.5px; font-weight:800; color:#6B4426; white-space:nowrap; min-height:22px;}
-.cr-sec-note{font-size:10.5px; color:var(--muted); font-weight:700;}
+.cr-spanel{flex:1 1 0; min-width:0; background:var(--paper); border:2px solid var(--line); border-radius:16px; padding:9px 12px; display:flex; flex-direction:column; gap:5px; min-height:0; overflow:hidden;}
+.cr-sec-title{flex:0 0 auto; display:flex; align-items:center; gap:6px; font-size:15px; font-weight:800; color:#6B4426; white-space:nowrap; min-height:26px;}
+.cr-sec-note{font-size:11.5px; color:var(--muted); font-weight:700;}
 .cr-sright{margin-left:auto; display:flex; align-items:center; gap:4px;}
+.cr-sright .cr-seg{height:32px; padding:0 12px; font-size:13.5px;}
+.cr-upcount{font-size:12.5px; font-weight:800; color:#B4463A; background:#FBE4E4; border-radius:999px; padding:2px 10px;}
+.cr-upcount.ok{color:#2E7A40; background:#E2F5E0;}
 .cr-plist{flex:0 0 auto; display:flex; flex-direction:column; gap:5px;}
-.cr-prow{display:flex; align-items:center; gap:6px; height:44px; padding:0 7px; border-radius:12px; border:2px solid var(--line2,#EAD5B9); background:#FFFDF8;}
-.cr-prow.off{opacity:.38; filter:grayscale(.4);}
+.cr-prow{display:flex; align-items:center; gap:6px; height:52px; padding:0 8px; border-radius:12px; border:2px solid var(--line2,#EAD5B9); background:#FFFDF8;}
+.cr-prow.off{opacity:.4; filter:grayscale(.5);}
 .cr-prow.pc0{background:#FFF6F6; border-color:#F1C6CA;}
 .cr-prow.pc1{background:#FFFBF0; border-color:#F0DDB0;}
 .cr-prow.pc2{background:#F6FAFF; border-color:#C4D8F2;}
 .cr-prow.pc3{background:#F5FBF5; border-color:#C4E3CA;}
 .cr-prow.off{background:#F7F1E8; border-color:#E3D6C4;}
-.cr-swatches{display:flex; gap:4px; flex:0 0 auto;}
-.cr-sw{width:22px; height:22px; border-radius:50%; background:var(--pc); border:2px solid #fff; box-shadow:0 0 0 1.5px #D8C3A8; opacity:.55;}
-.cr-sw.on{opacity:1; box-shadow:0 0 0 2.5px var(--pc); transform:scale(1.08);}
-.cr-sw:disabled{opacity:.25;}
-.cr-namein{flex:1 1 auto; min-width:0; height:30px; border-radius:9px; border:1.5px solid #E0C9AC; background:#fff; padding:0 8px; font-family:inherit; font-size:13.5px; font-weight:800; color:var(--ink); outline:none;}
+.cr-swatches{display:flex; gap:5px; flex:0 0 auto;}
+.cr-sw{width:28px; height:28px; border-radius:50%; background:var(--pc); border:2.5px solid #fff; box-shadow:0 0 0 1.5px rgba(110,80,45,.28); opacity:1; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:15px; font-weight:900; line-height:1; flex:0 0 auto;}
+.cr-sw.on{transform:scale(1.1); box-shadow:0 0 0 2.5px #fff,0 0 0 5px var(--pc);}
+.cr-sw.on::after{content:"✓"; text-shadow:0 1px 2px rgba(0,0,0,.4);}
+.cr-sw:disabled{opacity:.3;}
+.cr-namein{flex:1 1 auto; min-width:0; height:36px; border-radius:10px; border:1.5px solid #E0C9AC; background:#fff; padding:0 9px; font-family:inherit; font-size:15px; font-weight:800; color:var(--ink); outline:none;}
 .cr-namein:focus{border-color:#E8963A; box-shadow:0 0 0 2px rgba(232,150,58,.25);}
 .cr-cupseg{flex:0 0 auto; display:flex; gap:2px; align-items:center;}
-.cr-seg{height:30px; padding:0 10px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; font-size:12px; font-weight:800; color:var(--ink2); white-space:nowrap;}
-.cr-seg.sm{height:28px; padding:0 7px; font-size:11.5px;}
+.cr-seg{height:32px; padding:0 11px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; font-size:13px; font-weight:800; color:var(--ink2); white-space:nowrap;}
+.cr-seg.sm{height:34px; padding:0 9px; font-size:13px;}
 .cr-seg.on{background:linear-gradient(180deg,#F0A445,#E08A28); color:#fff; border-color:#B76A14;}
-.cr-startbtn{flex:0 0 auto; height:28px; padding:0 9px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; font-size:11px; font-weight:800; color:var(--ink2); white-space:nowrap;}
+.cr-startbtn{flex:0 0 auto; height:34px; padding:0 10px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; font-size:12.5px; font-weight:800; color:var(--ink2); white-space:nowrap;}
 .cr-startbtn.on{background:var(--pc); color:#fff; border-color:var(--pcd);}
-.cr-info-line{flex:0 0 auto; font-size:10.5px; color:var(--ink2); line-height:1.4; background:#FBF3E4; border-radius:10px; padding:5px 8px;}
+.cr-info-line{flex:0 0 auto; font-size:12px; color:var(--ink2); line-height:1.38; background:#FBF3E4; border-radius:10px; padding:5px 9px;}
 .cr-info-line b{color:#B4463A;}
-.cr-scorebox{flex:1 1 auto; min-height:0; background:#FFF9EE; border:1.5px dashed #E0C49C; border-radius:12px; padding:6px 10px; display:flex; flex-direction:column; gap:2px;}
-.cr-scorelb{font-size:11px; font-weight:800; color:#6B4426; margin-bottom:1px;}
-.cr-scorerow{display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--ink2);}
-.cr-scorerow b{font-size:13px; color:#B4463A;}
-.cr-scorenote{font-size:10px; color:var(--muted); margin-top:2px; line-height:1.35;}
+.cr-scorebox{flex:1 1 auto; min-height:0; background:#FFF9EE; border:1.5px dashed #E0C49C; border-radius:12px; padding:7px 11px; display:flex; flex-direction:column; justify-content:center; gap:3px;}
+.cr-scorelb{font-size:13px; font-weight:800; color:#6B4426; margin-bottom:1px;}
+.cr-scorerow{display:flex; align-items:center; justify-content:space-between; font-size:14.5px; color:var(--ink2);}
+.cr-scorerow span{display:inline-flex; align-items:center; gap:5px;}
+.cr-scorerow b{font-size:15px; color:#B4463A;}
+.cr-scorenote{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.4;}
+.cr-scorenote b{color:#B4463A;}
 .cr-upgrid{flex:0 0 auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px;}
-.cr-upopt{display:flex; align-items:center; gap:5px; height:46px; padding:0 7px; border-radius:11px; border:2px solid #C9A47E; background:linear-gradient(180deg,#B98C68,#9E704B); color:#FFF3DF; text-align:left; position:relative;}
-.cr-upopt.on{border-color:#4E9E5E; box-shadow:0 0 0 2px rgba(78,158,94,.28);}
-.cr-upopt .cr-up-ic{width:26px; height:26px;}
-.cr-upopt .cr-up-tx{padding-right:20px;}
-.cr-upopt .cr-up-tx b{font-size:11.5px;}
-.cr-upopt .cr-up-tx small{font-size:9px;}
-.cr-check{position:absolute; right:5px; top:50%; transform:translateY(-50%); width:18px; height:18px; border-radius:50%; background:rgba(255,255,255,.25); color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;}
+.cr-upopt{display:flex; align-items:center; gap:6px; height:56px; padding:0 8px; border-radius:12px; border:2px solid #C9A47E; background:linear-gradient(180deg,#B98C68,#9E704B); color:#FFF3DF; text-align:left; position:relative;}
+.cr-upopt.on{border-color:#4E9E5E; box-shadow:0 0 0 2.5px rgba(78,158,94,.32);}
+.cr-upopt .cr-up-ic{width:32px; height:32px; border-radius:9px; background:rgba(255,255,255,.2);}
+.cr-up-tx{min-width:0; display:flex; flex-direction:column; line-height:1.15; overflow:hidden; padding-right:22px;}
+.cr-upopt .cr-up-tx b{font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cr-upopt .cr-up-tx small{font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cr-check{position:absolute; right:6px; top:50%; transform:translateY(-50%); width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,.25); color:#fff; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center;}
 .cr-upopt.on .cr-check{background:#4E9E5E;}
-.cr-rec{flex:0 0 auto; font-size:10px; color:var(--muted); display:flex; align-items:center; gap:5px; white-space:nowrap;}
-.cr-flowbox{flex:0 0 auto; background:#FFF9EE; border:1.5px dashed #E0C49C; border-radius:12px; padding:4px 9px 5px;}
+.cr-rec{flex:0 0 auto; font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:5px; white-space:nowrap; overflow:hidden;}
+.cr-link{font-size:11.5px; font-weight:800; color:#B4463A; text-decoration:underline; white-space:nowrap; flex:0 0 auto;}
+.cr-flowbox{flex:0 0 auto; background:#FFF9EE; border:1.5px dashed #E0C49C; border-radius:12px; padding:4px 9px 6px;}
+.cr-flowbox .cr-scorelb{font-size:12.5px;}
 .cr-flowrow{display:flex; align-items:center; gap:2px; flex-wrap:nowrap; overflow:hidden;}
-.cr-flowrow span{display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:800; color:#6B4A33; background:#fff; border:1.5px solid #E3CDB0; border-radius:999px; padding:1px 6px; white-space:nowrap;}
-.cr-flowrow span i{font-style:normal; width:13px; height:13px; border-radius:50%; background:#E8963A; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:8.5px;}
-.cr-flowrow span small{font-size:8px; color:#A18770;}
-.cr-flowrow b{color:#C9AE8C; font-size:11px;}
-.cr-link{font-size:10px; font-weight:800; color:#B4463A; text-decoration:underline; white-space:nowrap;}
-.cr-bmrow{flex:1 1 auto; min-height:0; display:flex; align-items:center; gap:8px;}
-.cr-bmtext{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px;}
-.cr-bmbtns{display:flex; gap:4px;}
-.cr-bmnote{font-size:10px; color:var(--ink2); line-height:1.35;}
+.cr-flowrow span{display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:800; color:#6B4A33; background:#fff; border:1.5px solid #E3CDB0; border-radius:999px; padding:1px 7px; white-space:nowrap;}
+.cr-flowrow span i{font-style:normal; width:15px; height:15px; border-radius:50%; background:#E8963A; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:9.5px;}
+.cr-flowrow span small{font-size:8.5px; color:#A18770;}
+.cr-flowrow b{color:#C9AE8C; font-size:12px;}
+.cr-bmrow{flex:1 1 auto; min-height:0; display:flex; align-items:center; gap:10px;}
+.cr-bmtext{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:5px;}
+.cr-bmtext .cr-sec-title{font-size:14px; min-height:22px;}
+.cr-bmbtns{display:flex; gap:5px;}
+.cr-bmnote{font-size:11.5px; color:var(--ink2); line-height:1.4;}
 .cr-bmnote b{color:#B4463A;}
-.cr-miniboard{flex:0 0 auto; display:grid; grid-template-columns:repeat(4,26px); grid-auto-rows:26px; gap:2px; padding:4px; background:linear-gradient(180deg,#CB9866,#A9744A); border-radius:9px;}
-.cr-minicell{display:flex; align-items:center; justify-content:center; border-radius:5px; background:#F9F0E1; position:relative; line-height:0; font-size:11px; color:#B39B85;}
+.cr-miniboard{flex:0 0 auto; display:grid; grid-template-columns:repeat(4,38px); grid-auto-rows:38px; gap:3px; padding:5px; background:linear-gradient(180deg,#CB9866,#A9744A); border-radius:10px;}
+.cr-minicell{display:flex; align-items:center; justify-content:center; border-radius:6px; background:#F9F0E1; position:relative; line-height:0; font-size:13px; color:#B39B85; overflow:hidden;}
 .cr-minicell.mi-bean{background:#F0DFCB;} .cr-minicell.mi-milk{background:#F6F1E7;} .cr-minicell.mi-steam{background:#FCE5DF;}
 .cr-minicell.mi-ice{background:#E0F1FB;} .cr-minicell.mi-fruit{background:#FDE9D0;} .cr-minicell.mi-water{background:#DFEAF9;}
 .cr-minicell.mi-tea{background:#E4F1DC;} .cr-minicell.mi-choc{background:#ECDAC3;}
-.cr-minicell.spec::after{content:""; position:absolute; left:-1px; top:5px; width:16px; height:5px; background:#F0B233; transform:rotate(-45deg);}
-.cr-sfoot{flex:0 0 auto; display:flex; align-items:center; gap:10px;}
-.cr-snote{flex:1 1 auto; font-size:11px; color:var(--ink2);}
+.cr-minicell.spec::after{content:""; position:absolute; left:-2px; top:7px; width:22px; height:6px; background:#F0B233; transform:rotate(-45deg);}
+.cr-sfoot{flex:0 0 auto; display:flex; align-items:center; gap:12px; background:var(--paper); border:2px solid var(--line); border-radius:16px; padding:7px 14px;}
+.cr-snote{flex:1 1 auto; font-size:12.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .cr-snote b{color:#B4463A;}
-.cr-bigbtn{flex:0 0 auto; height:46px; padding:0 30px; border-radius:14px; background:linear-gradient(180deg,#F3A94C,#E08A28); color:#fff; font-size:19px; font-weight:800; border:2px solid #B76A14; box-shadow:0 4px 0 #B76A14; white-space:nowrap;}
-.cr-bigbtn small{font-size:11px; font-weight:700; opacity:.9; margin-left:4px;}
+.cr-bigbtn{flex:0 0 auto; height:48px; padding:0 32px; border-radius:14px; background:linear-gradient(180deg,#F3A94C,#E08A28); color:#fff; font-size:21px; font-weight:800; border:2px solid #B76A14; box-shadow:0 4px 0 #B76A14; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;}
+.cr-bigbtn small{font-size:12px; font-weight:700; opacity:.92;}
 .cr-bigbtn:disabled{opacity:.45;}
 .cr-bigbtn:active:not(:disabled){transform:translateY(2px); box-shadow:0 1px 0 #B76A14;}
 
 /* ───── 종료 · 최종 점수 ───── */
-.cr-end{padding:10px 16px 12px; gap:8px; align-items:stretch;}
+.cr-end{padding:6px 16px 10px; gap:7px; align-items:stretch;}
 .cr-endhead{flex:0 0 auto; text-align:center;}
 .cr-endtitle{font-size:26px; font-weight:800; color:#6B4426; letter-spacing:-.5px; line-height:1.15;}
-.cr-endsub{font-size:15px; font-weight:800; color:#B4463A; margin-top:1px;}
-.cr-endreason{font-size:11px; color:var(--muted);}
+.cr-endsub{font-size:16px; font-weight:800; color:#B4463A; margin-top:1px;}
+.cr-endreason{font-size:11.5px; color:var(--muted);}
 .cr-podium{flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; gap:10px; padding:2px 0;}
-.cr-pcard{flex:0 1 300px; min-width:0; background:var(--paper); border:2.5px solid var(--line); border-radius:20px; padding:14px 16px 15px; display:flex; flex-direction:column; gap:6px; position:relative; box-shadow:0 4px 0 rgba(150,110,70,.18);}
+.cr-pcard{flex:0 1 300px; min-width:0; background:var(--paper); border:2.5px solid var(--line); border-radius:20px; padding:14px 16px 13px; display:flex; flex-direction:column; gap:6px; position:relative; box-shadow:0 4px 0 rgba(150,110,70,.18); text-align:left; cursor:pointer;}
+.cr-pcard:active{transform:scale(.985);}
 .cr-pcard.win{border-color:#E8A61E; background:linear-gradient(180deg,#FFFDF2,#FFF3D2); box-shadow:0 0 0 3px rgba(232,166,30,.25),0 4px 0 rgba(150,110,70,.18);}
 .cr-crown{position:absolute; right:10px; top:-14px; width:40px; height:40px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.2));}
 .cr-crown svg{width:40px; height:40px; display:block;}
 .cr-endstats{flex:0 0 auto; display:flex; justify-content:center; flex-wrap:wrap; gap:6px;}
-.cr-endstats span{font-size:11.5px; font-weight:700; color:var(--ink2); background:#FFFBF4; border:1.5px solid var(--line); border-radius:999px; padding:3px 11px; white-space:nowrap;}
-.cr-endstats b{color:#6B4426; font-size:12.5px;}
-.cr-prank{font-size:12.5px; font-weight:800; color:var(--muted);}
+.cr-endstats span{font-size:12px; font-weight:700; color:var(--ink2); background:#FFFBF4; border:1.5px solid var(--line); border-radius:999px; padding:3px 11px; white-space:nowrap;}
+.cr-endstats b{color:#6B4426; font-size:13px;}
+.cr-prank{font-size:13px; font-weight:800; color:var(--muted);}
 .cr-pcard.win .cr-prank{color:#B77A08;}
-.cr-tie{font-size:9.5px; font-weight:700; color:#B4463A; background:#FBE4E4; border-radius:6px; padding:1px 5px; margin-left:3px;}
+.cr-tie{font-size:10px; font-weight:700; color:#B4463A; background:#FBE4E4; border-radius:6px; padding:1px 5px; margin-left:3px;}
 .cr-phead{display:flex; align-items:center; gap:5px;}
-.cr-pname2{font-size:21px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cr-pname2{font-size:22px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .cr-pscore{font-size:56px; font-weight:800; color:var(--pc); line-height:1.02; letter-spacing:-1px;}
 .cr-pscore small{font-size:15px; margin-left:2px; color:var(--ink2);}
 .cr-break{border-top:1.5px dashed #E0C9AC; border-bottom:1.5px dashed #E0C9AC; padding:6px 0; display:flex; flex-direction:column; gap:4px;}
-.cr-break>div{display:flex; align-items:center; justify-content:space-between; font-size:13.5px; color:var(--ink2);}
-.cr-break b{font-size:15px; color:var(--ink);}
+.cr-break>div{display:flex; align-items:center; justify-content:space-between; font-size:14px; color:var(--ink2);}
+.cr-break b{font-size:15.5px; color:var(--ink);}
 .cr-upchips{display:flex; flex-wrap:wrap; gap:3px; min-height:20px;}
-.cr-endup{display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:800; background:linear-gradient(180deg,#E0565E,#C03B45); color:#fff; border-radius:7px; padding:2px 6px; line-height:1.1;}
+.cr-endup{display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:800; background:linear-gradient(180deg,#E0565E,#C03B45); color:#fff; border-radius:7px; padding:2px 6px; line-height:1.1;}
 .cr-endup svg{display:block;}
 .cr-endup.none{background:#F3E6D3; color:var(--muted);}
 .cr-endup.off{background:#F1E4D0; color:#8A6F5C;}
-.cr-pfoot{font-size:11.5px; color:var(--muted); margin-top:auto;}
+.cr-pfoot{font-size:11.5px; color:var(--muted); margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:6px; white-space:nowrap;}
+.cr-pview{font-size:10.5px; font-weight:800; color:#2E7A40; background:#E2F5E0; border:1px solid #9CCB96; border-radius:999px; padding:1px 7px;}
 .cr-endfoot{flex:0 0 auto; display:flex; align-items:center; gap:10px;}
-.cr-endnote{flex:1 1 auto; font-size:11px; color:var(--ink2);}
+.cr-endnote{flex:1 1 auto; font-size:11.5px; color:var(--ink2);}
 .cr-endnote b{color:#B4463A;}
 .cr-endbtns{flex:0 0 auto; display:flex; gap:6px;}
-.cr-endbtns .cr-btn{height:38px; font-size:13px; padding:0 14px;}
+.cr-endbtns .cr-btn{height:38px; font-size:13.5px; padding:0 13px;}
+
+/* ───── 최종 플레이 상태 보기 ───── */
+.cr-cafe.cr-final{padding:6px 10px 8px; gap:5px;}
+.cr-finalbar{flex:0 0 42px; display:flex; align-items:center; gap:8px; background:var(--paper); border:2px solid var(--line); border-radius:12px; padding:0 10px; min-width:0;}
+.cr-fb-title{display:inline-flex; align-items:center; gap:5px; font-size:15px; color:var(--ink2); white-space:nowrap; flex:0 0 auto;}
+.cr-fb-title b{color:#6B4426;}
+.cr-fb-chips{display:flex; align-items:center; gap:4px; margin-left:auto; min-width:0; overflow:hidden;}
+.cr-fchip{height:30px; padding:0 11px; border-radius:999px; border:2px solid var(--pc); background:#FFFBF4; color:var(--ink2); font-size:12.5px; font-weight:800; white-space:nowrap; flex:0 0 auto;}
+.cr-fchip.on{background:var(--pc); color:#fff;}
+.cr-finalstatus{flex:0 0 auto;}
 
 /* ───── 자체 설명서 오버레이 ───── */
 .cr-ownman{position:absolute; inset:0; background:rgba(30,18,8,.55); z-index:60; display:flex; align-items:center; justify-content:center; padding:10px;}
@@ -1609,11 +1883,11 @@
 <ol>
 <li>재료판을 가운데에 두고 재료 타일을 기본 배치대로 놓습니다.</li>
 <li>플레이어 수에 따라 주문 카드를 앞면을 보지 않고 무작위로 덱에서 뺍니다 — <b>2인 20장 · 3인 10장 · 4인 0장</b>. 남은 카드를 잘 섞어 뒷면으로 덱을 만듭니다. → <b>2인 70장 · 3인 80장 · 4인 90장</b></li>
-<li>모든 재료 토큰과 쿠키 토큰을 공급처에 모으고 각자 쿠키 토큰 1개를 가져옵니다.</li>
+<li>모든 재료 토큰과 쿠키 토큰을 공급처에 모읍니다. <b>이 앱은 쿠키 토큰 0개로 시작</b>합니다. (규칙서 기본은 1개 — 서연 님 확정 규칙)</li>
 <li>각자 원하는 색을 골라 개인판 1개, 게임말 1개(2인은 2개), 업그레이드 타일 6개, 컵 3개(맞춤 규칙: 4개)를 가져옵니다. <b>업그레이드 타일은 6종 중 이번 게임에 함께 쓸 4종을 골라</b> 개인판에 뒷면으로 올려둡니다. 첫 게임 추천 조합: 게임말×2 · 꼭짓점×2 · 스페셜티 재료×2 · 대각선 이동. 남은 타일은 상자에 돌려놓습니다.</li>
 <li>시작 플레이어를 정하고 시작 플레이어 토큰을 자리 앞에 <b>Open</b> 면으로 놓습니다.</li>
 <li>각자 덱 맨 위에서 카드 2장씩 가져와 <b>1번 옆에 1장, 2번 옆에 1장</b> 놓습니다(주문 대기열). 시작 플레이어는 카드 1장을 더 가져와 1번 옆에 놓습니다.</li>
-<li>시작 플레이어의 오른쪽에 앉은 사람부터 원하는 빈 칸에 자기 게임말을 놓습니다(다른 말이 있는 칸은 불가). 놓은 칸의 재료 토큰을 공급처에서 가져와 자기 컵에 담습니다. 오른쪽으로 돌아가며 모두 놓습니다. <b>2인은 번갈아 말 2개씩</b>(시작 플레이어가 아닌 사람부터) 놓습니다.</li>
+<li>시작 플레이어의 오른쪽에 앉은 사람부터 원하는 빈 칸에 자기 게임말을 놓습니다(다른 말이 있는 칸은 불가). 놓은 칸의 재료 토큰을 공급처에서 가져와 <b>자기 컵에 담습니다</b>. 오른쪽으로 돌아가며 모두 놓습니다. <b>2인은 번갈아 말 2개씩</b>(시작 플레이어가 아닌 사람부터) 놓습니다.</li>
 </ol>
 
 <h2>차례 진행 — 1 → 2 → 3 → 4 → 5</h2>
@@ -1624,7 +1898,7 @@
 <li>차례마다 <b>1~3번</b> 원하는 만큼 이동합니다. 상하좌우 인접 칸으로 한 칸씩 이동합니다.</li>
 <li>도착한 칸의 재료 토큰을 받습니다. 같은 칸을 여러 번 지나가거나, 지나갔던 칸에 돌아와 멈춰도 됩니다.</li>
 <li><b>다른 게임말이 있는 칸은 지나갈 수는 있지만 멈출 수는 없습니다.</b> 지나가며 그 칸의 재료도 받습니다.</li>
-<li><b>쿠키 토큰 1개를 사용할 때마다 1번 더 이동</b>하고, 그 칸의 재료도 받습니다. 이동 중 원하는 만큼 쓸 수 있으며 쓴 쿠키는 공급처로 돌아갑니다.</li>
+<li><b>쿠키 토큰 1개를 사용할 때마다 1번 더 이동</b>하고, 그 칸의 재료도 받습니다. <b>이 앱에서는 이동 3칸을 다 쓴 뒤 반드시 <code>🍪 쿠키 사용 (+1칸)</code> 버튼을 눌러야</b> 1칸이 열리며, 누르는 즉시 쿠키가 1개 줄어듭니다. (버튼을 누르지 않으면 추가 이동은 되지 않습니다.) 쓴 쿠키는 공급처로 돌아갑니다.</li>
 </ul>
 <h3>3. 재료 담기 (필수)</h3>
 <ul>
@@ -1635,13 +1909,13 @@
 <h3>4. 주문 처리 (선택)</h3>
 <ul>
 <li>컵에 담긴 재료의 <b>종류와 양이 주문 카드와 정확히 일치</b>하면 처리할 수 있습니다. 컵의 재료를 모두 공급처로 되돌리고, 주문 카드는 개인판 왼쪽 위에 뒷면으로 보관합니다(이제부터 <b>좋아요 카드</b>). 한 차례에 여러 장 처리할 수 있습니다.</li>
-<li><b>스페셜티 메뉴</b>(금띠 SPECIALTY MENU) 카드를 처리할 때마다 <b>쿠키 토큰 1개</b>를 가져옵니다.</li>
+<li><b>스페셜티 메뉴</b>(금색 테두리 + <b>★S</b> 리본 배지) 카드를 처리할 때마다 <b>쿠키 토큰 1개</b>를 가져옵니다. <b>이 앱에서는 쿠키를 얻는 유일한 방법</b>입니다.</li>
 <li><b>주문 쇄도</b>: 이번 차례 처리한 주문 카드 수만큼, 내 왼쪽 플레이어와 그 왼쪽 플레이어가 덱에서 카드를 가져와 각자의 <b>1번 대기열</b>에 놓습니다(왼쪽 플레이어부터). 덱이 부족하면 받을 수 있는 만큼만 받고 <b>시작 토큰을 Closed</b>로 뒤집습니다. (2인은 상대방만 받습니다.)</li>
 </ul>
 <h3>5. 시간의 흐름 (필수)</h3>
 <ul>
 <li>내 주문 대기열의 모든 카드를 아래쪽으로 한 칸씩 옮기고 차례를 넘깁니다.</li>
-<li>4번 대기열에서 대기열 밖으로 밀려난 카드는 개인판 왼쪽 아래에 뒷면으로 보관하며 <b>싫어요 카드</b>가 됩니다. 방금 보관한 싫어요 카드 수만큼 <b>쿠키 토큰</b>을 가져옵니다.</li>
+<li>4번 대기열에서 대기열 밖으로 밀려난 카드는 개인판 왼쪽 아래에 뒷면으로 보관하며 <b>싫어요 카드</b>가 됩니다. (규칙서 기본은 싫어요 1장당 쿠키 1개 지급이지만, <b>이 앱은 스페셜티 완성 시에만 쿠키를 받는 규칙</b>이라 싫어요 카드로는 쿠키를 받지 않고 −1점만 적용합니다.)</li>
 <li>누군가의 싫어요 카드가 <b>5장 이상</b>이 되면 즉시 시작 플레이어 토큰을 Closed로 뒤집습니다.</li>
 <li><b>2인 전용</b>: 대기열을 한 칸씩 옮긴 뒤, 주문 카드 더미 맨 위 카드 1장을 가져와 자기 <b>1번 대기열</b>에 놓고 차례를 마칩니다. 시간의 흐름에 의해 주문 카드가 다 떨어져도 시작 토큰을 Closed로 뒤집습니다.</li>
 </ul>
@@ -1687,19 +1961,24 @@
 <h2>이 앱에서 헷갈리기 쉬운 점</h2>
 <ul>
 <li><b>주문 대기열 1→4번</b>: 1번이 가장 새 카드, 4번이 가장 오래된 카드입니다. 4번 자리 카드는 이번 차례 <b>5. 시간의 흐름</b>에 밀려나 싫어요가 됩니다.</li>
+<li><b>초기 말 배치</b>: 빈 칸을 누르면 말만 놓입니다. 그 칸의 재료는 <b>원하는 컵을 직접 눌러</b> 담습니다.</li>
 <li><b>재료 담기</b>: "이번 차례 모은 재료" 칩을 누른 뒤 컵을 누르면 1개씩 담깁니다. 남은 재료는 담기 완료를 누를 때 공급처로 돌아갑니다.</li>
-<li><b>쿠키 +1칸</b>: 이동 단계에서 언제든 누를 수 있고, 누른 즉시 남은 이동 칸이 1 늘어납니다.</li>
+<li><b>★S 스페셜티</b>: 금색 테두리 + 왼쪽 ★S 리본 배지가 붙은 주문 카드입니다. 완성하면 🍪 쿠키 +1.</li>
+<li><b>주문 카드 터치</b>: 4. 주문 처리 단계에서 일치하는 주문 카드는 <b>카드 어디든 터치</b>하면 바로 처리됩니다. 일치하는 컵이 여러 개면 컵 선택 팝업이 열립니다.</li>
+<li><b>🍪 쿠키 사용 (+1칸)</b>: 이동 단계에서 쿠키만큼 누를 수 있고, 누른 즉시 남은 이동 칸이 1 늘고 쿠키가 1개 줄어듭니다. 버튼을 누르지 않으면 3칸을 넘겨 이동할 수 없습니다.</li>
 <li><b>첫 이동 점프</b>: 첫 칸에 도착한 직후에만 나타나는 버튼입니다. 누르면 첫 칸 재료를 포기하고 +1칸을 받습니다.</li>
 <li><b>도착점×2</b>: "이동 마치기"를 누를 때 마지막 칸에 자동으로 2배가 적용됩니다.</li>
-<li>플레이 중에는 실시간 점수를 보여주지 않고 <b>좋아요·싫어요·업그레이드·쿠키 개수</b>만 표시합니다. 점수는 마지막 결산 화면에서 계산됩니다.</li>
+<li><b>↩ 되돌리기</b>: 어느 상황에서든 직전 행동을 되돌릴 수 있습니다. 초기 배치를 시작하기 전에는 <b>↩ 배치 취소</b>로 설정 화면으로 돌아갑니다.</li>
+<li>플레이 중에는 실시간 점수를 보여주지 않고 <b>좋아요·싫어요·업그레이드(⚡)·쿠키 개수</b>만 표시합니다. 점수는 마지막 결산 화면에서 계산되며, 결산 화면에서 플레이어 카드를 누르면 <b>그 플레이어의 마지막 플레이 상태</b>를 볼 수 있습니다.</li>
 </ul>
 `;
 
   function render() {
     if (!rootEl) return;
     if (!S) rootEl.innerHTML = setupHTML();
-    else if (S.phase === 'end') rootEl.innerHTML = endHTML();
+    else if (S.phase === 'end') rootEl.innerHTML = (S.finalSeat !== null && S.finalSeat !== undefined) ? finalViewHTML() : endHTML();
     else rootEl.innerHTML = gameHTML();
+    if (S && S.phase === 'play' && pickCup) rootEl.insertAdjacentHTML('beforeend', pickCupHTML());
     if (ownManualOpen) rootEl.insertAdjacentHTML('beforeend', ownManualHTML());
   }
 
@@ -1710,6 +1989,7 @@
     opts = o || {};
     rootEl = container;
     S = null;
+    pickCup = null;
     ownManualOpen = false;
     if (clickHandler) rootEl.removeEventListener('click', clickHandler);
     if (inputHandler) rootEl.removeEventListener('input', inputHandler);
@@ -1724,6 +2004,7 @@
     if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
     flashMsg = null;
     S = null;
+    pickCup = null;
     ownManualOpen = false;
     render();
   }
@@ -1735,6 +2016,7 @@
     rootEl = null;
     opts = null;
     S = null;
+    pickCup = null;
   }
 
   // 검증용 읽기 전용 스냅샷 (UI에는 쓰지 않음)
@@ -1742,7 +2024,8 @@
     if (!S) return { phase: 'setup', cfg: JSON.parse(JSON.stringify(CFG)) };
     return JSON.parse(JSON.stringify({
       phase: S.phase, n: S.n, current: S.current, startSeat: S.startSeat, closed: S.closed, endReasons: S.endReasons,
-      deck: S.deck.length, board: S.board, placement: S.placement, turn: S.turn,
+      deck: S.deck.length, board: S.board, placement: S.placement, turn: S.turn, finalSeat: S.finalSeat,
+      undo: S.history.length,
       players: S.players.map(function (p) {
         return { name: p.name, color: p.color, cups: p.cups, cupCount: p.cupCount, likes: p.likes, dislikes: p.dislikes, cookies: p.cookies, pawns: p.pawns, upgrades: p.upgrades,
           queue: p.queue.map(function (q) { return q.map(function (c) { return { tid: c.tid, name: ORDER_TYPES[c.tid].name, sp: !!ORDER_TYPES[c.tid].sp, recipe: ORDER_TYPES[c.tid].recipe.slice() }; }); }) };
@@ -1753,6 +2036,7 @@
 
   window.BG_GAMES['coffee-rush'] = {
     title: '커피 러시 : 겨울',
+    version: '2.0',
     manual: MANUAL,
     mount: mount,
     newGame: newGame,

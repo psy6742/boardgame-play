@@ -1,7 +1,11 @@
-/* 보드게임 플레이 ⑤ 포켓몬 스플렌더 (Splendor Pokémon) — 독립 게임 모듈
+/* 보드게임 플레이 ⑤ 포켓몬 스플렌더 v2.0 (Splendor Pokémon) — 독립 게임 모듈
  * window.BG_GAMES['pokemon-splendor'] = { title, manual, mount(container,{onHome,openManual}), newGame() }
  * 실물 사진으로 옮긴 카드 90장(1단계 35·2단계 30·3단계 15·희귀 5·전설/환상 5) + 진화 규칙 + 볼 토큰 6종.
- * 아이패드 가로 가용 높이 1180×690(상단 바 44 제외 646px) 스크롤 0.
+ * v2.0: 통일 1줄 헤더 · 따뜻한 카드형 설정(트레이너 타일 선택) · 왼쪽 카드 확대 ·
+ *       희귀/전설(환상) 더미 따로 섞어 맨 위 1장만 공개(잡으면 다음 장) · 같은 풀사이즈 카드 디자인 ·
+ *       볼 이름 끝에 ‘볼’ · 필요 몬스터볼 확대 · 진화는 카드 보너스로만(토큰 불가) · 내 카드 진화 조건 표시 ·
+ *       현재 플레이어 상황판 + 상대 요약 칩 + 트레이너 배지/이름 + 진화 전 카드(뒷면) N장 · 토큰 10개 초과 두 가지 선택.
+ * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  */
 (function () {
   'use strict';
@@ -51,8 +55,8 @@
 
   function spriteUrl(dex) { return POKE_LOCAL + dex + '.png'; }
 
-  // [lvl, name, dex, pv, bonus, bonusN?, evoTo, evoN, evoType, costString]
-  // costString: letters m=monster s=super h=hyper e=heal q=quick M=master followed by count, e.g. "h4" or "m2q1s1"
+  // [lvl, name, dex, pv, bonus, evoTo, evoN, evoType, costString]
+  // costString: letters m=monster s=super h=hyper e=heal q=quick M=master followed by count
   function parseCost(str) {
     var c = { monster: 0, super: 0, hyper: 0, heal: 0, quick: 0, master: 0 };
     var re = /([msheqM])(\d+)/g, m;
@@ -91,7 +95,7 @@
       ['꼬부기', 7, 1, 'monster', '어니부기', 3, 'hyper', 'm4'],
       ['꼬마돌', 74, 0, 'super', '데구리', 3, 'heal', 'h1q1e1m1'],
       ['꼬부기', 7, 1, 'monster', '어니부기', 3, 'hyper', 'e3s2'],
-      ['알통몬', 66, 0, 'monster', '근육몬', 3, 'quick', 's1q1e1h1'],
+      ['알통몬', 66, 0, 'monster', '근육몬', 3, 'quick', 'm1q1e1h1'],
       ['캐터피', 10, 0, 'heal', '단데기', 3, 'super', 's1q1m1h1'],
       ['이상해씨', 1, 1, 'quick', '이상해풀', 3, 'heal', 'e3h2'],
       ['니드런♀', 29, 0, 'quick', '니드리나', 2, 'super', 'h3'],
@@ -166,11 +170,12 @@
     ]
   };
 
+  // 규칙서 1쪽 트레이너 타일 4종 — 지우&피카츄 · 웅&롱스톤 · 이슬&고라파덕 · 로사&로이
   var TRAINERS = [
-    { name: '지우 & 피카츄', dex: 25 },
-    { name: '이슬 & 고라파덕', dex: 54 },
-    { name: '웅 & 롱스톤', dex: 95 },
-    { name: '로켓단 & 나옹', dex: 52 }
+    { key: 'ash', name: '지우 & 피카츄', short: '지우', dex: 25, c1: '#e8483c', c2: '#9e1f19', light: '#ffb3a6', cap: '#e23b31', hair: '#2b2a33', skin: '#f7cf9f', jacket: '#2f63c8', collar: '#fff4e0' },
+    { key: 'brock', name: '웅 & 롱스톤', short: '웅', dex: 95, c1: '#c08436', c2: '#74470f', light: '#ffdba6', cap: '#3b8a4a', hair: '#5a3a1e', skin: '#c98f5a', jacket: '#2f8a4c', collar: '#f7e2b8' },
+    { key: 'misty', name: '이슬 & 고라파덕', short: '이슬', dex: 54, c1: '#f08a1c', c2: '#a85a05', light: '#ffd08a', cap: '#e23b31', hair: '#e8631d', skin: '#f7cf9f', jacket: '#f7c93a', collar: '#e23b31' },
+    { key: 'rocket', name: '로사 & 로이', short: '로사·로이', dex: 52, c1: '#8a4fc7', c2: '#4e2680', light: '#d9b8ff', cap: '#fff4f8', hair: '#b5326f', skin: '#f7cf9f', jacket: '#2a2d38', collar: '#fff4f0' }
   ];
 
   var CARDS = {};   // id -> card
@@ -192,6 +197,49 @@
       });
     });
   })();
+
+  /* ================= 트레이너 배지 (SVG 아바타 + 파트너 포켓몬 스프라이트) ================= */
+  function trainerSvg(ti) {
+    var t = TRAINERS[ti % TRAINERS.length];
+    var body = '<path d="M3.6 32 C4.8 24.8 10 22.2 16 22.2 C22 22.2 27.2 24.8 28.4 32 Z" fill="' + t.jacket + '"/>' +
+      '<path d="M12.4 22.6 L16 27 L19.6 22.6 Z" fill="' + t.collar + '"/>';
+    var head = '', extra = '';
+    if (ti === 0) { // 지우 — 빨간 모자
+      head = '<path d="M6.6 14.6 C6.6 5.8 25.4 5.8 25.4 14.6 Z" fill="' + t.cap + '"/>' +
+        '<path d="M5 14.2 C10 12 22 12 27 14.2 L29.4 16.4 C22.4 14.8 9.6 14.8 2.6 16.4 Z" fill="#fff8e8"/>' +
+        '<circle cx="16" cy="17.6" r="6.2" fill="' + t.skin + '"/>' +
+        '<path d="M9.4 16 C9.8 10.2 22.2 10.2 22.6 16 C20 13.2 12 13.2 9.4 16 Z" fill="' + t.hair + '"/>' +
+        '<path d="M13.4 11.4 L18.6 11.4 L18.6 13.4 L13.4 13.4 Z" fill="#fff8e8" opacity=".85"/>';
+    } else if (ti === 1) { // 웅 — 갈색 뾰족머리
+      head = '<path d="M8.2 16 L9.2 7.4 L12 11 L13.4 5.8 L15.6 10.4 L17 5.4 L18.8 10.4 L20.8 6.6 L22.6 11 L24 7.6 L23.8 16 Z" fill="' + t.hair + '"/>' +
+        '<circle cx="16" cy="17.8" r="6.2" fill="' + t.skin + '"/>' +
+        '<path d="M9.6 15.8 C11 12.4 21 12.4 22.4 15.8 C19 13.6 13 13.6 9.6 15.8 Z" fill="' + t.hair + '"/>' +
+        '<path d="M13.4 16.2 L15.2 16.8 M18.6 16.2 L16.8 16.8" stroke="#4a2e14" stroke-width="1"/>';
+    } else if (ti === 2) { // 이슬 — 주황 머리 + 옆 포니테일
+      head = '<path d="M8.4 20.4 C5.8 14 8 7.8 16 7.8 C24 7.8 26.2 14 23.6 20.4 L21 16.2 C20 12.6 12 12.6 11 16.2 Z" fill="' + t.hair + '"/>' +
+        '<path d="M23.2 13.4 C28 14.6 28.6 21.4 25.6 25 C26.2 20.4 24.4 17 21.8 15.8 Z" fill="' + t.hair + '"/>' +
+        '<circle cx="16" cy="17.6" r="6" fill="' + t.skin + '"/>' +
+        '<path d="M10 15.8 C11.4 11.8 20.6 11.8 22 15.8 C19 13.4 13 13.4 10 15.8 Z" fill="' + t.hair + '"/>';
+    } else { // 로사 & 로이 — 자줏빛 머리 + 로켓단 제복
+      head = '<path d="M8 20.6 C6.4 13 9 7.4 16 7.4 C23 7.4 25.6 13 24 20.6 L22 17.2 C21.4 12.8 10.6 12.8 10 17.2 Z" fill="' + t.hair + '"/>' +
+        '<path d="M8.6 10.6 C11 6.4 21 6.4 23.4 10.6 C20 8.6 12 8.6 8.6 10.6 Z" fill="#6b3fa0"/>' +
+        '<circle cx="16" cy="17.6" r="6" fill="' + t.skin + '"/>' +
+        '<path d="M10.2 15.6 C12 12 20 12 21.8 15.6 C18.4 13.6 13.6 13.6 10.2 15.6 Z" fill="' + t.hair + '"/>' +
+        '<text x="16" y="30.6" text-anchor="middle" font-size="5.4" font-weight="900" fill="#e23b31" font-family="Arial, sans-serif">R</text>';
+    }
+    var face = '<circle cx="13.7" cy="17.6" r="1" fill="#2c2018"/><circle cx="18.3" cy="17.6" r="1" fill="#2c2018"/>' +
+      '<path d="M14.6 20.6 Q16 21.6 17.4 20.6" stroke="#9c5a42" stroke-width=".9" fill="none" stroke-linecap="round"/>';
+    return body + head + face + extra;
+  }
+
+  function trainerBadge(ti, sz, noMon) {
+    var idx = ((ti % TRAINERS.length) + TRAINERS.length) % TRAINERS.length;
+    var t = TRAINERS[idx], s = sz || 24;
+    var mon = (noMon || s < 20) ? '' :
+      '<img class="pk-tbmon" src="' + spriteUrl(t.dex) + '" alt="" draggable="false" style="width:' + Math.round(s * 0.52) + 'px;height:' + Math.round(s * 0.52) + 'px" onerror="this.style.display=\'none\'">';
+    return '<span class="pk-tbadge" data-trainer-badge="' + idx + '" style="width:' + s + 'px;height:' + s + 'px;background:radial-gradient(circle at 32% 22%,' + t.light + ',' + t.c1 + ' 60%,' + t.c2 + ');border-color:' + t.c2 + '" title="' + esc(t.name) + '">' +
+      '<svg class="pk-tbsvg" viewBox="0 0 32 32" width="' + Math.round(s * 0.84) + '" height="' + Math.round(s * 0.84) + '" aria-hidden="true">' + trainerSvg(idx) + '</svg>' + mon + '</span>';
+  }
 
   /* ================= 도우미 ================= */
   function esc(s) {
@@ -244,19 +292,9 @@
   }
   function costChips(cost) {
     var h = '';
-    if (cost.master > 0) h += '<span class="pk-cost-chip pk-cost-m"><b>' + cost.master + '</b>' + ballSvg('master', 12) + '</span>';
+    if (cost.master > 0) h += '<span class="pk-cost-chip pk-cost-m"><b>' + cost.master + '</b>' + ballSvg('master', 16) + '</span>';
     BALLS.forEach(function (c) {
-      if (cost[c] > 0) h += '<span class="pk-cost-chip"><b>' + cost[c] + '</b>' + ballSvg(c, 12) + '</span>';
-    });
-    return h;
-  }
-  function miniCost(cost) {
-    var h = '';
-    ALLB.forEach(function (c) {
-      if (cost[c] > 0) {
-        var th = BALL_THEME[c === 'master' ? 'master' : c];
-        h += '<span class="pk-mc" style="background:' + th.body2 + ';color:#2a3448">' + BALL_SHORT[c] + cost[c] + '</span>';
-      }
+      if (cost[c] > 0) h += '<span class="pk-cost-chip"><b>' + cost[c] + '</b>' + ballSvg(c, 16) + '</span>';
     });
     return h;
   }
@@ -268,129 +306,246 @@
   }
 
   /* ================= 스타일 ================= */
-  var CSS = '' +
-    '.bg-pk-root{position:absolute;inset:0;display:flex;flex-direction:column;padding:6px 8px 6px;gap:4px;overflow:hidden;color:#1c2740;font-family:inherit;}' +
-    '.bg-pk-root *{box-sizing:border-box;}' +
-    '.bg-pk-main{flex:1 1 auto;min-height:0;display:flex;gap:8px;}' +
-    '.bg-pk-board{flex:0 0 600px;min-width:0;display:flex;flex-direction:column;gap:3px;min-height:0;}' +
-    '.pk-special-head{flex:0 0 17px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:900;color:#6b5a9a;}' +
-    '.pk-special-head .sg{display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:999px;height:16px;}' +
-    '.pk-special-head .sg.leg{background:#e9dbff;color:#4a2a86;}' +
-    '.pk-special-head .sg.rare{background:#ffe0ee;color:#8a2a5c;}' +
-    '.pk-special-head .hint{margin-left:auto;font-size:10px;font-weight:800;color:#8794ab;}' +
-    '.pk-special-row{flex:0 0 86px;display:flex;gap:3px;align-items:stretch;}' +
-    '.pk-mini{flex:1 1 0;min-width:0;height:86px;border-radius:8px;border:2px solid #c6cfdf;display:flex;flex-direction:column;padding:1px 2px 2px;position:relative;overflow:hidden;text-align:left;background:#fff;box-shadow:0 2px 0 rgba(20,30,60,.22);}' +
-    '.pk-mini.leg{border-color:#8d63d6;box-shadow:0 2px 0 #6b3fa0,0 0 0 1px #b79bf0 inset;}' +
-    '.pk-mini.rare{border-color:#e070a4;box-shadow:0 2px 0 #b04a78,0 0 0 1px #f3b2d0 inset;}' +
-    '.pk-mini.sel{outline:3px solid #ff9d00;outline-offset:-1px;}' +
-    '.pk-mini.affordable{box-shadow:0 0 0 2px #38b46b,0 2px 0 rgba(20,30,60,.22);}' +
-    '.pk-mini .mtop{height:14px;display:flex;align-items:center;justify-content:space-between;gap:1px;}' +
-    '.pk-mini .mpts{font-size:12px;font-weight:900;line-height:1;}' +
-    '.pk-mini .mbon{display:flex;gap:1px;}' +
-    '.pk-mini .mart{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;}' +
-    '.pk-mini .mart img{width:32px;height:32px;object-fit:contain}' +
-    '.pk-mini .mcost{display:flex;flex-wrap:wrap;gap:1px;margin-top:auto;}' +
-    '.pk-mini .mc{font-size:8px;font-weight:900;line-height:1.3;padding:0 2px;border-radius:3px;white-space:nowrap;}' +
-    '.pk-mini .mname{display:block;text-align:center;font-size:8.5px;line-height:11px;height:11px;font-weight:900;color:#2a3448;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.bg-pk-row{flex:0 0 144px;display:flex;gap:4px;align-items:stretch;min-height:0;}' +
-    '.pk-deck{flex:0 0 56px;border-radius:10px;border:2px solid #23346b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 0 #0f1f4e;}' +
-    '.pk-deck.l1{background:linear-gradient(160deg,#2f9d63,#166b40);border-color:#0e5a33;box-shadow:0 3px 0 #0a4426;}' +
-    '.pk-deck.l2{background:linear-gradient(160deg,#d98a1c,#a55f00);border-color:#8a4e00;box-shadow:0 3px 0 #6b3c00;}' +
-    '.pk-deck.l3{background:linear-gradient(160deg,#2a63e0,#1b46b0);border-color:#16388f;box-shadow:0 3px 0 #12307e;}' +
-    '.pk-deck .dl{font-size:14px;font-weight:900;line-height:1;}' +
-    '.pk-deck .dc{font-size:11px;font-weight:800;opacity:.92;}' +
-    '.pk-deck:disabled{opacity:.45;}' +
-    '.pk-card{flex:0 0 108px;width:108px;height:144px;border-radius:10px;position:relative;overflow:hidden;display:flex;flex-direction:column;text-align:left;border:2px solid #c6cfdf;box-shadow:0 3px 0 rgba(20,30,60,.25);padding:0;}' +
-    '.pk-card.empty{background:repeating-linear-gradient(135deg,#e9eef7 0 8px,#f6f8fc 8px 16px);border:2px dashed #c3cde0;box-shadow:none;}' +
-    '.pk-card .ctop{flex:0 0 30px;display:flex;align-items:center;justify-content:space-between;padding:1px 5px 0;}' +
-    '.pk-card .cpts{font-size:22px;font-weight:900;line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.55);}' +
-    '.pk-card .cbon{display:flex;gap:2px;align-items:center;}' +
-    '.pk-card .cevo{flex:0 0 16px;display:flex;align-items:center;gap:2px;padding:0 4px;font-size:9px;font-weight:900;white-space:nowrap;overflow:hidden;background:rgba(255,255,255,.72);border-top:1px solid rgba(255,255,255,.9);border-bottom:1px solid rgba(0,0,0,.06);}' +
-    '.pk-card .cevo .arr{opacity:.7}' +
-    '.pk-card .cevo .req{display:inline-flex;align-items:center;gap:1px;padding:0 3px;border-radius:5px;background:#2a3448;color:#fff;font-size:8.5px;}' +
-    '.pk-card .cart{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;}' +
-    '.pk-card .cart img{width:64px;height:64px;object-fit:contain}' +
-    '.pk-card .ccost{position:absolute;left:0;bottom:0;background:rgba(255,255,255,.9);border-top-right-radius:9px;padding:2px 4px 2px 3px;display:flex;flex-direction:column;gap:1px;}' +
-    '.pk-cost-chip{display:inline-flex;align-items:center;gap:1px;font-size:12px;font-weight:900;line-height:1.05;}' +
-    '.pk-card .cname{position:absolute;right:2px;bottom:2px;font-size:9px;font-weight:900;color:#fff;background:rgba(24,34,62,.72);padding:1px 5px;border-radius:999px;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.pk-card.sel{outline:3px solid #ff9d00;outline-offset:-1px;transform:translateY(-2px);}' +
-    '.pk-card.affordable{box-shadow:0 0 0 2px #38b46b,0 3px 0 rgba(20,30,60,.25);}' +
-    '.pk-card:active{transform:scale(.97);}' +
-    '.pk-spr-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;}' +
-    '.pk-spr-fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#a9b4c8;}' +
-    '.pk-spr-wrap img{position:relative;}' +
-    '.bg-pk-side{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px;min-height:0;}' +
-    '.bg-pk-bank{flex:0 0 84px;display:flex;gap:4px;padding:5px 5px;background:#fff;border:2px solid #dbe3f0;border-radius:12px;box-shadow:0 2px 0 #d5ddeb;}' +
-    '.pk-pile{flex:1 1 0;min-width:0;border-radius:10px;border:2px solid #e1e7f2;background:#f7f9fd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;padding-top:2px;}' +
-    '.pk-pile .pname{font-size:9.5px;font-weight:800;color:#6b7a94;line-height:1;}' +
-    '.pk-pile .pcnt{font-size:18px;font-weight:900;line-height:1;}' +
-    '.pk-pile .pick{position:absolute;top:-4px;right:-2px;background:#ff8a00;color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:1px 6px;box-shadow:0 2px 4px rgba(0,0,0,.25);}' +
-    '.pk-pile.on{border-color:#ff9d00;background:#fff4e0;box-shadow:0 0 0 2px #ffcf80 inset;}' +
-    '.pk-pile:disabled{opacity:.4;}' +
-    '.bg-pk-players{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:5px;}' +
-    '.pk-player{min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:2px solid #dbe3f0;border-radius:12px;padding:3px 5px 4px;gap:2px;overflow:hidden;position:relative;}' +
-    '.pk-player.cur{border-color:#2a63e0;box-shadow:0 0 0 2px rgba(42,99,224,.22),0 2px 0 #b9c9ee;background:linear-gradient(180deg,#f4f8ff,#fff);}' +
-    '.pk-player .phd{flex:0 0 22px;display:flex;align-items:center;gap:4px;min-width:0;}' +
-    '.pk-player .pdot{flex:0 0 10px;height:10px;border-radius:50%;}' +
-    '.pk-player .pname{flex:1 1 auto;font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.pk-player .ptr{flex:0 0 auto;font-size:10px;font-weight:900;background:#f0e8ff;color:#5a2ea6;border-radius:999px;padding:1px 6px;white-space:nowrap;}' +
-    '.pk-player .pscore{flex:0 0 auto;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#2a63e0,#1b46b0);border-radius:999px;padding:1px 8px;line-height:1.25;}' +
-    '.pk-player .pscore.win{background:linear-gradient(180deg,#f2a900,#d18100);}' +
-    '.pk-player .prow{flex:0 0 21px;display:flex;align-items:center;gap:3px;min-width:0;}' +
-    '.pk-player .tokchip{display:inline-flex;align-items:center;gap:1px;font-size:11px;font-weight:900;border-radius:7px;padding:0 3px;height:19px;background:#f3f6fb;border:1px solid #e0e6f1;min-width:0;}' +
-    '.pk-player .tokchip.zero{opacity:.32;}' +
-    '.pk-player .tokchip.ret{border-color:#ff8a00;background:#fff3e0;cursor:pointer;}' +
-    '.pk-player .bchip{display:inline-flex;align-items:center;gap:1px;font-size:11px;font-weight:900;height:19px;border-radius:7px;padding:0 3px;background:#eef3fc;}' +
-    '.pk-player .bchip.zero{opacity:.35;}' +
-    '.pk-player .pbody{flex:1 1 auto;min-height:0;display:flex;gap:3px;}' +
-    '.pk-player .stacks{flex:1 1 auto;min-width:0;min-height:0;display:flex;gap:2px;align-items:flex-end;overflow:hidden;}' +
-    '.pk-stack{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;}' +
-    '.pk-band{height:15px;margin-top:-2px;border-radius:3px;display:flex;align-items:center;justify-content:space-between;padding:0 2px;font-size:9px;font-weight:900;line-height:1;border:1px solid rgba(255,255,255,.75);box-shadow:0 1px 0 rgba(0,0,0,.18);}' +
-    '.pk-band:first-child{margin-top:0;}' +
-    '.pk-band .bp{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);}' +
-    '.pk-player .pres{flex:0 0 auto;display:flex;align-items:center;gap:3px;min-height:24px;}' +
-    '.pk-player .pres .plabel{font-size:9px;font-weight:900;color:#7b8aa4;flex:0 0 auto;}' +
-    '.pk-res{width:30px;height:24px;border-radius:5px;border:1.5px solid #c9d4e6;background:#fff;display:flex;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:900;padding:0;}' +
-    '.pk-res.sel{outline:2px solid #ff9d00;}' +
-    '.bg-pk-bar{flex:0 0 44px;display:flex;align-items:center;gap:6px;padding:0 8px;background:#fff;border:2px solid #dbe3f0;border-radius:12px;box-shadow:0 2px 0 #d5ddeb;min-width:0;}' +
-    '.bg-pk-bar .who{flex:0 0 auto;font-size:13px;font-weight:900;display:flex;align-items:center;gap:5px;white-space:nowrap;}' +
-    '.bg-pk-bar .who .wdot{width:11px;height:11px;border-radius:50%;}' +
-    '.bg-pk-bar .msg{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#40506c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.bg-pk-bar .btns{flex:0 0 auto;display:flex;align-items:center;gap:5px;}' +
-    '.pk-btn{height:32px;padding:0 12px;border-radius:10px;font-weight:900;font-size:13px;background:#eef3fc;color:#1c2a48;border:2px solid #cfd9ec;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}' +
-    '.pk-btn.primary{background:linear-gradient(180deg,#2a63e0,#1b46b0);color:#fff;border-color:#16388f;}' +
-    '.pk-btn.gold{background:linear-gradient(180deg,#f2b640,#dd8f00);color:#3d2600;border-color:#b97800;}' +
-    '.pk-btn.small{height:28px;padding:0 9px;font-size:12px;}' +
-    '.pk-btn:disabled{opacity:.4;}' +
-    '.pk-overlay{position:absolute;inset:0;background:rgba(12,20,44,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:14px;}' +
-    '.pk-modal{background:#fff;border-radius:16px;padding:12px 16px;max-width:660px;width:100%;max-height:100%;overflow:auto;box-shadow:0 18px 44px rgba(0,0,0,.35);}' +
-    '.pk-modal h3{margin:0 0 6px;font-size:17px;color:#16327a;}' +
-    '.pk-modal p{margin:4px 0;font-size:13px;color:#40506c;font-weight:700;}' +
-    '.pk-evolist{display:flex;flex-direction:column;gap:6px;margin:8px 0;}' +
-    '.pk-evoopt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;border:2px solid #e1e7f2;background:#f8faff;}' +
-    '.pk-evoopt .evimgs{display:flex;align-items:center;gap:4px;}' +
-    '.pk-evoopt img{width:44px;height:44px;object-fit:contain;}' +
-    '.pk-evoopt .evtxt{flex:1 1 auto;min-width:0;font-size:13px;font-weight:900;}' +
-    '.pk-evoopt .evtxt small{display:block;font-size:11px;font-weight:800;color:#5a6a85;}' +
-    '.pk-evoopt .req{display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border-radius:6px;background:#2a3448;color:#fff;font-size:11px;}' +
-    '.pk-rank{display:flex;flex-direction:column;gap:5px;margin:8px 0;}' +
-    '.pk-rank .rk{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:2px solid #e1e7f2;background:#f8faff;font-weight:800;font-size:14px;}' +
-    '.pk-rank .rk.first{border-color:#f2b640;background:#fff7e0;}' +
-    '.pk-rank .rk .rs{margin-left:auto;font-size:18px;font-weight:900;color:#16327a;}' +
-    '.pk-toast{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);background:rgba(20,30,60,.92);color:#fff;font-size:13px;font-weight:800;padding:7px 14px;border-radius:999px;pointer-events:none;z-index:30;}' +
-    '.pk-setup{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:radial-gradient(circle at 50% 20%,#fff4e6,#eef2f8 70%);}' +
-    '.pk-setup-box{width:720px;max-width:100%;background:#fff;border-radius:18px;border:2px solid #e2e8f4;box-shadow:0 12px 30px rgba(27,45,95,.16);padding:12px 20px 12px;display:flex;flex-direction:column;gap:7px;}' +
-    '.pk-setup-box h2{margin:0;font-size:21px;color:#16327a;display:flex;align-items:center;gap:8px;}' +
-    '.pk-setup-box .sub{font-size:12px;color:#6b7a94;font-weight:800;}' +
-    '.pk-setup-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}' +
-    '.pk-setup-row .lab{flex:0 0 56px;font-size:13px;font-weight:900;color:#40506c;}' +
-    '.pk-chipbtn{height:40px;padding:0 14px;border-radius:12px;border:2px solid #cfd9ec;background:#f4f7fd;font-size:14px;font-weight:900;}' +
-    '.pk-chipbtn.on{background:linear-gradient(180deg,#2a63e0,#1b46b0);color:#fff;border-color:#16388f;}' +
-    '.pk-name-input{width:130px;height:36px;border-radius:10px;border:2px solid #cfd9ec;padding:0 7px;font-size:13px;font-weight:800;font-family:inherit;color:#1c2740;background:#fff;}' +
-    '.pk-tr-sel{width:172px;height:36px;border-radius:10px;border:2px solid #cfd9ec;padding:0 4px;font-size:11.5px;font-weight:800;font-family:inherit;color:#1c2740;background:#fff;}' +
-    '.pk-setup-note{font-size:12px;color:#5a6a85;font-weight:700;line-height:1.5;background:#f3f7ff;border:1px solid #d6e3fb;border-radius:10px;padding:6px 10px;}' +
-    '.pk-bigbtn{height:44px;padding:0 20px;border-radius:13px;font-size:15.5px;font-weight:900;border:2px solid #16388f;background:linear-gradient(180deg,#2a63e0,#1b46b0);color:#fff;box-shadow:0 3px 0 #12307e;}' +
-    '.pk-bigbtn.ghost{background:#eef3fc;color:#1c2a48;border-color:#cfd9ec;box-shadow:0 3px 0 #d8e0ee;}';
+  var CSS = `
+.bg-pk-root{position:absolute;inset:0;display:flex;flex-direction:column;padding:0 10px 6px;overflow:hidden;color:#1c2740;font-family:inherit;background:#eef2f8;}
+.bg-pk-root.has-hdr{padding-top:var(--hdr-h,48px);}
+.bg-pk-root.is-setup{background:radial-gradient(circle at 10% 4%,#fdf8ea 0,rgba(253,248,234,0) 46%),radial-gradient(circle at 94% 96%,#f0e5cf 0,rgba(240,229,207,0) 44%),#f4eedf;}
+.bg-pk-root *{box-sizing:border-box;}
+.bg-pk-root button{font-family:inherit;}
+/* ── 통일 1줄 헤더 ── */
+.pk-top{flex:0 0 42px;display:flex;align-items:center;gap:8px;padding:0 2px;}
+.pk-hbtn{height:32px;padding:0 12px;border-radius:10px;background:#fffdf7;border:1.5px solid #d9cdb6;font-weight:800;font-size:13.5px;color:#4a3a28;display:inline-flex;align-items:center;gap:5px;box-shadow:0 1.5px 0 #e2d7c2;white-space:nowrap;}
+.pk-hbtn:active{transform:translateY(1px);box-shadow:none;}
+.pk-brand{display:flex;align-items:center;gap:7px;font-size:19px;font-weight:900;color:#22304f;letter-spacing:-.4px;white-space:nowrap;}
+.pk-brand small{font-size:10.5px;font-weight:800;color:#8b7a5e;background:#fff8e8;border:1px solid #e3d5bd;border-radius:999px;padding:1px 8px;}
+.pk-spacer{flex:1 1 auto;}
+
+/* ── 플레이 배치 ── */
+.bg-pk-main{flex:1 1 auto;min-height:0;display:flex;gap:8px;}
+.bg-pk-board{flex:0 0 722px;min-width:0;min-height:0;padding-top:2px;}
+.pk-cols{display:flex;gap:8px;height:100%;min-height:0;}
+.pk-special-col{flex:0 0 128px;display:flex;flex-direction:column;gap:6px;min-height:0;}
+.pk-sp-block{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:0;}
+.pk-sp-head{flex:0 0 14px;display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:10.5px;font-weight:900;padding:0 2px;white-space:nowrap;overflow:hidden;line-height:14px;}
+.pk-sp-head .tag{padding:0 6px;border-radius:999px;line-height:13px;height:13px;}
+.pk-sp-block.leg .tag{background:#e9dbff;color:#4a2a86;}
+.pk-sp-block.rare .tag{background:#ffe0ee;color:#8a2a5c;}
+.pk-sp-head .left{font-size:9.5px;font-weight:800;color:#6b7a94;}
+.pk-sp-card{flex:1 1 0;min-height:0;display:flex;overflow:hidden;}
+.pk-sp-card .pk-card{height:172px;}
+.pk-evo-note{flex:1 1 0;min-height:0;border-radius:11px;padding:6px 7px;background:#f6f1ff;border:1.5px solid #d6c6f5;display:flex;flex-direction:column;gap:3px;overflow:hidden;}
+.pk-evo-note b{font-size:11.5px;color:#4a2a86;display:flex;align-items:center;gap:3px;}
+.pk-evo-note span{font-size:10px;font-weight:800;color:#5a4f7a;line-height:1.35;}
+.pk-evo-note .no{color:#b3261e;background:#ffe5e2;border-radius:5px;padding:0 4px;font-weight:900;}
+.pk-tiers{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;min-height:0;}
+.bg-pk-row{flex:1 1 0;min-height:0;display:flex;gap:5px;align-items:center;}
+.pk-deck{flex:0 0 54px;height:172px;border-radius:10px;border:2px solid #23346b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 0 #0f1f4e;}
+.pk-deck.l1{background:linear-gradient(160deg,#2f9d63,#166b40);border-color:#0e5a33;box-shadow:0 3px 0 #0a4426;}
+.pk-deck.l2{background:linear-gradient(160deg,#d98a1c,#a55f00);border-color:#8a4e00;box-shadow:0 3px 0 #6b3c00;}
+.pk-deck.l3{background:linear-gradient(160deg,#2a63e0,#1b46b0);border-color:#16388f;box-shadow:0 3px 0 #12307e;}
+.pk-deck .dl{font-size:14px;font-weight:900;line-height:1;}
+.pk-deck .dc{font-size:12px;font-weight:800;opacity:.92;}
+.pk-deck .dhint{font-size:9px;font-weight:800;opacity:.85;}
+.pk-deck:disabled{opacity:.45;}
+.pk-card{flex:1 1 0;min-width:0;height:172px;border-radius:11px;position:relative;overflow:hidden;display:flex;flex-direction:column;text-align:left;border:2px solid #c6cfdf;box-shadow:0 3px 0 rgba(20,30,60,.25);padding:0;}
+.pk-card.empty{background:repeating-linear-gradient(135deg,#e9eef7 0 8px,#f6f8fc 8px 16px);border:2px dashed #c3cde0;box-shadow:none;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:800;color:#94a1b8;line-height:1.35;}
+.pk-card .ctop{flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:2px 6px 0;}
+.pk-card .cpts{font-size:27px;font-weight:900;line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.5);}
+.pk-card .cbon{display:flex;gap:2px;align-items:center;}
+.pk-card .cevo{flex:0 0 18px;display:flex;align-items:center;gap:2px;padding:0 5px;font-size:10.5px;font-weight:900;white-space:nowrap;overflow:hidden;background:rgba(255,255,255,.74);border-top:1px solid rgba(255,255,255,.9);border-bottom:1px solid rgba(0,0,0,.07);}
+.pk-card .cevo .arr{opacity:.7}
+.pk-card .cevo .req{display:inline-flex;align-items:center;gap:1px;padding:0 4px;border-radius:5px;background:#2a3448;color:#fff;font-size:10px;margin-left:2px;}
+.pk-card .cart{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding-bottom:14px;}
+.pk-card .cart img{width:92px;height:92px;object-fit:contain}
+.pk-card .ccost{position:absolute;left:0;bottom:0;background:rgba(255,255,255,.93);border-top-right-radius:10px;padding:3px 6px 3px 4px;display:flex;flex-direction:column;gap:1px;border-top:1.5px solid rgba(255,255,255,.9);border-right:1.5px solid rgba(255,255,255,.9);}
+.pk-cost-chip{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:900;line-height:1.05;}
+.pk-cost-chip.pk-cost-m{color:#4a2a86;}
+.pk-card .cname{position:absolute;right:3px;bottom:3px;font-size:11px;font-weight:900;color:#fff;background:rgba(24,34,62,.74);padding:1px 6px;border-radius:999px;max-width:82px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-card .canbuy{position:absolute;top:3px;left:50%;transform:translateX(-50%);background:#12903f;color:#fff;font-size:10px;font-weight:900;padding:1px 8px;border-radius:999px;box-shadow:0 2px 4px rgba(0,0,0,.28);white-space:nowrap;}
+.pk-card.sel{outline:3px solid #ff9d00;outline-offset:-1px;transform:translateY(-2px);}
+.pk-card.affordable{border:4px solid #0f9d4e;box-shadow:0 0 0 2px #86efac,0 0 18px rgba(24,180,90,.65),0 3px 0 rgba(20,30,60,.2);animation:pkglow 1.6s ease-in-out infinite;}
+@keyframes pkglow{0%,100%{box-shadow:0 0 0 2px #86efac,0 0 10px rgba(24,180,90,.45),0 3px 0 rgba(20,30,60,.2);}50%{box-shadow:0 0 0 3px #86efac,0 0 22px rgba(24,180,90,.85),0 3px 0 rgba(20,30,60,.2);}}
+.pk-card:active{transform:scale(.97);}
+.pk-spr-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;}
+.pk-spr-fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#a9b4c8;}
+.pk-spr-wrap img{position:relative;}
+
+/* ── 트레이너 배지 ── */
+.pk-tbadge{display:inline-flex;align-items:center;justify-content:center;border-radius:32%;border:2px solid #555;position:relative;flex:none;overflow:visible;box-shadow:0 1.5px 0 rgba(20,30,60,.25);}
+.pk-tbadge .pk-tbsvg{display:block;margin-top:1px;}
+.pk-tbadge .pk-tbmon{position:absolute;right:-16%;bottom:-14%;border-radius:50%;background:#fff;border:1.5px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3);object-fit:contain;}
+
+/* ── 오른쪽: 공급처 + 상대 요약 + 현재 플레이어 상황판 ── */
+.bg-pk-side{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;min-height:0;padding-top:2px;}
+.bg-pk-bank{flex:0 0 74px;display:flex;gap:4px;padding:4px 5px;background:#fff;border:2px solid #dbe3f0;border-radius:12px;box-shadow:0 2px 0 #d5ddeb;}
+.pk-pile{flex:1 1 0;min-width:0;border-radius:10px;border:2px solid #e1e7f2;background:#f7f9fd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative;padding-top:2px;}
+.pk-pile .pname{font-size:10.5px;font-weight:800;color:#52627e;line-height:1.15;white-space:nowrap;}
+.pk-pile .pcnt{font-size:20px;font-weight:900;line-height:1;}
+.pk-pile .pick{position:absolute;top:-5px;right:-2px;background:#ff8a00;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:1px 6px;box-shadow:0 2px 4px rgba(0,0,0,.25);}
+.pk-pile.on{border-color:#ff9d00;background:#fff4e0;box-shadow:0 0 0 2px #ffcf80 inset;}
+.pk-pile:disabled{opacity:.45;}
+.pk-pile.master{background:#f6f1ff;border-color:#d6c6f5;}
+.pk-opps{flex:0 0 auto;display:flex;gap:5px;}
+.pk-opp{flex:1 1 0;min-width:0;background:#f8fafe;border:2px solid #dbe3f0;border-radius:11px;padding:3px 6px 4px;display:flex;flex-direction:column;gap:1px;box-shadow:0 1.5px 0 #d5ddeb;}
+.pk-opp .ol1{display:flex;align-items:center;gap:4px;min-width:0;}
+.pk-opp .pdot{flex:0 0 8px;height:8px;border-radius:50%;}
+.pk-opp .oname{flex:1 1 auto;min-width:0;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-opp .oscore{flex:0 0 auto;font-size:12px;font-weight:900;color:#fff;background:#5b6b8c;border-radius:999px;padding:0 6px;line-height:1.4;}
+.pk-opp .ostat{font-size:9.8px;font-weight:800;color:#55647e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px;}
+.pk-opp .ostat b{color:#22304f;}
+.pk-opp .ostat .trn{color:#7a3b9c;font-weight:900;}
+.pk-me{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;background:#fff;border:2.5px solid #2a63e0;border-radius:14px;padding:5px 8px 6px;box-shadow:0 0 0 2px rgba(42,99,224,.14),0 2px 0 #b9c9ee;overflow:hidden;}
+.pk-me-hd{flex:0 0 30px;display:flex;align-items:center;gap:6px;min-width:0;}
+.pk-me-hd .pdot{flex:0 0 13px;height:13px;border-radius:50%;}
+.pk-me-hd .mname{font-size:18px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-me-hd .mturn{flex:0 0 auto;font-size:10px;font-weight:900;color:#1b46b0;background:#e4edff;border:1px solid #b7cdf8;border-radius:999px;padding:1px 6px;}
+.pk-me-hd .mscore{flex:0 0 auto;margin-left:auto;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(180deg,#2a63e0,#1b46b0);border-radius:999px;padding:1px 12px;line-height:1.3;}
+.pk-me-hd .mscore.win{background:linear-gradient(180deg,#f2a900,#d18100);}
+.pk-trainer-row{flex:0 0 44px;display:flex;align-items:center;gap:8px;padding:2px 7px;border-radius:11px;background:linear-gradient(90deg,var(--tsoft,#f3ecff),#fbf9ff);border:1.5px solid var(--tline,#d6c6f5);min-width:0;}
+.pk-trainer-row .tr-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.pk-trainer-row .tr-name{font-size:14px;font-weight:900;color:#2b2440;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;}
+.pk-trainer-row .tr-name small{font-size:9.5px;font-weight:800;color:#7a6fa0;margin-left:4px;}
+.pk-trainer-row .tr-evolved{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:900;color:#5a4f7a;white-space:nowrap;}
+.pk-trainer-row .tr-evolved b{color:#3a2a6a;}
+.pk-cb{display:inline-flex;gap:2px;margin-left:2px;}
+.pk-cb i{display:block;width:10px;height:15px;border-radius:2px;background:linear-gradient(135deg,#8a4fc7,#4e2680);border:1px solid #3f1f66;box-shadow:inset 0 0 0 1.5px #c9b2f0;}
+.pk-cb i.more{width:auto;height:15px;padding:0 3px;font-style:normal;font-size:9px;font-weight:900;color:#5a2b8f;background:#efe6ff;border-color:#c9b2f0;box-shadow:none;display:inline-flex;align-items:center;}
+.pk-me-box{flex:0 0 50px;display:flex;align-items:center;gap:6px;background:#f6f9ff;border:1.5px solid #dbe4f4;border-radius:11px;padding:2px 6px;}
+.pk-me-box.bon{background:#fbf8f0;border-color:#e9e0cc;}
+.me-lab{flex:0 0 34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;}
+.me-lab.tok{background:#dfeaff;color:#1b46b0;border:1.5px solid #a9c2f2;}
+.me-lab.card{border-radius:9px;background:#ffeacb;color:#8a5200;border:1.5px solid #e5bf7c;}
+.me-chips{flex:1 1 auto;display:flex;gap:3px;align-items:center;min-width:0;}
+.me-tot{flex:0 0 auto;font-size:12px;font-weight:900;color:#45536d;white-space:nowrap;}
+.tokc{flex:1 1 0;min-width:0;height:42px;max-width:52px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f4f7fc;border:2px solid #c6d2e6;line-height:1;padding:0;}
+.tokc b{font-size:13.5px;font-weight:900;line-height:1;margin-top:-1px;}
+.tokc.zero{opacity:.32;}
+.tokc.ret{border-color:#ff7a00;background:#fff1dc;box-shadow:0 0 0 2px #ffb35c;animation:retp 1s ease-in-out infinite;cursor:pointer;}
+@keyframes retp{0%,100%{box-shadow:0 0 0 2px #ffb35c;}50%{box-shadow:0 0 0 4px #ffd699;}}
+.bonc{flex:1 1 0;min-width:0;height:42px;max-width:52px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffffff,#eef2fa);border:2px solid #c6d2e6;border-bottom-width:4px;line-height:1;}
+.bonc b{font-size:13.5px;font-weight:900;line-height:1;margin-top:-1px;}
+.bonc.zero{opacity:.34;}
+.pk-owned{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;}
+.pk-sec{flex:0 0 auto;display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:900;color:#3b4a66;white-space:nowrap;}
+.pk-sec small{font-size:10px;color:#8492aa;font-weight:800;}
+.own-grid{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-content:start;padding:1px;}
+.pk-own{position:relative;display:flex;align-items:center;gap:4px;height:41px;padding:1px 4px 1px 2px;border-radius:9px;background:#fff;border:1.5px solid #d5ddeb;box-shadow:0 1.5px 0 rgba(20,30,60,.12);overflow:hidden;min-width:0;}
+.pk-own .o-spr{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#f1f5fb;display:flex;align-items:center;justify-content:center;}
+.pk-own .o-spr img{width:30px;height:30px;object-fit:contain;}
+.pk-own .o-mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:0;line-height:1.15;}
+.pk-own .o-name{font-size:10.5px;font-weight:900;color:#22304f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-own .o-evo{display:flex;align-items:center;gap:1px;font-size:9px;font-weight:900;color:#5a6a85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-own .o-evo i{font-style:normal;display:inline-flex;align-items:center;gap:0;background:#2a3448;color:#fff;border-radius:4px;padding:0 2px;font-size:8.5px;}
+.pk-own .o-evo.none{color:#94a1b8;}
+.pk-own .o-bon{position:absolute;right:2px;top:2px;display:inline-flex;align-items:center;gap:0;}
+.pk-own .o-bon em{font-style:normal;font-size:8.5px;font-weight:900;color:#5a6a85;}
+.pk-own .o-pv{position:absolute;right:2px;bottom:1px;font-size:10.5px;font-weight:900;color:#16327a;background:#e3edff;border-radius:5px;padding:0 4px;line-height:1.25;}
+.pk-own.cond{border-color:#e0a200;background:#fffaf0;box-shadow:0 0 0 1.5px #ffd77a,0 1.5px 0 rgba(20,30,60,.12);}
+.pk-own.ready{border-color:#e07b00;background:#fff3d6;box-shadow:0 0 0 2px #ffc24d,0 0 10px rgba(255,170,0,.6);}
+.pk-own.ready::after{content:'진화!';position:absolute;left:2px;top:2px;background:#e07b00;color:#fff;font-size:8px;font-weight:900;border-radius:4px;padding:0 3px;line-height:1.3;}
+.pk-res{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;}
+.res-row{display:flex;gap:4px;}
+.pk-resc{flex:1 1 0;min-width:0;height:76px;border-radius:10px;border:2px solid #c6cfdf;position:relative;padding:2px 4px;text-align:left;display:flex;flex-direction:column;background:#fff;box-shadow:0 2px 0 rgba(20,30,60,.18);overflow:hidden;}
+.pk-resc.empty{border:2px dashed #c9d3e4;background:repeating-linear-gradient(135deg,#f1f4fa 0 6px,#f8fafd 6px 12px);box-shadow:none;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#94a1b8;}
+.pk-resc .rc-top{display:flex;align-items:center;gap:2px;min-width:0;}
+.pk-resc .rc-name{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:900;color:#22304f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-resc .rc-pv{flex:0 0 auto;font-size:11px;font-weight:900;color:#fff;background:#2a63e0;border-radius:5px;padding:0 4px;line-height:1.3;}
+.pk-resc .rc-mid{display:flex;align-items:center;gap:2px;min-width:0;height:28px;}
+.pk-resc .rc-mid img{width:26px;height:26px;object-fit:contain;flex:none;}
+.pk-resc .rc-evo{flex:1 1 auto;min-width:0;font-size:8.5px;font-weight:900;color:#5a6a85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-resc .rc-evo i{font-style:normal;display:inline-flex;align-items:center;background:#2a3448;color:#fff;border-radius:4px;padding:0 2px;font-size:8px;}
+.pk-resc .rc-cost{margin-top:auto;display:flex;flex-wrap:wrap;gap:0 5px;}
+.pk-resc .rc-cost .pk-cost-chip{font-size:12px;}
+.pk-resc .rc-cost .pk-cost-chip .pk-svg{width:14px;height:14px;}
+.pk-resc.aff{border:3px solid #0f9d4e;box-shadow:0 0 0 2px #86efac,0 0 12px rgba(24,180,90,.55),0 2px 0 rgba(20,30,60,.18);}
+.pk-resc.aff .canbuy{position:absolute;right:2px;bottom:2px;background:#12903f;color:#fff;font-size:8.5px;font-weight:900;padding:0 5px;border-radius:999px;white-space:nowrap;}
+.pk-resc.sel{outline:3px solid #ff9d00;outline-offset:-1px;}
+
+/* ── 하단 바 ── */
+.bg-pk-bar{flex:0 0 44px;margin-top:6px;display:flex;align-items:center;gap:6px;padding:0 8px;background:#fff;border:2px solid #dbe3f0;border-radius:12px;box-shadow:0 2px 0 #d5ddeb;min-width:0;}
+.bg-pk-bar .who{flex:0 0 auto;font-size:13px;font-weight:900;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.bg-pk-bar .who .wdot{width:11px;height:11px;border-radius:50%;}
+.bg-pk-bar .msg{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#40506c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bg-pk-bar .btns{flex:0 0 auto;display:flex;align-items:center;gap:5px;}
+.pk-btn{height:32px;padding:0 12px;border-radius:10px;font-weight:900;font-size:13px;background:#eef3fc;color:#1c2a48;border:2px solid #cfd9ec;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.pk-btn.primary{background:linear-gradient(180deg,#2a63e0,#1b46b0);color:#fff;border-color:#16388f;}
+.pk-btn.gold{background:linear-gradient(180deg,#f2b640,#dd8f00);color:#3d2600;border-color:#b97800;}
+.pk-btn.small{height:28px;padding:0 9px;font-size:12px;}
+.pk-btn:disabled{opacity:.4;}
+.pk-overlay{position:absolute;inset:0;background:rgba(12,20,44,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:14px;}
+.pk-modal{background:#fff;border-radius:16px;padding:12px 16px;max-width:680px;width:100%;max-height:100%;overflow:auto;box-shadow:0 18px 44px rgba(0,0,0,.35);}
+.pk-modal h3{margin:0 0 6px;font-size:17px;color:#16327a;}
+.pk-modal p{margin:4px 0;font-size:13px;color:#40506c;font-weight:700;}
+.pk-modal .warnline{font-size:12.5px;font-weight:900;color:#b3261e;background:#ffe9e6;border:1px solid #f5b5ad;border-radius:9px;padding:4px 8px;margin:5px 0;}
+.pk-evolist{display:flex;flex-direction:column;gap:6px;margin:8px 0;}
+.pk-evoopt{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:12px;border:2px solid #e1e7f2;background:#f8faff;}
+.pk-evoopt .evimgs{display:flex;align-items:center;gap:4px;}
+.pk-evoopt .evimgs img{width:46px;height:46px;object-fit:contain;}
+.pk-evoopt .evtxt{flex:1 1 auto;min-width:0;font-size:13px;font-weight:900;}
+.pk-evoopt .evtxt small{display:block;font-size:11px;font-weight:800;color:#5a6a85;}
+.pk-evoopt .evtxt .req{display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border-radius:6px;background:#2a3448;color:#fff;font-size:11px;}
+.pk-rank{display:flex;flex-direction:column;gap:5px;margin:8px 0;}
+.pk-rank .rk{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:2px solid #e1e7f2;background:#f8faff;font-weight:800;font-size:14px;}
+.pk-rank .rk.first{border-color:#f2b640;background:#fff7e0;}
+.pk-rank .rk .rs{margin-left:auto;font-size:18px;font-weight:900;color:#16327a;}
+.pk-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;}
+.pk-toast{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);background:rgba(20,30,60,.92);color:#fff;font-size:13px;font-weight:800;padding:7px 14px;border-radius:999px;pointer-events:none;z-index:30;}
+
+/* ── 설정 화면 (따뜻한 카드형) ── */
+.pk-setup{flex:1 1 auto;min-height:0;display:flex;padding:2px 2px 7px;overflow:hidden;}
+.pk-setup-wrap{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);gap:12px;min-height:0;}
+.pk-set-left,.pk-set-right{display:flex;flex-direction:column;gap:6px;min-height:0;}
+.pk-scard{background:#fffdf7;border:1.5px solid #e3dcc9;border-radius:14px;box-shadow:0 2px 0 rgba(70,60,30,.05);padding:6px 12px 7px;}
+.pk-scard-h{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14.5px;color:#2b3f58;margin-bottom:5px;white-space:nowrap;}
+.pk-scard-h small{font-weight:700;color:#7c8674;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;}
+.pk-num{width:20px;height:20px;border-radius:50%;background:#b98a2c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;flex:none;}
+.pk-hero{display:flex;align-items:center;gap:10px;padding:5px 12px;}
+.pk-hero h2{margin:0;font-size:22px;color:#2b3f58;letter-spacing:-.5px;line-height:1.1;}
+.pk-hero .sub{font-size:12.5px;color:#7c8674;font-weight:800;margin-top:2px;}
+.pk-hero .desc{margin-left:auto;font-size:12px;color:#6b7666;font-weight:700;text-align:right;line-height:1.4;}
+.pk-cnt-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+.pk-cntbtn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 4px 5px;border-radius:12px;border:1.5px solid #ddd5c1;background:#fffdf7;}
+.pk-cntbtn b{font-size:14.5px;font-weight:800;color:#33493c;}
+.pk-cntbtn small{font-size:10.5px;color:#7b8b80;font-weight:700;}
+.pk-cntbtn.on{border-color:#b98a2c;background:#fff3d6;box-shadow:0 0 0 2px rgba(185,138,44,.2);}
+.pk-cntbtn.on b{color:#7a5510;}
+.pk-prow{display:flex;align-items:center;gap:5px;height:40px;}
+.pk-prow .pdot{width:9px;height:9px;border-radius:50%;flex:none;}
+.pk-namebox{flex:1 1 0;min-width:0;display:flex;align-items:center;border:1.5px solid #ddd5c1;border-radius:10px;padding:0 7px;background:#fffefa;height:32px;}
+.pk-namebox input{flex:1 1 auto;min-width:0;width:100%;border:none;outline:none;background:transparent;font-family:inherit;font-size:13.5px;font-weight:700;color:#2d4236;padding:3px 0;}
+.pk-namebox input::placeholder{color:#a9b3a5;}
+.pk-trs{display:flex;gap:4px;flex:0 0 auto;}
+.pk-trbtn{display:flex;align-items:center;gap:4px;height:32px;padding:0 6px 0 4px;border-radius:10px;border:1.5px solid #ddd5c1;background:#fffdf7;font-size:11px;font-weight:900;color:#4a5568;white-space:nowrap;}
+.pk-trbtn.on{border-color:#7a3b9c;background:#f3e9ff;box-shadow:0 0 0 2px rgba(122,59,156,.2);color:#4a2470;}
+.pk-trbtn:disabled{opacity:.35;}
+.pk-tnote{font-size:11px;color:#6d6480;font-weight:800;background:#f6f1ff;border:1px dashed #d6c6f5;border-radius:9px;padding:3px 8px;line-height:1.4;margin-top:3px;}
+.pk-tnote b{color:#4a2a86;}
+.pk-snote{font-size:11px;color:#5d6b62;font-weight:700;line-height:1.45;background:#fbf7ea;border:1.5px dashed #e2d4b4;border-radius:12px;padding:4px 9px;}
+.pk-snote b{color:#8a5a0a;}
+.pk-snote .no{color:#b3261e;font-weight:900;}
+.pk-set-actions{display:flex;gap:8px;align-items:center;margin-top:auto;}
+.pk-startbtn{flex:1 1 auto;height:44px;border-radius:14px;font-size:17px;font-weight:900;border:2px solid #8a5a0a;background:linear-gradient(180deg,#e0a02a,#c07e10);color:#fff;box-shadow:0 3px 0 #8a5a0a,0 5px 12px rgba(120,80,10,.25);letter-spacing:-.2px;}
+.pk-startbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #8a5a0a;}
+.pk-resumebtn{height:44px;padding:0 16px;border-radius:14px;font-size:13.5px;font-weight:900;border:2px solid #d3c6aa;background:#fffdf7;color:#5a4b30;box-shadow:0 3px 0 #e2d7c2;}
+.pk-trgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.pk-trprev{position:relative;display:flex;align-items:center;gap:7px;border-radius:11px;border:1.5px solid #e3dcc9;background:#fbf8ee;padding:4px 7px 4px 5px;}
+.pk-trprev .tp-info{flex:1 1 auto;min-width:0;}
+.pk-trprev .tp-name{font-size:12px;font-weight:900;color:#2b3f58;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:34px;}
+.pk-trprev .tp-sub{font-size:9px;font-weight:800;color:#8a7f6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-trprev .tp-pts{display:flex;gap:2px;flex:none;position:absolute;right:5px;top:4px;}
+.pk-trprev .tp-pts i{width:15px;height:15px;border-radius:50%;font-style:normal;font-size:8.5px;font-weight:900;color:#fff;display:inline-flex;align-items:center;justify-content:center;}
+.pk-comp{font-size:12px;color:#5d6b62;font-weight:700;line-height:1.55;}
+.pk-comp b{color:#2b3f58;}
+.pk-comp .row{display:flex;gap:4px;align-items:center;margin-top:3px;flex-wrap:wrap;}
+.pk-comp .mini{display:inline-flex;align-items:center;gap:2px;background:#fbf8ee;border:1px solid #eee7d6;border-radius:999px;padding:1px 7px 1px 4px;font-size:10.5px;font-weight:800;color:#4f5d50;}
+.pk-evodemo .chain{display:flex;align-items:center;gap:4px;margin:0 0 2px;}
+.pk-evodemo .chain img{width:28px;height:28px;object-fit:contain;}
+.pk-evodemo .chain em{font-style:normal;color:#b98a2c;font-weight:900;}
+.pk-evodemo .evn{display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:900;color:#2b3f58;white-space:nowrap;}
+.pk-evodemo .evn i{font-style:normal;display:inline-flex;align-items:center;background:#2a3448;color:#fff;border-radius:5px;padding:0 4px;font-size:10px;margin-left:2px;}
+.pk-evodemo .evnote{font-size:11px;color:#5d6b62;font-weight:700;line-height:1.4;}
+.pk-evodemo .evnote b{color:#8a5a0a;}
+`;
 
   function injectCss() {
     if (document.getElementById('bg-pk-splendor-style')) return;
@@ -401,7 +556,7 @@
   }
 
   /* ================= 상태 ================= */
-  var SAVE_KEY = 'bgplay-pokemon-splendor-v1';
+  var SAVE_KEY = 'bgplay-pokemon-splendor-v2';
   var S = null;
   var els = null;
   var toastTimer = null;
@@ -409,9 +564,10 @@
   function blankState() {
     return {
       screen: 'setup', n: 3, names: ['플레이어 1', '플레이어 2', '플레이어 3', '플레이어 4'], trainers: [0, 1, 2, 3],
-      seed: 0, players: [], bank: null, decks: null, open: null, rare: [], legend: [], cur: 0,
+      seed: 0, players: [], bank: null, decks: null, open: null,
+      rare: { deck: [], top: null }, legend: { deck: [], top: null }, cur: 0,
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
-      evoOptions: null, endTrigger: null, rank: null, turn: 1, history: []
+      evoOptions: null, endTrigger: null, rank: null, turn: 1, overDismissed: false, history: []
     };
   }
 
@@ -420,23 +576,28 @@
     var decks = { 1: shuffle(BY_LVL[1].slice(), rnd), 2: shuffle(BY_LVL[2].slice(), rnd), 3: shuffle(BY_LVL[3].slice(), rnd) };
     var open = { 1: [], 2: [], 3: [] };
     [1, 2, 3].forEach(function (l) { for (var i = 0; i < 4; i++) open[l].push(decks[l].shift() || null); });
+    var rare = shuffle(BY_LVL.rare.slice(), rnd);
+    var legend = shuffle(BY_LVL.legend.slice(), rnd);
     var per = n === 2 ? 4 : (n === 3 ? 5 : 7);
     var bank = { monster: per, super: per, hyper: per, heal: per, quick: per, master: 5 };
     var players = [];
     for (var i = 0; i < n; i++) {
       players.push({
-        name: (names && names[i]) || ('플레이어 ' + (i + 1)),
+        name: ((names && names[i]) || '').trim() || ('플레이어 ' + (i + 1)),
         trainer: (trainers && trainers[i] != null) ? trainers[i] : i,
         tokens: { monster: 0, super: 0, hyper: 0, heal: 0, quick: 0, master: 0 },
         cards: [], evolved: [], reserved: []
       });
     }
     var keepNames = S ? S.names.slice() : null;
+    var keepTr = S ? S.trainers.slice() : null;
     S = blankState();
-    if (keepNames) S.names = keepNames;
+    if (keepNames) S.names = keepNames.map(function (x, i) { return (names && names[i]) || x; });
+    if (keepTr) S.trainers = keepTr.map(function (x, i) { return (trainers && trainers[i] != null) ? trainers[i] : x; });
     S.screen = 'play'; S.n = n; S.seed = seed || 0;
     S.players = players; S.bank = bank; S.decks = decks; S.open = open;
-    S.rare = BY_LVL.rare.slice(); S.legend = BY_LVL.legend.slice();
+    S.rare = { deck: rare.slice(1), top: rare[0] || null };
+    S.legend = { deck: legend.slice(1), top: legend[0] || null };
     S.cur = 0; S.stage = 'action'; S.turn = 1;
     S.msg = '볼 토큰을 받거나 포켓몬을 예약/잡으세요';
     save(); render();
@@ -445,20 +606,22 @@
   function curPlayer() { return S.players[S.cur]; }
   function snapshot() {
     if (!S || S.screen !== 'play') return;
-    var copy = JSON.parse(JSON.stringify(S)); copy.history = [];
+    var copy = JSON.parse(JSON.stringify(S));
+    copy.history = []; copy.toastMsg = null; copy.pending = null; copy.sel = null;
     S.history.push(copy); if (S.history.length > 40) S.history.shift();
   }
   function undo() {
     if (!S || !S.history || !S.history.length) { toast('되돌릴 수 있는 동작이 없어요'); return; }
     var prev = S.history.pop(), hist = S.history;
-    S = prev; S.history = hist; save(); render(); toast('되돌렸어요');
+    S = prev; S.history = hist; S.toastMsg = null; save(); render();
+    toast('되돌렸어요');
   }
   function save() { try { if (S && S.screen === 'play') localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
   function loadSaved() {
     try {
       var raw = localStorage.getItem(SAVE_KEY); if (!raw) return null;
       var s = JSON.parse(raw);
-      if (s && s.screen === 'play' && s.players && s.players.length) return s;
+      if (s && s.screen === 'play' && s.players && s.players.length && s.rare && s.legend && typeof s.rare === 'object') return s;
     } catch (e) { }
     return null;
   }
@@ -466,6 +629,11 @@
 
   /* ================= 게임 동작 ================= */
   function drawDeck(lvl) { return S.decks[lvl].length ? S.decks[lvl].shift() : null; }
+  function specialLeft(kind) { var p = S[kind]; return (p.top ? 1 : 0) + p.deck.length; }
+  function specialTakeTop(kind) {
+    var p = S[kind];
+    p.top = p.deck.length ? p.deck.shift() : null;
+  }
 
   function pendingValid() {
     var p = S.pending; if (!p) return false;
@@ -476,34 +644,52 @@
     var avail = BALLS.filter(function (c) { return S.bank[c] >= 1; }).length;
     return colors.length === Math.min(3, avail) && colors.length >= 1;
   }
+  function pendingTotal() {
+    var p = S.pending; if (!p) return 0;
+    var t = 0; BALLS.forEach(function (c) { t += (p.picks[c] || 0); }); return t;
+  }
 
   function clickPile(color) {
     if (S.stage !== 'action') return;
     if (color === 'master') { toast('마스터볼은 포켓몬을 예약할 때만 받을 수 있어요'); return; }
     if (S.bank[color] <= 0) return;
     S.sel = null;
-    var p = S.pending || { mode: 'diff', picks: {} };
+    var p = S.pending || { mode: 'diff', picks: {}, order: [] };
+    if (!p.order) p.order = Object.keys(p.picks);
     var cur = p.picks[color] || 0;
     var count = Object.keys(p.picks).length;
     if (p.mode === 'double') {
-      if (cur) { p.picks = {}; p.picks[color] = 1; p.mode = 'diff'; }
-      else { p.mode = 'diff'; p.picks = {}; p.picks[color] = 1; }
+      p.mode = 'diff'; p.picks = {}; p.order = [color]; p.picks[color] = 1;
     } else if (cur === 0) {
-      if (count < 3) p.picks[color] = 1;
+      if (count < 3) { p.picks[color] = 1; p.order.push(color); }
     } else {
-      if (count === 1 && S.bank[color] >= 4) { p.mode = 'double'; p.picks = {}; p.picks[color] = 2; }
-      else delete p.picks[color];
+      if (count === 1 && S.bank[color] >= 4) { p.mode = 'double'; p.picks = {}; p.order = [color]; p.picks[color] = 2; }
+      else { delete p.picks[color]; p.order = p.order.filter(function (x) { return x !== color; }); }
     }
     S.pending = Object.keys(p.picks).length ? p : null;
     render();
   }
 
-  function confirmTake() {
+  function confirmTake(partial) {
     if (!pendingValid()) return;
-    snapshot();
     var p = curPlayer(), pk = S.pending;
-    BALLS.forEach(function (c) { var n = pk.picks[c] || 0; if (n) { S.bank[c] -= n; p.tokens[c] += n; } });
+    var have = totalTokens(p);
+    var picks = {};
+    if (partial) {
+      var cap = 10 - have;
+      if (cap <= 0) return;
+      for (var k = 0; k < pk.order.length && cap > 0; k++) {
+        var c = pk.order[k];
+        var n = Math.min(pk.picks[c] || 0, cap);
+        if (n > 0) { picks[c] = n; cap -= n; }
+      }
+      if (!Object.keys(picks).length) return;
+    } else picks = pk.picks;
+    snapshot();
+    var got = 0;
+    BALLS.forEach(function (c) { var n = picks[c] || 0; if (n) { S.bank[c] -= n; p.tokens[c] += n; got += n; } });
     S.pending = null;
+    S.msg = '볼 토큰 ' + got + '개를 받았어요' + (partial ? ' (10개 한도까지)' : '');
     afterAction();
   }
 
@@ -511,7 +697,7 @@
     if (S.stage !== 'action') return;
     var id = null;
     if (where === 'open') id = S.open[tier][idx];
-    else if (where === 'special') id = (tier === 'legend' ? S.legend : S.rare)[idx];
+    else if (where === 'special') id = S[tier] ? S[tier].top : null;
     else if (where === 'reserved') id = S.players[pid].reserved[idx];
     if (!id) return;
     if (S.sel && S.sel.where === where && S.sel.tier === tier && S.sel.idx === idx && S.sel.pid === pid) { S.sel = null; render(); return; }
@@ -526,8 +712,8 @@
     if (sel.where !== 'open') return;
     var p = curPlayer();
     if (p.reserved.length >= 3) { toast('예약 카드는 3장까지 보관할 수 있어요'); return; }
-    snapshot();
     var id = S.open[sel.tier][sel.idx]; if (!id) return;
+    snapshot();
     S.open[sel.tier][sel.idx] = drawDeck(sel.tier);
     p.reserved.push(id);
     var got = false;
@@ -555,7 +741,7 @@
     var sel = S.sel; if (!sel || S.stage !== 'action') return;
     var p = curPlayer(), id = null;
     if (sel.where === 'open') id = S.open[sel.tier][sel.idx];
-    else if (sel.where === 'special') id = (sel.tier === 'legend' ? S.legend : S.rare)[sel.idx];
+    else if (sel.where === 'special') id = S[sel.tier] ? S[sel.tier].top : null;
     else if (sel.where === 'reserved') { if (sel.pid !== S.cur) { toast('내가 예약한 카드만 잡을 수 있어요'); return; } id = p.reserved[sel.idx]; }
     if (!id) return;
     var card = CARDS[id];
@@ -565,18 +751,18 @@
     BALLS.forEach(function (c) { p.tokens[c] -= pay[c]; S.bank[c] += pay[c]; });
     p.tokens.master -= pay.master; S.bank.master += pay.master;
     if (sel.where === 'open') S.open[sel.tier][sel.idx] = drawDeck(sel.tier);
-    else if (sel.where === 'special') { if (sel.tier === 'legend') S.legend[sel.idx] = null; else S.rare[sel.idx] = null; }
+    else if (sel.where === 'special') specialTakeTop(sel.tier);
     else p.reserved.splice(sel.idx, 1);
     p.cards.push(id);
     S.sel = null;
-    S.msg = card.name + ' 획득! (+' + card.pv + '점)';
+    S.msg = card.name + ' 획득! (+' + card.pv + '점)' + (sel.where === 'special' ? ' · 같은 더미에서 다음 장이 열렸어요' : '');
     afterAction();
   }
 
   function afterAction() {
     S.pending = null; S.sel = null;
     var p = curPlayer();
-    if (totalTokens(p) > 10) { S.stage = 'discard'; render(); return; }
+    if (totalTokens(p) > 10) { S.stage = 'discard'; save(); render(); return; }
     afterDiscard();
   }
   function afterDiscard() {
@@ -585,38 +771,46 @@
     finishTurnStage();
   }
 
+  function evoTargetFor(p, c) {
+    var tl = c.lvl + 1, i;
+    for (i = 0; i < 4; i++) { var oid = S.open[tl] ? S.open[tl][i] : null; if (oid && CARDS[oid].name === c.evo.to) return { where: 'open', tier: tl, idx: i }; }
+    for (i = 0; i < p.reserved.length; i++) { var rid = p.reserved[i]; if (CARDS[rid].name === c.evo.to) return { where: 'reserved', idx: i }; }
+    return null;
+  }
+  // 진화 조건은 오직 ‘잡아 둔 포켓몬 카드의 볼 보너스’로만 판정한다 — 토큰은 절대 세지 않는다.
   function evoOptions(p) {
     var b = bonusOf(p), seen = {}, opts = [];
     p.cards.forEach(function (id, idx) {
       var c = CARDS[id];
       if (!c.evo || seen[id]) return;
       if (b[c.evo.type] < c.evo.n) return;
-      var tl = c.lvl + 1, target = null, i;
-      for (i = 0; i < 4; i++) { var oid = S.open[tl][i]; if (oid && CARDS[oid].name === c.evo.to) { target = { where: 'open', tier: tl, idx: i }; break; } }
-      if (!target) { for (i = 0; i < p.reserved.length; i++) { var rid = p.reserved[i]; if (CARDS[rid].name === c.evo.to) { target = { where: 'reserved', idx: i }; break; } } }
+      var target = evoTargetFor(p, c);
       if (!target) return;
       seen[id] = 1;
-      opts.push({ cardIdx: idx, cardId: id, target: target, need: c.evo.n, type: c.evo.type, toName: c.evo.to, toId: target.where === 'open' ? S.open[target.tier][target.idx] : p.reserved[target.idx] });
+      opts.push({
+        cardIdx: idx, cardId: id, target: target, need: c.evo.n, type: c.evo.type, toName: c.evo.to,
+        toId: target.where === 'open' ? S.open[target.tier][target.idx] : p.reserved[target.idx]
+      });
     });
     return opts;
   }
 
   function applyEvo(opt) {
     if (S.stage !== 'evo') return;
-    snapshot();
     var p = curPlayer();
     var oldId = p.cards[opt.cardIdx]; var oldCard = CARDS[oldId];
-    if (!oldCard) return;
+    if (!oldCard || !oldCard.evo) return;
     var newId;
     if (opt.target.where === 'open') {
       newId = S.open[opt.target.tier][opt.target.idx];
       if (!newId || CARDS[newId].name !== oldCard.evo.to) { toast('중앙에 진화할 카드가 없어요'); return; }
-      S.open[opt.target.tier][opt.target.idx] = drawDeck(opt.target.tier);
     } else {
       newId = p.reserved[opt.target.idx];
       if (!newId || CARDS[newId].name !== oldCard.evo.to) { toast('예약 카드에 진화할 카드가 없어요'); return; }
-      p.reserved.splice(opt.target.idx, 1);
     }
+    snapshot();
+    if (opt.target.where === 'open') S.open[opt.target.tier][opt.target.idx] = drawDeck(opt.target.tier);
+    else p.reserved.splice(opt.target.idx, 1);
     var newCard = CARDS[newId];
     p.cards.splice(opt.cardIdx, 1);
     p.evolved.push(oldId);
@@ -642,7 +836,7 @@
     var p = curPlayer();
     if (p.tokens[color] <= 0) return;
     p.tokens[color]--; S.bank[color]++;
-    if (totalTokens(p) <= 10) { afterDiscard(); return; }
+    if (totalTokens(p) <= 10) { S.msg = '토큰 10개 한도에 맞춰 반납 완료'; afterDiscard(); return; }
     save(); render();
   }
 
@@ -650,9 +844,9 @@
     if (S.stage !== 'end') return;
     var next = (S.cur + 1) % S.n;
     if (S.endTrigger !== null && next === S.endTrigger) { computeRank(); S.stage = 'over'; save(); render(); return; }
-    S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.evoOptions = null;
+    S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.evoOptions = null; S.overDismissed = false;
     S.turn++;
-    S.msg = S.players[S.cur].name + ' 차례 — 행동 하나를 선택하세요';
+    S.msg = '행동 하나를 선택하세요 — 볼 받기 / 포켓몬 예약 / 포켓몬 잡기';
     save(); render();
   }
 
@@ -685,88 +879,183 @@
   function render() {
     var root = els.root;
     if (!S) S = blankState();
+    root.classList.toggle('is-setup', S.screen === 'setup');
+    root.classList.toggle('has-hdr', !!(window.BG_APP && typeof window.BG_APP.headerHTML === 'function'));
     if (S.screen === 'setup') { root.innerHTML = renderSetup(); return; }
     if (S.stage === 'over' && !S.rank) computeRank();
     root.innerHTML = renderPlay();
   }
 
-  function renderSetup() {
-    var saved = loadSaved(); var n = S.n;
-    var h = '<div class="pk-setup"><div class="pk-setup-box">' +
-      '<h2>⚡ 포켓몬 스플렌더 <span class="sub">Splendor Pokémon · 2~4명 · 18점</span></h2>' +
-      '<div class="pk-setup-row"><div class="lab">인원</div>';
-    [2, 3, 4].forEach(function (k) { h += '<button class="pk-chipbtn' + (n === k ? ' on' : '') + '" data-act="setN" data-n="' + k + '">' + k + '명</button>'; });
-    h += '<span class="sub" style="margin-left:6px">볼 각 ' + (n === 2 ? 4 : n === 3 ? 5 : 7) + '개 · 마스터볼 5개</span></div>';
-    for (var i = 0; i < n; i++) {
-      h += '<div class="pk-setup-row"><div class="lab">P' + (i + 1) + '</div>' +
-        '<input class="pk-name-input" data-name="' + i + '" maxlength="12" value="' + esc(S.names[i]) + '" placeholder="플레이어 ' + (i + 1) + '">' +
-        '<select class="pk-tr-sel" data-trainer="' + i + '">' +
-        TRAINERS.map(function (t, ti) { return '<option value="' + ti + '"' + ((S.trainers[i] || 0) === ti ? ' selected' : '') + '>트레이너: ' + t.name + '</option>'; }).join('') +
-        '</select></div>';
-    }
-    h += '<div class="pk-setup-note">차례마다 <b>행동 1가지</b>: ① 서로 다른 볼 3개 받기 ② 같은 색 2개 받기(공급처 4개 이상) ③ 예약 + 마스터볼 1개(희귀·전설·환상은 예약 불가) ④ 포켓몬 잡기(보너스 할인).<br>차례 끝에 <b>토큰 10개까지</b> · <b>진화</b>(한 차례에 1마리, 조건은 잡은 카드의 보너스로) · <b>18점</b> 달성 시 라운드를 마치고 종료!</div>';
-    h += '<div class="pk-setup-row" style="margin-top:2px"><button class="pk-bigbtn" data-act="start">게임 시작</button>';
-    if (saved) h += '<button class="pk-bigbtn ghost" data-act="resume">이어하기 (' + saved.n + '명 · ' + saved.turn + '턴)</button>';
-    h += '<button class="pk-bigbtn ghost" data-act="manual" style="margin-left:auto">📖 규칙 보기</button></div>';
-    h += '</div></div>';
-    return h;
+  function headerHtml() {
+    // 껍데기(app.js)가 있으면 공통 1줄 헤더 헬퍼를 사용(버튼은 app.js 위임으로 동작)
+    if (window.BG_APP && typeof window.BG_APP.headerHTML === 'function') return window.BG_APP.headerHTML('pokemon-splendor');
+    return '<header class="pk-top">' +
+      '<button class="pk-hbtn" data-act="home">← 홈</button>' +
+      '<div class="pk-brand">' + ballSvg('monster', 25) + '<b>포켓몬 스플렌더</b><small>Splendor Pokémon</small></div>' +
+      '<span class="pk-spacer"></span>' +
+      '<button class="pk-hbtn" data-act="manual">📖 설명서</button>' +
+      '<button class="pk-hbtn" data-act="newgame">🔄 새 게임</button>' +
+      '</header>';
   }
 
-  function miniCardHtml(card, cls, attr) {
-    if (!card) return '<div class="pk-mini empty" style="border-style:dashed;background:repeating-linear-gradient(135deg,#e9eef7 0 8px,#f6f8fc 8px 16px);box-shadow:none"></div>';
-    var th = BALL_THEME[card.bonus];
-    var kind = card.lvl === 'legend' ? ' leg' : (card.lvl === 'rare' ? ' rare' : '');
-    return '<button class="pk-mini' + kind + ' ' + (cls || '') + '" style="background:linear-gradient(165deg,' + th.body1 + ',' + th.body2 + ')" ' + (attr || '') + '>' +
-      '<div class="mtop"><span class="mpts" style="color:' + (card.pv > 0 ? '#fff' : 'transparent') + ';background:' + th.dark + ';border-radius:5px;padding:0 3px' + (card.pv > 0 ? '' : ';display:none') + '">' + (card.pv > 0 ? card.pv : '') + '</span>' +
-      '<span class="mbon">' + ballSvg(card.bonus, 13) + (card.bonusN > 1 ? ballSvg(card.bonus, 13) : '') + '</span></div>' +
-      '<div class="mart">' + spriteImg(card.dex, '', card.name) + '</div>' +
-      '<div class="mcost">' + miniCost(card.cost) + '</div>' +
-      '<span class="mname">' + esc(card.name) + '</span></button>';
+  function trainerPrevRow(i) {
+    return '<div class="pk-prow">' +
+      '<span class="pdot" style="background:' + PLAYER_HUES[i] + '"></span>' +
+      '<label class="pk-namebox"><input data-name="' + i + '" maxlength="12" value="' + esc(S.names[i] || '') + '" placeholder="플레이어 ' + (i + 1) + '"></label>' +
+      '<div class="pk-trs">' +
+      TRAINERS.map(function (t, ti) {
+        return '<button class="pk-trbtn' + (S.trainers[i] === ti ? ' on' : '') + '" data-act="trainer" data-p="' + i + '" data-t="' + ti + '" title="' + esc(t.name) + '">' +
+          trainerBadge(ti, 26, true) + '<span>' + esc(t.short) + '</span></button>';
+      }).join('') +
+      '</div></div>';
+  }
+
+  function renderSetup() {
+    var saved = loadSaved(); var n = S.n;
+    var cntBtns = [2, 3, 4].map(function (k) {
+      return '<button class="pk-cntbtn' + (n === k ? ' on' : '') + '" data-act="setN" data-n="' + k + '"><b>' + k + '명</b><small>볼 각 ' +
+        (k === 2 ? 4 : k === 3 ? 5 : 7) + '개 · 마스터볼 5개</small></button>';
+    }).join('');
+    var rows = '';
+    for (var i = 0; i < n; i++) rows += trainerPrevRow(i);
+    var trprev = TRAINERS.map(function (t, ti) {
+      var picks = [];
+      for (var k = 0; k < n; k++) if (S.trainers[k] === ti) picks.push(k + 1);
+      return '<div class="pk-trprev">' + trainerBadge(ti, 40) +
+        '<div class="tp-info"><div class="tp-name">' + esc(t.name) + '</div><div class="tp-sub">능력 없음 · 진화 전 보관 자리</div></div>' +
+        '<div class="tp-pts">' + picks.map(function (p) { return '<i style="background:' + PLAYER_HUES[p - 1] + '">P' + p + '</i>'; }).join('') + '</div></div>';
+    }).join('');
+
+    return headerHtml() +
+      '<div class="pk-setup"><div class="pk-setup-wrap">' +
+      '<div class="pk-set-left">' +
+        '<div class="pk-scard pk-hero">' + ballSvg('monster', 40) +
+          '<div><h2>포켓몬 스플렌더</h2><div class="sub">Splendor Pokémon · 2~4명 · 18점 · 약 30분</div></div>' +
+          '<div class="desc">볼 토큰으로 포켓몬을 잡고, 잡은 포켓몬의 보너스로<br>진화하며 가장 먼저 18점을 노려요!</div>' +
+        '</div>' +
+        '<div class="pk-scard">' +
+          '<div class="pk-scard-h"><span class="pk-num">1</span> 인원 <small>인원마다 볼 토큰·마스터볼 수가 달라요</small></div>' +
+          '<div class="pk-cnt-row">' + cntBtns + '</div>' +
+        '</div>' +
+        '<div class="pk-scard">' +
+          '<div class="pk-scard-h"><span class="pk-num">2</span> 플레이어 이름 · 트레이너 타일 <small>기본 이름 ‘플레이어 1·2·3·4’ · 트레이너는 서로 다르게 자동 교체</small></div>' +
+          rows +
+          '<div class="pk-tnote"><b>트레이너 타일은 고유 능력이 없어요</b> — 플레이어 표식이며, 진화 전 카드를 <b>뒷면으로 보관하는 자리</b>(동점 1순위 기준)입니다.</div>' +
+        '</div>' +
+        '<div class="pk-snote">차례마다 <b>행동 1가지</b>: ① 서로 다른 볼 3개 받기 ② 같은 색 2개 받기(공급처 4개 이상) ③ 예약 + 마스터볼 1개(희귀·전설은 예약 불가) ④ 포켓몬 잡기(보너스 할인).' +
+          ' 차례 끝에 <b>토큰 10개까지</b> · <b>진화</b>는 한 차례 1마리, 잡은 카드의 <b class="no">볼 보너스로만</b>(토큰 불가!) · <b>18점</b> 달성 후 라운드를 마치면 종료!</div>' +
+        '<div class="pk-scard pk-comp"><b>조작 방법</b> — 카드를 누르면 아래 바에 <b>잡기 / 예약+마스터볼 / 취소</b> 버튼이 나타나요. 볼 칸을 누르면 받을 볼을 고르고, 실수했으면 언제든 <b>↩ 되돌리기</b>를 누르세요.</div>' +
+        '<div class="pk-scard pk-comp pk-evodemo"><b>✨ 진화 예시</b>' +
+          '<div class="chain">' + spriteImg(1, 'ev-im', '이상해씨') + '<span class="evn">이상해씨 <i>힐볼×3</i></span><em>→</em>' +
+          spriteImg(2, 'ev-im', '이상해풀') + '<span class="evn">이상해풀 <i>슈퍼볼×4</i></span><em>→</em>' +
+          spriteImg(3, 'ev-im', '이상해꽃') + '<span class="evn">이상해꽃</span></div>' +
+          '<div class="evnote">진화 조건은 잡아 둔 카드의 <b>볼 보너스</b>로만 채워요 — <b>토큰은 세지 않아요!</b> 차례 끝에 1마리, 중앙이나 내 예약 카드로 진화해요.</div></div>' +
+        '<div class="pk-set-actions">' +
+          '<button class="pk-startbtn" data-act="start">게임 시작 →</button>' +
+          (saved ? '<button class="pk-resumebtn" data-act="resume">이어하기 (' + saved.n + '명 · ' + saved.turn + '턴)</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="pk-set-right">' +
+        '<div class="pk-scard">' +
+          '<div class="pk-scard-h"><span class="pk-num">♛</span> 트레이너 타일 4종 <small>플레이어당 1개 선택</small></div>' +
+          '<div class="pk-trgrid">' + trprev + '</div>' +
+        '</div>' +
+        '<div class="pk-scard pk-comp">' +
+          '<b>구성물</b> — 포켓몬 카드 <b>90장</b>(1단계 35 · 2단계 30 · 3단계 15 · 희귀 5 · 전설/환상 5) · 볼 토큰 <b>40개</b>' +
+          '<div class="row">' +
+            ALLB.map(function (c) { return '<span class="mini">' + ballSvg(c, 14) + BALL_KO[c] + '</span>'; }).join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="pk-scard pk-comp">' +
+          '<b>희귀 · 전설/환상 더미</b> — 희귀 5장과 전설·환상 5장은 <b>따로 섞어 맨 위 1장씩만 공개</b>해요. 잡으면 같은 더미에서 다음 장이 바로 열리고, 희귀·전설은 <b>예약할 수 없으며</b> 비용의 마스터볼은 마스터볼 토큰으로만 냅니다. 보너스는 <b>2개</b>!' +
+        '</div>' +
+        '<div class="pk-scard pk-comp">' +
+          '<b>점수와 승리</b> — 카드 점수 합이 18점 이상이면 그 라운드를 모두 마친 뒤 종료! 동점이면 <b>진화를 더 많이 한 사람</b>(트레이너 타일 아래 진화 전 카드가 많은 사람) → <b>앞에 둔 포켓몬이 더 많은 사람</b> 순으로 승리해요.' +
+        '</div>' +
+      '</div>' +
+      '</div></div>';
   }
 
   function cardHtml(card, cls, attr) {
     if (!card) return '<button class="pk-card empty" disabled aria-label="빈 자리"></button>';
     var th = BALL_THEME[card.bonus];
+    var aff = (cls || '').indexOf('affordable') >= 0;
     var h = '<button class="pk-card ' + (cls || '') + '" style="background:linear-gradient(165deg,' + th.body1 + ' 0%,' + th.body2 + ' 100%)" ' + (attr || '') + '>' +
+      (aff ? '<span class="canbuy">포획 가능</span>' : '') +
       '<div class="ctop" style="background:' + th.top + '">' +
       '<span class="cpts" style="color:' + th.ink + '">' + (card.pv > 0 ? card.pv : '') + '</span>' +
-      '<span class="cbon">' + ballSvg(card.bonus, 22) + (card.bonusN > 1 ? ballSvg(card.bonus, 22) : '') + '</span></div>';
+      '<span class="cbon">' + ballSvg(card.bonus, 26) + (card.bonusN > 1 ? ballSvg(card.bonus, 26) : '') + '</span></div>';
     if (card.evo) {
       h += '<div class="cevo"><span class="arr">→</span><b>' + esc(card.evo.to) + '</b>' +
-        '<span class="req">' + ballSvg(card.evo.type, 11) + '×' + card.evo.n + '</span></div>';
-    } else h += '<div class="cevo" style="opacity:.55"><span class="arr">—</span><b>' + (card.lvl === 'legend' ? '전설·환상' : card.lvl === 'rare' ? '희귀' : '최종 진화') + '</b></div>';
+        '<span class="req">' + ballSvg(card.evo.type, 13) + '×' + card.evo.n + '</span></div>';
+    } else h += '<div class="cevo" style="opacity:.6"><span class="arr">—</span><b>' + (card.lvl === 'legend' ? '전설·환상' : card.lvl === 'rare' ? '희귀' : '최종 진화') + '</b></div>';
     h += '<div class="cart">' + spriteImg(card.dex, '', card.name) + '</div>' +
       '<div class="ccost">' + costChips(card.cost) + '</div>' +
       '<span class="cname">' + esc(card.name) + '</span></button>';
     return h;
   }
 
+  function specialBlockHtml(kind) {
+    var pile = S[kind];
+    var label = kind === 'legend' ? '★ 전설·환상' : '✦ 희귀';
+    var left = specialLeft(kind);
+    var card = pile.top ? CARDS[pile.top] : null;
+    var h = '<div class="pk-sp-block ' + (kind === 'legend' ? 'leg' : 'rare') + '" data-special="' + kind + '">' +
+      '<div class="pk-sp-head"><span class="tag">' + label + '</span><span class="left">남은 ' + left + '장</span></div>' +
+      '<div class="pk-sp-card">';
+    if (card) {
+      var p = curPlayer();
+      var cls = '';
+      if (S.sel && S.sel.where === 'special' && S.sel.tier === kind) cls += ' sel';
+      if (S.stage === 'action' && canPay(p, card).ok) cls += ' affordable';
+      h += cardHtml(card, cls, 'data-act="pickCard" data-where="special" data-tier="' + kind + '" data-idx="0"');
+    } else {
+      h += '<div class="pk-card empty" style="flex:1 1 0">' + (kind === 'legend' ? '전설·환상' : '희귀') + ' 더미<br>모두 소진</div>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+
+  function ownedTileHtml(id, p, b, readySet) {
+    var c = CARDS[id];
+    var cond = !!(c.evo && b[c.evo.type] >= c.evo.n);
+    var ready = !!readySet[id];
+    var cls = 'pk-own' + (ready ? ' ready' : (cond ? ' cond' : ''));
+    var evo = '';
+    if (c.evo) {
+      evo = '<span class="o-evo">→' + esc(c.evo.to) + '<i>' + ballSvg(c.evo.type, 10) + '×' + c.evo.n + '</i></span>';
+    } else {
+      evo = '<span class="o-evo none">' + (c.lvl === 'legend' ? '전설·환상' : c.lvl === 'rare' ? '희귀' : '최종 진화') + '</span>';
+    }
+    return '<span class="' + cls + '" data-card="' + id + '" title="' + esc(c.name) + ' · ' + BALL_KO[c.bonus] + ' 보너스×' + c.bonusN + (c.evo ? ' · 진화: ' + c.evo.to + ' (' + BALL_KO[c.evo.type] + ' 보너스×' + c.evo.n + ')' : '') + '">' +
+      '<span class="o-spr">' + spriteImg(c.dex, '', c.name) + '</span>' +
+      '<span class="o-mid"><b class="o-name">' + esc(c.name) + '</b>' + evo + '</span>' +
+      '<span class="o-bon">' + ballSvg(c.bonus, 14) + (c.bonusN > 1 ? '<em>×2</em>' : '') + '</span>' +
+      (c.pv > 0 ? '<span class="o-pv">' + c.pv + '점</span>' : '') + '</span>';
+  }
+
   function renderPlay() {
     var p = curPlayer();
-    var h = '<div class="bg-pk-main">';
+    var b = bonusOf(p), sc = scoreOf(p), tt = totalTokens(p);
+    var opts = evoOptions(p);
+    var readySet = {}; opts.forEach(function (o) { readySet[o.cardId] = 1; });
+    var h = headerHtml() + '<div class="bg-pk-main">';
 
-    /* ---- 왼쪽: 전설/환상 + 희귀 + 1~3단계 ---- */
-    h += '<div class="bg-pk-board">';
-    h += '<div class="pk-special-head"><span class="sg leg">★ 전설·환상 5</span><span class="sg rare">✦ 희귀 5</span><span class="hint">예약 불가 · 비용의 마스터볼은 마스터볼 토큰으로만</span></div>';
-    h += '<div class="pk-special-row">';
-    S.legend.forEach(function (id, i) {
-      var card = id ? CARDS[id] : null, cls = '';
-      if (card && S.sel && S.sel.where === 'special' && S.sel.tier === 'legend' && S.sel.idx === i) cls += ' sel';
-      if (card && S.stage === 'action' && canPay(p, card).ok) cls += ' affordable';
-      h += miniCardHtml(card, cls, card ? 'data-act="pickCard" data-where="special" data-tier="legend" data-idx="' + i + '"' : 'disabled');
-    });
-    S.rare.forEach(function (id, i) {
-      var card = id ? CARDS[id] : null, cls = '';
-      if (card && S.sel && S.sel.where === 'special' && S.sel.tier === 'rare' && S.sel.idx === i) cls += ' sel';
-      if (card && S.stage === 'action' && canPay(p, card).ok) cls += ' affordable';
-      h += miniCardHtml(card, cls, card ? 'data-act="pickCard" data-where="special" data-tier="rare" data-idx="' + i + '"' : 'disabled');
-    });
-    h += '</div>';
+    /* ---- 왼쪽: 전설·환상 / 희귀 (맨 위 1장씩) + 1~3단계 ---- */
+    h += '<div class="bg-pk-board"><div class="pk-cols">';
+    h += '<div class="pk-special-col">' +
+      specialBlockHtml('legend') + specialBlockHtml('rare') +
+      '<div class="pk-evo-note"><b>✨ 진화 규칙</b>' +
+      '<span>잡은 카드의 <b>볼 보너스로만</b> (<span class="no">토큰 불가</span>)</span>' +
+      '<span>차례 끝 · 1마리 · 중앙/예약 카드</span>' +
+      '<span>이전 카드는 타일 아래 뒷면 보관</span></div>' +
+      '</div>';
 
+    h += '<div class="pk-tiers">';
     [3, 2, 1].forEach(function (lvl) {
       h += '<div class="bg-pk-row" data-tier="' + lvl + '">';
-      h += '<button class="pk-deck l' + lvl + '" data-act="reserveDeck" data-tier="' + lvl + '"' + (S.decks[lvl].length ? '' : ' disabled') + ' title="덱 맨 위 카드 예약(뒷면)">' +
-        '<span class="dl">' + lvl + '단계</span><span class="dc">' + S.decks[lvl].length + '장</span></button>';
+      h += '<button class="pk-deck l' + lvl + '" data-act="reserveDeck" data-tier="' + lvl + '"' + (S.decks[lvl].length ? '' : ' disabled') + ' title="덱 맨 위 카드 예약(마스터볼 1개)">' +
+        '<span class="dl">' + lvl + '단계</span><span class="dc">' + S.decks[lvl].length + '장</span><span class="dhint">예약</span></button>';
       for (var i = 0; i < 4; i++) {
         var id = S.open[lvl][i];
         var card = id ? CARDS[id] : null;
@@ -777,123 +1066,166 @@
       }
       h += '</div>';
     });
-    h += '</div>';
+    h += '</div></div></div>';
 
-    /* ---- 오른쪽: 볼 공급처 + 플레이어 ---- */
+    /* ---- 오른쪽: 볼 공급처 + 상대 요약 + 현재 플레이어 상황판 ---- */
     h += '<div class="bg-pk-side"><div class="bg-pk-bank">';
     ALLB.forEach(function (c) {
       var pk = S.pending && S.pending.picks[c] ? S.pending.picks[c] : 0;
-      var dis = (S.stage !== 'action') || S.bank[c] <= 0 || c === 'master';
-      h += '<button class="pk-pile' + (pk ? ' on' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + '>' +
+      var dis = (S.stage !== 'action') || S.bank[c] <= 0;
+      h += '<button class="pk-pile' + (pk ? ' on' : '') + (c === 'master' ? ' master' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + '>' +
         (pk ? '<span class="pick">' + pk + '</span>' : '') +
-        ballSvg(c, 28) + '<span class="pname">' + BALL_KO[c].replace('몬스터볼', '몬스터').replace('슈퍼볼', '슈퍼').replace('하이퍼볼', '하이퍼').replace('힐볼', '힐').replace('퀵볼', '퀵').replace('마스터볼', '마스터') + '</span><span class="pcnt">' + S.bank[c] + '</span></button>';
+        ballSvg(c, 32) + '<span class="pname">' + BALL_KO[c] + '</span><span class="pcnt">' + S.bank[c] + '</span></button>';
     });
     h += '</div>';
 
-    h += '<div class="bg-pk-players">';
-    S.players.forEach(function (pl, pi) {
-      var isCur = pi === S.cur;
-      var bn = bonusOf(pl), sc = scoreOf(pl);
-      var tr = TRAINERS[pl.trainer || 0];
-      h += '<div class="pk-player' + (isCur ? ' cur' : '') + '" data-player="' + pi + '">';
-      h += '<div class="phd"><span class="pdot" style="background:' + PLAYER_HUES[pi] + '"></span>' +
-        '<span class="pname">' + esc(pl.name) + (isCur ? ' <span style="color:#2a63e0">●</span>' : '') + '</span>' +
-        '<span class="ptr" title="' + esc(tr.name) + '">🎖 진화×' + pl.evolved.length + '</span>' +
-        '<span class="pscore' + (sc >= 18 ? ' win' : '') + '" data-score="' + pi + '">' + sc + '점</span></div>';
-      h += '<div class="prow">';
-      ALLB.forEach(function (c) {
-        var n = pl.tokens[c];
-        var canRet = isCur && S.stage === 'discard' && n > 0;
-        h += '<span class="tokchip' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + '"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + pi + '-' + c + '">' + ballSvg(c, 13) + n + '</span>';
-      });
-      h += '</div>';
-      h += '<div class="prow">';
-      BALLS.forEach(function (c) {
-        var n = bn[c];
-        h += '<span class="bchip' + (n ? '' : ' zero') + '" data-bonus="' + pi + '-' + c + '">' + ballSvg(c, 12) + n + '</span>';
-      });
-      h += '</div>';
-      /* 잡은 포켓몬 카드 — 위쪽 띠(점수+볼)만 보이게 세로로 겹침 */
-      h += '<div class="pbody"><div class="stacks">';
-      BALLS.forEach(function (c) {
-        var list = pl.cards.filter(function (id) { return CARDS[id].bonus === c; });
-        h += '<div class="pk-stack">';
-        var shown = list.slice(-9);
-        if (list.length > 9) h += '<div style="font-size:8.5px;font-weight:900;color:#7b8aa4;text-align:center">+' + (list.length - 9) + '</div>';
-        shown.forEach(function (id) {
-          var cd = CARDS[id];
-          h += '<div class="pk-band" style="background:' + BALL_THEME[c].top + '" data-card="' + id + '">' +
-            '<span class="bp">' + (cd.pv > 0 ? cd.pv : (cd.bonusN > 1 ? '★' : '')) + '</span>' + ballSvg(c, 10) + '</div>';
-        });
-        h += '</div>';
-      });
-      h += '</div></div>';
-      h += '<div class="pres"><span class="plabel">예약</span>';
-      if (!pl.reserved.length) h += '<span style="font-size:10px;color:#9aa7bd;font-weight:800">없음</span>';
-      pl.reserved.forEach(function (id, ri) {
-        var cd = CARDS[id];
-        var selCls = (S.sel && S.sel.where === 'reserved' && S.sel.pid === pi && S.sel.idx === ri) ? ' sel' : '';
-        var clickable = isCur && S.stage === 'action';
-        h += '<button class="pk-res' + selCls + '" style="border-top:5px solid ' + BALL_THEME[cd.bonus].top + '"' +
-          (clickable ? ' data-act="pickCard" data-where="reserved" data-pid="' + pi + '" data-idx="' + ri + '"' : ' disabled') + ' title="' + cd.lvl + '단계 · ' + esc(cd.name) + '">' +
-          (cd.pv > 0 ? cd.pv : '') + ballSvg(cd.bonus, 11) + '</button>';
-      });
-      h += '</div></div>';
+    /* 상대방 요약 칩 줄 */
+    var opps = [];
+    for (var k = 1; k < S.n; k++) opps.push((S.cur + k) % S.n);
+    h += '<div class="pk-opps">';
+    opps.forEach(function (pi) {
+      var pl = S.players[pi], osc = scoreOf(pl), tr = TRAINERS[pl.trainer || 0];
+      h += '<div class="pk-opp" data-opp="' + pi + '">' +
+        '<div class="ol1">' + trainerBadge(pl.trainer || 0, 20, true) +
+        '<span class="oname">' + esc(pl.name) + '</span><span class="oscore" data-oscore="' + pi + '" style="' + (osc >= 18 ? 'background:#d18100;' : '') + '">' + osc + '점</span></div>' +
+        '<div class="ostat" title="' + esc(tr.name) + '"><span class="trn">' + esc(tr.short) + '</span>·토큰<b>' + totalTokens(pl) + '</b>·카드<b>' + pl.cards.length + '</b>·진화<b>' + pl.evolved.length + '</b></div>' +
+        '</div>';
     });
+    h += '</div>';
+
+    /* 현재 플레이어 상황판 */
+    var tr = TRAINERS[p.trainer || 0];
+    var tsoft = { 0: '#ffe9e6', 1: '#fff0dc', 2: '#fff1d9', 3: '#f1e6ff' }[p.trainer || 0];
+    var tline = { 0: '#f3b9b1', 1: '#eccfa2', 2: '#ecd0a4', 3: '#cfb4f0' }[p.trainer || 0];
+    h += '<div class="pk-me" data-me="' + S.cur + '">';
+    h += '<div class="pk-me-hd"><span class="pdot" style="background:' + PLAYER_HUES[S.cur] + '"></span>' +
+      '<span class="mname">' + esc(p.name) + '</span><span class="mturn">현재 차례</span>' +
+      '<span class="mscore' + (sc >= 18 ? ' win' : '') + '" data-score="' + S.cur + '">' + sc + '점</span></div>';
+
+    /* 트레이너 타일 — 이름·배지 + 진화 전 카드(뒷면) N장 */
+    var ecl = p.evolved.length, cbi = '';
+    var showN = Math.min(ecl, 6);
+    for (var ci = 0; ci < showN; ci++) cbi += '<i></i>';
+    if (ecl > showN) cbi += '<i class="more">+' + (ecl - showN) + '</i>';
+    h += '<div class="pk-trainer-row" data-trainer-box="' + (p.trainer || 0) + '" style="--tsoft:' + tsoft + ';--tline:' + tline + '">' + trainerBadge(p.trainer || 0, 40) +
+      '<div class="tr-info"><div class="tr-name">' + esc(tr.name) + '<small>트레이너 타일</small></div>' +
+      '<div class="tr-evolved">진화 전 카드(뒷면) <b data-evolved="' + S.cur + '">' + ecl + '장</b><span class="pk-cb">' + cbi + '</span></div></div></div>';
+
+    /* 토큰 (둥근 원형 칩) */
+    h += '<div class="pk-me-box"><div class="me-lab tok">토큰</div><div class="me-chips">';
+    ALLB.forEach(function (c) {
+      var n = p.tokens[c];
+      var canRet = S.stage === 'discard' && n > 0;
+      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + '"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + S.cur + '-' + c + '" title="' + BALL_KO[c] + ' ' + n + '개">' + ballSvg(c, 20) + '<b>' + n + '</b></span>';
+    });
+    h += '</div><div class="me-tot">' + tt + '<span style="opacity:.6">/10</span></div></div>';
+
+    /* 보너스 카드 (각진 둥근 사각 배지) */
+    h += '<div class="pk-me-box bon"><div class="me-lab card">카드</div><div class="me-chips">';
+    BALLS.forEach(function (c) {
+      var n = b[c];
+      h += '<span class="bonc' + (n ? '' : ' zero') + '" data-bonus="' + S.cur + '-' + c + '" title="' + BALL_KO[c] + ' 보너스 ' + n + '">' + ballSvg(c, 20) + '<b>' + n + '</b></span>';
+    });
+    h += '</div><div class="me-tot">✨ ' + ecl + '</div></div>';
+
+    /* 내가 잡은 포켓몬 — 그림/이름 + 진화 대상·조건 + 보너스 볼 모두 보이게 */
+    h += '<div class="pk-owned"><div class="pk-sec">내 포켓몬 <b>' + p.cards.length + '마리</b><small>진화 조건은 카드 볼 보너스로만 · 토큰 불가</small></div><div class="own-grid">';
+    if (!p.cards.length) h += '<span style="font-size:11px;color:#93a0b7;font-weight:800;padding:6px 4px;grid-column:1/4">아직 잡은 포켓몬이 없어요</span>';
+    var order = p.cards.slice().sort(function (a, c2) {
+      var ca = CARDS[a], cb = CARDS[c2];
+      var ra = readySet[a] ? 0 : 1, rb = readySet[c2] ? 0 : 1;
+      if (ra !== rb) return ra - rb;
+      if (ca.evo && cb.evo) return ca.lvl - cb.lvl;
+      if (!!ca.evo !== !!cb.evo) return ca.evo ? -1 : 1;
+      return ca.lvl - cb.lvl;
+    });
+    order.forEach(function (id) { h += ownedTileHtml(id, p, b, readySet); });
+    h += '</div></div>';
+
+    /* 예약 포켓몬 (확대) */
+    h += '<div class="pk-res"><div class="pk-sec">예약 포켓몬 <b>' + p.reserved.length + '/3</b><small>눌러서 잡기 · 희귀·전설은 예약 불가</small></div><div class="res-row">';
+    for (var ri = 0; ri < 3; ri++) {
+      var rid = p.reserved[ri];
+      if (!rid) { h += '<div class="pk-resc empty">빈 자리</div>'; continue; }
+      var cd = CARDS[rid], th = BALL_THEME[cd.bonus];
+      var isSel = S.sel && S.sel.where === 'reserved' && S.sel.pid === S.cur && S.sel.idx === ri;
+      var canBuy = S.stage === 'action' && canPay(p, cd).ok;
+      h += '<button class="pk-resc' + (isSel ? ' sel' : '') + (canBuy ? ' aff' : '') + '" style="background:linear-gradient(165deg,' + th.body1 + ',' + th.body2 + ')" data-act="pickCard" data-where="reserved" data-pid="' + S.cur + '" data-idx="' + ri + '">' +
+        (canBuy ? '<span class="canbuy">포획 가능</span>' : '') +
+        '<div class="rc-top">' + (cd.pv > 0 ? '<span class="rc-pv">' + cd.pv + '점</span>' : '') +
+        '<span class="rc-name">' + esc(cd.name) + '</span>' + ballSvg(cd.bonus, 16) + '</div>' +
+        '<div class="rc-mid">' + spriteImg(cd.dex, '', cd.name) +
+        '<span class="rc-evo">' + (cd.evo ? '→' + esc(cd.evo.to) + ' <i>' + BALL_SHORT[cd.evo.type] + '×' + cd.evo.n + '</i>' : (cd.lvl === 'legend' ? '전설·환상' : cd.lvl === 'rare' ? '희귀' : '최종 진화')) + '</span></div>' +
+        '<div class="rc-cost">' + costChips(cd.cost) + '</div></button>';
+    }
     h += '</div></div></div>';
 
-    h += renderBar();
+    h += '</div></div>';
+
+    h += renderBar(p);
+
     if (S.stage === 'evo' && S.evoOptions) h += renderEvo();
-    if (S.stage === 'over' && S.rank) h += renderOver();
+    if (S.stage === 'over' && S.rank && !S.overDismissed) h += renderOver();
     if (S.toastMsg) h += '<div class="pk-toast">' + esc(S.toastMsg) + '</div>';
     return h;
   }
 
-  function renderBar() {
-    var p = curPlayer();
+  function renderBar(p) {
     var h = '<div class="bg-pk-bar">';
     h += '<div class="who"><span class="wdot" style="background:' + PLAYER_HUES[S.cur] + '"></span>' + esc(p.name) + ' 차례</div>';
     var msg = '', btns = '';
+    var have = totalTokens(p);
     if (S.stage === 'action') {
       if (S.pending) {
         var colors = BALLS.filter(function (c) { return (S.pending.picks[c] || 0) > 0; });
-        var tot = 0; colors.forEach(function (c) { tot += S.pending.picks[c]; });
+        var tot = pendingTotal();
         var avail = BALLS.filter(function (c) { return S.bank[c] >= 1; }).length;
         var need = Math.min(3, avail);
+        var over = have + tot > 10;
         msg = (S.pending.mode === 'double' ? '같은 색 2개: ' : '서로 다른 볼: ') +
           colors.map(function (c) { return BALL_KO[c] + '×' + S.pending.picks[c]; }).join(' ') +
-          (S.pending.mode === 'double' ? ' (공급처 4개 이상 확인)' : ' (' + tot + '/' + need + ')');
-        btns += '<button class="pk-btn primary" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>받기</button>';
+          (S.pending.mode === 'double' ? ' (공급처 4개 이상 확인)' : ' (' + tot + '/' + need + ')') +
+          (over ? ' · ⚠ 토큰 10개 초과 예정 (' + have + '+' + tot + '=' + (have + tot) + ')' : '');
+        if (over) {
+          var cap = 10 - have;
+          btns += '<button class="pk-btn primary" data-act="takeUpto"' + (cap > 0 && pendingValid() ? '' : ' disabled') + '>여기까지 받기 (' + Math.min(Math.max(cap, 0), tot) + '개)</button>';
+          btns += '<button class="pk-btn gold" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>넘치게 받고 반납</button>';
+        } else {
+          btns += '<button class="pk-btn primary" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>받기 (' + tot + '개)</button>';
+        }
         btns += '<button class="pk-btn" data-act="clearPending">취소</button>';
       } else if (S.sel) {
         var sel = S.sel, id = null;
         if (sel.where === 'open') id = S.open[sel.tier][sel.idx];
-        else if (sel.where === 'special') id = (sel.tier === 'legend' ? S.legend : S.rare)[sel.idx];
+        else if (sel.where === 'special') id = S[sel.tier] ? S[sel.tier].top : null;
         else id = S.players[sel.pid].reserved[sel.idx];
         var card = id ? CARDS[id] : null;
         if (card) {
           var pay = canPay(p, card);
-          var costTxt = (card.cost.master ? 'M' + card.cost.master + ' ' : '') + BALLS.filter(function (c) { return card.cost[c] > 0; }).map(function (c) { return BALL_SHORT[c] + card.cost[c]; }).join(' ');
           var costKo = (card.cost.master ? '마스터볼 ' + card.cost.master + ' + ' : '') + BALLS.filter(function (c) { return card.cost[c] > 0; }).map(function (c) { return BALL_KO[c] + ' ' + card.cost[c]; }).join(', ');
           msg = card.name + ' · ' + (card.pv > 0 ? card.pv + '점 · ' : '') + BALL_KO[card.bonus] + (card.bonusN > 1 ? '×2' : '') + ' 보너스 · 비용 ' + costKo +
             (pay.ok ? ' → 지불: 토큰 ' + BALLS.reduce(function (a, c) { return a + pay[c]; }, 0) + ' + 마스터볼 ' + pay.master : (pay.needMaster ? ' (마스터볼 토큰 부족)' : ' (마스터볼 ' + pay.short + '개 부족)'));
           btns += '<button class="pk-btn primary" data-act="buy"' + (pay.ok ? '' : ' disabled') + '>잡기</button>';
           if (sel.where === 'open') btns += '<button class="pk-btn gold" data-act="reserve"' + (p.reserved.length >= 3 ? ' disabled' : '') + '>예약+마스터볼</button>';
-          btns += '<button class="pk-btn" data-act="selNone">닫기</button>';
+          btns += '<button class="pk-btn" data-act="selNone">취소</button>';
         }
       } else {
         msg = S.msg || '행동을 선택하세요 — 볼 받기 / 포켓몬 예약 / 포켓몬 잡기';
-        btns += '<span style="font-size:11.5px;font-weight:800;color:#7b8aa4">토큰 ' + totalTokens(p) + '/10</span>';
+        btns += '<span style="font-size:11.5px;font-weight:800;color:#7b8aa4">토큰 ' + have + '/10</span>';
       }
     } else if (S.stage === 'discard') {
-      msg = '토큰이 10개를 넘었어요 — 내 토큰 칸을 눌러 ' + (totalTokens(p) - 10) + '개를 반납하세요 (지금 ' + totalTokens(p) + '개)';
+      var overN = have - 10;
+      msg = '토큰이 10개를 넘었어요 — 위 상황판의 토큰을 눌러 ' + overN + '개를 반납하세요 (지금 ' + have + '개)';
     } else if (S.stage === 'evo') {
-      msg = '진화할 포켓몬이 있어요 — 하나를 고르거나 건너뛰세요';
+      msg = '진화할 포켓몬이 있어요 — 하나를 고르거나 건너뛰세요 (진화는 카드 볼 보너스로만!)';
     } else if (S.stage === 'end') {
       msg = S.msg || '차례를 마쳤어요';
       btns += '<button class="pk-btn primary" data-act="endTurn">턴 종료 ➜</button>';
-    } else if (S.stage === 'over') { msg = '게임 종료!'; }
-    if (S.stage !== 'over' && S.stage !== 'evo') btns += '<button class="pk-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>';
+    } else if (S.stage === 'over') {
+      msg = '게임 종료! — 오른쪽 위 🔄 새 게임으로 다시 시작할 수 있어요';
+      if (S.overDismissed) btns += '<button class="pk-btn" data-act="showOver">🏆 최종 순위 보기</button>';
+    }
+    if (S.stage !== 'over') btns += '<button class="pk-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>';
     h += '<div class="msg">' + esc(msg) + '</div><div class="btns">' + btns + '</div></div>';
     return h;
   }
@@ -901,16 +1233,19 @@
   function renderEvo() {
     var p = curPlayer(); var b = bonusOf(p);
     var h = '<div class="pk-overlay"><div class="pk-modal"><h3>✨ 진화 기회!</h3>' +
-      '<p>차례 끝에 진화 조건을 채운 포켓몬 <b>1마리</b>를 진화시킬 수 있어요(선택). 진화할 카드는 테이블 중앙이나 내 예약 카드에 있어야 합니다.</p><div class="pk-evolist">';
+      '<p>차례 끝에 진화 조건을 채운 포켓몬 <b>1마리</b>를 진화시킬 수 있어요(선택). 진화할 카드는 테이블 중앙이나 내 예약 카드에 있어야 합니다.</p>' +
+      '<div class="warnline">진화 조건은 오직 ‘잡아 둔 포켓몬 카드의 볼 보너스’로만 셉니다 — <b>볼 토큰은 세지 않아요(토큰으로 진화 불가!)</b></div>' +
+      '<div class="pk-evolist">';
     S.evoOptions.forEach(function (o, i) {
       var oldC = CARDS[o.cardId], newC = CARDS[o.toId];
       h += '<div class="pk-evoopt">' +
         '<div class="evimgs">' + spriteImg(oldC.dex, '', oldC.name) + '<b>→</b>' + spriteImg(newC.dex, '', newC.name) + '</div>' +
         '<div class="evtxt">' + oldC.name + ' → ' + newC.name + ' <span style="color:#1f9d63">(+' + (newC.pv - oldC.pv) + '점)</span>' +
-        '<small>진화 조건: ' + BALL_KO[o.type] + ' 보너스 ×' + o.need + ' (보유 ' + b[o.type] + ') · ' + (o.target.where === 'open' ? '테이블 중앙 ' + o.target.tier + '단계 카드' : '내 예약 카드') + '</small></div>' +
+        '<small>진화 조건: ' + BALL_KO[o.type] + ' 보너스 ×' + o.need + ' (카드 보너스 보유 ' + b[o.type] + ') · ' + (o.target.where === 'open' ? '테이블 중앙 ' + o.target.tier + '단계 카드' : '내 예약 카드') + '</small></div>' +
         '<button class="pk-btn primary" data-act="doEvo" data-i="' + i + '">진화!</button></div>';
     });
-    h += '</div><div style="display:flex;justify-content:flex-end;gap:8px"><button class="pk-btn" data-act="skipEvo">진화 안 함</button></div></div></div>';
+    h += '</div><div class="pk-modal-actions"><button class="pk-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>' +
+      '<button class="pk-btn" data-act="skipEvo">진화 안 함</button></div></div></div>';
     return h;
   }
 
@@ -923,28 +1258,42 @@
         '<b>' + esc(r.name) + '</b><span style="font-size:12px;color:#6b7a94">진화 ' + r.evolved + '회 · 포켓몬 ' + r.cards + '마리</span>' +
         '<span class="rs">' + r.score + '점</span></div>';
     });
-    h += '</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="pk-btn primary" data-act="again">🔄 다시 하기</button>' +
-      '<button class="pk-btn" data-act="home">🏠 홈으로</button></div></div></div>';
+    h += '</div><div class="pk-modal-actions"><button class="pk-btn primary" data-act="closeOver">보드 보기</button></div></div></div>';
     return h;
   }
 
   /* ================= 이벤트 ================= */
+  function pickTrainer(pi, ti) {
+    if (pi >= S.n) return;
+    var prev = S.trainers[pi];
+    if (prev === ti) return;
+    for (var j = 0; j < S.n; j++) {
+      if (j !== pi && S.trainers[j] === ti) { S.trainers[j] = prev; break; }
+    }
+    S.trainers[pi] = ti;
+    render();
+  }
+
   function onClick(e) {
     var el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
     var act = el.getAttribute('data-act');
+    if (act === 'home') { if (els.opts && typeof els.opts.onHome === 'function') els.opts.onHome(); return; }
+    if (act === 'manual') { if (els.opts && typeof els.opts.openManual === 'function') els.opts.openManual(); return; }
+    if (act === 'newgame') { newGame(); return; }
     if (act === 'setN') { S.n = parseInt(el.getAttribute('data-n'), 10); render(); return; }
+    if (act === 'trainer') { pickTrainer(parseInt(el.getAttribute('data-p'), 10), parseInt(el.getAttribute('data-t'), 10)); return; }
     if (act === 'start') { clearSaved(); startGame(S.n, S.names.slice(0, S.n), S.trainers.slice(0, S.n), (Date.now() % 2147483647)); return; }
     if (act === 'resume') { var sv = loadSaved(); if (sv) { S = sv; S.history = S.history || []; render(); } return; }
-    if (act === 'manual') { if (els.opts && typeof els.opts.openManual === 'function') els.opts.openManual(); return; }
-    if (act === 'again') { clearSaved(); S.screen = 'setup'; render(); return; }
-    if (act === 'home') { clearSaved(); if (els.opts && typeof els.opts.onHome === 'function') els.opts.onHome(); return; }
     if (!S || S.screen !== 'play') return;
     if (act === 'pile') { clickPile(el.getAttribute('data-color')); return; }
-    if (act === 'take') { confirmTake(); return; }
+    if (act === 'take') { confirmTake(false); return; }
+    if (act === 'takeUpto') { confirmTake(true); return; }
     if (act === 'clearPending') { S.pending = null; render(); return; }
     if (act === 'pickCard') {
-      selectCard(el.getAttribute('data-where'), isNaN(parseInt(el.getAttribute('data-tier'), 10)) ? el.getAttribute('data-tier') : parseInt(el.getAttribute('data-tier'), 10), parseInt(el.getAttribute('data-idx'), 10),
+      var tier = el.getAttribute('data-tier');
+      selectCard(el.getAttribute('data-where'), isNaN(parseInt(tier, 10)) ? tier : parseInt(tier, 10),
+        parseInt(el.getAttribute('data-idx'), 10),
         el.getAttribute('data-pid') != null ? parseInt(el.getAttribute('data-pid'), 10) : undefined);
       return;
     }
@@ -957,17 +1306,13 @@
     if (act === 'skipEvo') { skipEvo(); return; }
     if (act === 'endTurn') { endTurn(); return; }
     if (act === 'undo') { undo(); return; }
+    if (act === 'closeOver') { S.overDismissed = true; render(); return; }
+    if (act === 'showOver') { S.overDismissed = false; render(); return; }
   }
   function onInput(e) {
     var t = e.target;
     if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-name') !== null) S.names[parseInt(t.getAttribute('data-name'), 10)] = t.value;
-  }
-  function onChange(e) {
-    var t = e.target;
-    if (t && t.getAttribute && t.getAttribute('data-trainer') !== null) {
-      S.trainers[parseInt(t.getAttribute('data-trainer'), 10)] = parseInt(t.value, 10);
-    }
   }
 
   /* ================= 규칙 설명서 ================= */
@@ -977,24 +1322,24 @@
     '<h3>구성물</h3><ul>' +
     '<li>볼 토큰 40개: 몬스터볼(빨강)·슈퍼볼(파랑)·하이퍼볼(검정)·힐볼(분홍)·퀵볼(노랑) 각 7개 + 마스터볼(보라) 5개</li>' +
     '<li>포켓몬 카드 90장: 1단계 35장 · 2단계 30장 · 3단계 15장 · 희귀 5장 · 전설/환상 5장</li>' +
-    '<li>트레이너 타일 4개 (진화한 이전 카드를 뒤집어 끼워 두는 곳)</li></ul>' +
+    '<li>트레이너 타일 4개 (고유 능력 없음 — 플레이어 표식 + 진화 전 카드를 뒤집어 보관하는 자리, 동점 1순위 기준)</li></ul>' +
     '<h3>세팅 — 인원별 토큰 수</h3>' +
     '<table><tr><th>인원</th><th>몬스터·슈퍼·하이퍼·힐·퀵볼</th><th>마스터볼</th><th>공개 카드</th></tr>' +
-    '<tr><td>2명</td><td>각 4개 (각 3개씩 제거)</td><td>항상 5개</td><td>1~3단계 각 4장 + 희귀 5 + 전설·환상 5</td></tr>' +
+    '<tr><td>2명</td><td>각 4개 (각 3개씩 제거)</td><td>항상 5개</td><td>1~3단계 각 4장 + 희귀 더미 맨 위 1장 + 전설·환상 더미 맨 위 1장</td></tr>' +
     '<tr><td>3명</td><td>각 5개 (각 2개씩 제거)</td><td>항상 5개</td><td>같음</td></tr>' +
     '<tr><td>4명</td><td>각 7개</td><td>항상 5개</td><td>같음</td></tr></table>' +
-    '<p>1~3단계 덱을 섞어 4장씩 펼치고, 희귀 5장과 전설·환상 5장을 모두 펼쳐 둡니다. 각자 트레이너 타일을 하나 고릅니다.</p>' +
+    '<p>1~3단계 덱을 섞어 4장씩 펼치고, <b>희귀 5장과 전설·환상 5장은 각각 따로 섞어 맨 위 1장씩만</b> 공개합니다. 잡으면 같은 더미에서 다음 장이 열립니다. 각자 트레이너 타일을 하나 고릅니다.</p>' +
     '<h3>차례에 할 수 있는 일 — 아래 중 정확히 1가지</h3><ol>' +
     '<li><b>서로 다른 볼 3개 받기</b>: 서로 다른 종류의 볼 토큰 3개를 가져옵니다. 남은 종류가 3종류보다 적으면 남은 종류만큼(2개 또는 1개) 가져옵니다. <b>마스터볼은 이 방법으로 받을 수 없습니다.</b></li>' +
     '<li><b>같은 색 2개 받기</b>: 공급처에 그 볼이 <b>4개 이상</b> 있을 때만 같은 종류 2개를 가져옵니다. 마스터볼은 불가.</li>' +
     '<li><b>예약 + 마스터볼 1개</b>: 펼쳐진 1~3단계 카드 1장(또는 1~3단계 덱 맨 위 뒷면 카드)을 손으로 가져오고 마스터볼 1개를 받습니다(최대 3장, 마스터볼이 없으면 예약만). <b>희귀·전설·환상 카드는 예약할 수 없습니다.</b> 예약 카드는 본인만 잡거나 진화에 쓸 수 있습니다.</li>' +
     '<li><b>포켓몬 잡기</b>: 펼쳐진 카드(희귀·전설·환상 포함)나 내 예약 카드 1장을 비용만큼 토큰을 내고 가져옵니다. 내 <b>보너스</b>만큼 그 색 토큰을 아끼고, <b>마스터볼은 어떤 색 토큰 대신</b> 쓸 수 있습니다(여러 개 가능). 단, <b>희귀·전설·환상 카드의 비용에 표시된 마스터볼은 반드시 마스터볼 토큰으로</b> 내야 하며 다른 토큰·보너스로 대신할 수 없습니다.</li></ol>' +
     '<h3>보너스</h3><p>잡은 포켓몬 카드 오른쪽 위의 볼이 <b>영구 보너스</b>가 되어, 앞으로 잡을 때 그 볼 토큰 1개만큼 아껴 줍니다. 일반 카드는 1개, <b>희귀·전설·환상 카드는 2개</b>의 보너스를 줍니다. 보너스는 쓰여도 없어지지 않습니다.</p>' +
-    '<h3>토큰 보유 한도</h3><p>차례가 끝날 때 가진 토큰은 <b>마스터볼 포함 10개까지</b>. 넘으면 초과분을 공급처에 돌려놓습니다.</p>' +
+    '<h3>토큰 보유 한도</h3><p>차례가 끝날 때 가진 토큰은 <b>마스터볼 포함 10개까지</b>. 넘으면 초과분을 공급처에 돌려놓습니다. 이 앱에서는 토큰을 받을 때 10개를 넘으면 <b>‘여기까지 받기’</b>(한도까지)와 <b>‘넘치게 받고 반납’</b>(받은 뒤 반납) 중 골라서 할 수 있어요.</p>' +
     '<h3>진화 — 이 게임만의 규칙</h3><ul>' +
     '<li>진화는 행동이 아닙니다. <b>차례 끝에(토큰 한도 확인 후)</b> 조건을 만족한 포켓몬 <b>1마리</b>만 진화시킬 수 있습니다. 원하지 않으면 하지 않아도 됩니다.</li>' +
     '<li><b>1단계 → 2단계, 2단계 → 3단계</b>로만 진화합니다. 3단계·희귀·전설·환상은 진화하지 않습니다.</li>' +
-    '<li>카드 윗부분에 적힌 <b>진화 조건</b>(볼 보너스의 종류와 개수)을 잡아 둔 카드들의 보너스로 채워야 합니다. <b>토큰은 세지 않으며</b>, 희귀·전설·환상 카드의 보너스는 2개로 셉니다. 보너스는 잡을 때 쓴 뒤에도 진화 조건에 그대로 셉니다.</li>' +
+    '<li>카드 윗부분에 적힌 <b>진화 조건</b>(볼 보너스의 종류와 개수)을 잡아 둔 카드들의 보너스로 채워야 합니다. <b>토큰은 세지 않으며 — 토큰으로는 절대 진화할 수 없습니다.</b> 희귀·전설·환상 카드의 보너스는 2개로 셉니다. 보너스는 잡을 때 쓴 뒤에도 진화 조건에 그대로 셉니다.</li>' +
     '<li>진화시킬 포켓몬의 <b>다음 단계 카드가 테이블 중앙이나 내 예약 카드</b>에 있어야 합니다.</li>' +
     '<li>진화하면 다음 단계 카드를 가져와 이전 카드를 대신 놓고, <b>이전 카드는 트레이너 타일 아래 뒤집어</b> 둡니다(그 카드의 보너스·점수는 이제 없음). 중앙에서 가져왔으면 빈칸을 덱에서 새로 채웁니다.</li></ul>' +
     '<h3>게임 종료·승리</h3><p>차례가 끝날 때 누군가 <b>18점 이상</b>이면 종료가 예고되고, 라운드를 모든 플레이어가 같은 횟수의 차례를 마칠 때까지 마친 뒤 게임이 끝납니다. 점수가 가장 높은 사람이 승리. 동점이면 <b>진화를 더 많이 한 사람</b>(트레이너 타일 아래 카드가 많은 사람) → <b>자기 앞에 둔 포켓몬이 더 많은 사람</b> 순으로 승리합니다.</p>' +
@@ -1010,8 +1355,8 @@
     els = { root: root, opts: opts || {} };
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
-    root.addEventListener('change', onChange);
     if (!S || S.screen === undefined) S = blankState();
+    else if (S.screen !== 'setup' && S.screen !== 'play') S = blankState();
     render();
     return {
       getState: function () { return S; },
@@ -1027,6 +1372,10 @@
     manual: MANUAL,
     mount: mount,
     newGame: newGame,
-    _debug: { CARDS: CARDS, BY_LVL: BY_LVL, TRAINERS: TRAINERS }
+    _debug: {
+      CARDS: CARDS, BY_LVL: BY_LVL, TRAINERS: TRAINERS,
+      getState: function () { return S; },
+      setState: function (st) { S = st; S.history = S.history || []; S.toastMsg = null; if (els && els.root) render(); }
+    }
   };
 })();

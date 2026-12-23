@@ -1,0 +1,27 @@
+{
+  "name": "보드게임 플레이",
+  "short_name": "보드게임",
+  "description": "우리 집 보드게임 5종 — 캐스캐디아 · 커피 러시 : 겨울 · 카르카손 · 스플렌더 · 포켓몬 스플렌더",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#F5EFE4",
+  "theme_color": "#F5EFE4",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

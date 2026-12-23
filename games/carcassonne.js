@@ -87,25 +87,28 @@ def('B23', { edges:'CRRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR(
 def('B24', { edges:'RRRR', count:1, roads:[RR([0,1,2,3],[0.50,0.50])],
              fields:[ F([['R',0,1],['R',1,0]],[],[0.84,0.16]), F([['R',1,1],['R',2,0]],[],[0.84,0.84]), F([['R',2,1],['R',3,0]],[],[0.16,0.84]), F([['R',3,1],['R',0,0]],[],[0.16,0.16]) ] });
 
-/* --- 강 확장 (12장) --- */
-def('RSRC', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3]], [], [0.50,0.22]) ] });
-def('RLAK', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3]], [], [0.50,0.22]) ] });
-def('R25',  { edges:'RVRV', count:1, river:[1,3], riverSeg:[[1,3]], roads:[RR([0,2],[0.50,0.50])], cloister:{a:[0.24,0.30]},
-              fields:[ F([['R',0,0]],[],[0.12,0.10]), F([['R',0,1]],[],[0.82,0.14]), F([['R',2,0]],[],[0.82,0.88]), F([['R',2,1]],[],[0.18,0.88]) ] });
+/* --- 강 확장 (12장) ---
+   강은 타일의 들판을 가른다. 같은 기슭(강의 같은 쪽) 들판은 강 타일과 이웃해도
+   강 건너편이 아니라 그 기슭을 따라 이어진다 → V 변의 양쪽 절반(0/1)에 들판을 붙인다.
+   절반 규약은 길(R)과 같다: N 0=서·1=동 / E 0=북·1=남 / S 0=동·1=서 / W 0=남·1=북 */
+def('RSRC', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3],['V',2,0],['V',2,1]], [], [0.50,0.22]) ] });
+def('RLAK', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3],['V',2,0],['V',2,1]], [], [0.50,0.22]) ] });
+def('R25',  { edges:'RVRV', count:1, river:[1,3], riverSeg:[[1,3]], roads:[RR([0,2],[0.50,0.50])], cloister:{a:[0.24,0.26]},
+              fields:[ F([['R',0,0],['V',3,1]],[],[0.12,0.10]), F([['R',0,1],['V',1,0]],[],[0.82,0.14]), F([['R',2,0],['V',1,1]],[],[0.82,0.88]), F([['R',2,1],['V',3,0]],[],[0.18,0.88]) ] });
 def('R26',  { edges:'CVRV', count:1, cities:[CC([0],{a:[0.50,0.16]})], river:[1,3], riverSeg:[[1,3]], roads:[RR([2],[0.50,0.76])],
-              fields:[ F([],[0],[0.22,0.34]), F([],[0],[0.78,0.34]), F([['R',2,0]],[],[0.82,0.88]), F([['R',2,1]],[],[0.18,0.88]) ] });
+              fields:[ F([['V',1,0],['V',3,1]],[0],[0.50,0.34]), F([['R',2,0],['V',1,1]],[],[0.82,0.88]), F([['R',2,1],['V',3,0]],[],[0.18,0.88]) ] });
 def('R27',  { edges:'FVFV', count:2, river:[1,3], riverSeg:[[1,3]],
-              fields:[ F([['F',0]],[],[0.50,0.14]), F([['F',2]],[],[0.50,0.86]) ] });
+              fields:[ F([['F',0],['V',1,0],['V',3,1]],[],[0.50,0.14]), F([['F',2],['V',1,1],['V',3,0]],[],[0.50,0.86]) ] });
 def('R28',  { edges:'FFVV', count:2, river:[2,3], riverSeg:[[2,3]],
-              fields:[ F([],[],[0.14,0.88]), F([['F',0],['F',1]],[],[0.64,0.28]) ] });
+              fields:[ F([['V',2,1],['V',3,0]],[],[0.14,0.88]), F([['F',0],['F',1],['V',2,0],['V',3,1]],[],[0.64,0.28]) ] });
 def('R29',  { edges:'CVCV', count:1, cities:[CC([0],{a:[0.50,0.15]}), CC([2],{a:[0.50,0.85]})], river:[1,3], riverSeg:[[1,3]],
-              fields:[ F([],[0],[0.50,0.35]), F([],[1],[0.50,0.65]) ] });
+              fields:[ F([['V',1,0],['V',3,1]],[0],[0.50,0.35]), F([['V',1,1],['V',3,0]],[1],[0.50,0.65]) ] });
 def('R30',  { edges:'CCVV', count:1, cities:[CC([0,1],{a:[0.68,0.26]})], river:[2,3], riverSeg:[[2,3]],
-              fields:[ F([],[0],[0.24,0.30]), F([],[],[0.13,0.88]) ] });
+              fields:[ F([['V',2,0],['V',3,1]],[0],[0.24,0.30]), F([['V',2,1],['V',3,0]],[],[0.13,0.88]) ] });
 def('R31',  { edges:'RVRV', count:1, river:[1,3], riverSeg:[[1,3]], roads:[RR([0,2],[0.50,0.50])],
-              fields:[ F([['R',0,0]],[],[0.20,0.18]), F([['R',0,1]],[],[0.80,0.18]), F([['R',2,0]],[],[0.80,0.82]), F([['R',2,1]],[],[0.20,0.82]) ] });
+              fields:[ F([['R',0,0],['V',3,1]],[],[0.20,0.18]), F([['R',0,1],['V',1,0]],[],[0.80,0.18]), F([['R',2,0],['V',1,1]],[],[0.80,0.82]), F([['R',2,1],['V',3,0]],[],[0.20,0.82]) ] });
 def('R32',  { edges:'RRVV', count:1, river:[2,3], riverSeg:[[2,3]], roads:[RR([0,1],[0.80,0.18])],
-              fields:[ F([['R',0,1],['R',1,0]],[],[0.86,0.12]), F([['R',0,0],['R',1,1]],[],[0.38,0.46]), F([],[],[0.13,0.88]) ] });
+              fields:[ F([['R',0,1],['R',1,0]],[],[0.86,0.12]), F([['R',0,0],['R',1,1],['V',2,0],['V',3,1]],[],[0.38,0.46]), F([['V',2,1],['V',3,0]],[],[0.13,0.88]) ] });
 
 var TILE_NAME = {
   B00:'수도원', B12:'길 있는 수도원', B01:'성 하나', B02:'마주 보는 성', B03:'이어진 성 두 곳',
@@ -135,14 +138,17 @@ function buildGeom(d, rot){
   var riverSeg = (d.riverSeg||[]).map(function(sg){ return sg.map(r); });
   var fields = (d.fields||[]).map(function(f){
     return {
-      attach: f.attach.map(function(at){ return at[0] === 'F' ? ['F', r(at[1])] : ['R', r(at[1]), at[2]]; }),
+      attach: f.attach.map(function(at){
+        if (at[0] === 'F') return ['F', r(at[1])];
+        return [at[0], r(at[1]), at[2]];   // ['R', dir, half] 또는 ['V', dir, half] — 회전해도 절반 번호는 그대로
+      }),
       cities: f.cities.slice(),
       a: rotPt(f.a, rot)
     };
   });
   var fieldSlot = {};
   fields.forEach(function(f, i){
-    f.attach.forEach(function(at){ fieldSlot[at[0] === 'F' ? ('F' + at[1]) : ('R' + at[1] + ',' + at[2])] = i; });
+    f.attach.forEach(function(at){ fieldSlot[at[0] === 'F' ? ('F' + at[1]) : (at[0] + at[1] + ',' + at[2])] = i; });
   });
   var cityOfEdge = [-1,-1,-1,-1], roadOfEdge = [-1,-1,-1,-1];
   cities.forEach(function(c, i){ c.edges.forEach(function(e){ cityOfEdge[e] = i; }); });
@@ -172,41 +178,53 @@ function shield(x, y){
   return '<g transform="translate(' + x + ',' + y + ')"><path d="M0,0 H13 V8 Q13,14 6.5,17 Q0,14 0,8 Z" fill="#3f74c4" stroke="#ffffff" stroke-width="1.6"/>' +
     '<path d="M6.5,3 V11 M3,6.5 H10" stroke="#fff" stroke-width="1.6" fill="none"/></g>';
 }
-function cityCap(dir, pennant){
+/* 성 타일 그림 원칙
+   - 성이 닿는 변은 타일 변 전체를 꼭짓점(모서리)까지 정확히 채운다 → 옆 타일과 이어지는지/끊기는지 한눈에 보임
+   - 타일 안쪽 성벽 선은 직선 삼각형이 아니라 살짝 구불구불한 유기적인 곡선(베지어)으로 그린다 */
+function cityCap(dir, pennant, depth){
+  var d = depth || 58;                                   // d가 작을수록 성이 얕음
+  var wall = 'M 100,0 C 76,' + d + ' 24,' + (d * 0.82).toFixed(1) + ' 0,0';
+  var fill = 'M 0,0 H 100 C 76,' + d + ' 24,' + (d * 0.82).toFixed(1) + ' 0,0 Z';
   var g = '<g transform="rotate(' + (dir * 90) + ' 50 50)">';
-  g += '<path d="M -4,-4 H 104 V 15 Q 50,47 -4,15 Z" fill="url(#cgCity)"/>';
-  g += '<path d="M -4,15 Q 50,47 104,15" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="round"/>';
-  g += house(15,11) + house(32,8) + house(50,9) + house(67,12) + house(84,14);
-  if (pennant) g += shield(70, 26);
+  g += '<path d="' + fill + '" fill="url(#cgCity)"/>';
+  g += '<path d="' + wall + '" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="butt"/>';
+  if (d >= 54) g += house(10,6) + house(28,8) + house(46,12) + house(64,11) + house(84,7);
+  else         g += house(14,4) + house(38,7) + house(60,7) + house(82,4);
+  if (pennant) g += shield(41, d >= 54 ? 17 : 11);
   g += '</g>';
   return g;
 }
-function cityCorner(rotDeg, pennant){
-  var inner = '<path d="M -4,-4 H 84 A 88 88 0 0 1 -4,84 Z" fill="url(#cgCity)"/>' +
-    '<path d="M 84,-4 A 88 88 0 0 1 -4,84" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="round"/>' +
-    house(10,12) + house(32,9) + house(54,9) + house(10,34) + house(9,55);
-  if (pennant) inner += shield(56, 42);
+function cityCorner(rotDeg, pennant, tight){
+  /* tight=true: 모서리 성을 더 작게 조여 강 타일(R30)처럼 들판 띠가 끊기지 않게 */
+  var wall = tight ? 'M 100,0 C 46,18 18,46 0,100' : 'M 100,0 C 90,52 48,90 0,100';
+  var houses = tight
+    ? (house(10,10) + house(28,8) + house(46,7) + house(8,32) + house(8,56))
+    : (house(10,8) + house(36,7) + house(60,9) + house(8,30) + house(8,54));
+  var inner = '<path d="M 0,0 H 100 ' + (tight ? 'C 46,18 18,46 0,100' : 'C 90,52 48,90 0,100') + ' Z" fill="url(#cgCity)"/>' +
+    '<path d="' + wall + '" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="butt"/>' +
+    houses;
+  if (pennant) inner += shield(tight ? 44 : 34, tight ? 20 : 40);
   return '<g transform="rotate(' + rotDeg + ' 50 50)">' + inner + '</g>';
 }
 function cityBand(pennant){
-  var s = '<path d="M 0,3 Q 50,50 100,3 L 100,97 Q 50,50 0,97 Z" fill="url(#cgCity)"/>' +
-    '<path d="M 0,3 Q 50,50 100,3" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="round"/>' +
-    '<path d="M 0,97 Q 50,50 100,97" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="round"/>' +
-    house(14,40) + house(38,42) + house(68,50) + house(86,40);
-  if (pennant) s += shield(44, 48);
+  var s = '<path d="M 0,0 C 26,42 74,42 100,0 L 100,100 C 74,58 26,58 0,100 Z" fill="url(#cgCity)"/>' +
+    '<path d="M 0,0 C 26,42 74,42 100,0" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="butt"/>' +
+    '<path d="M 100,100 C 74,58 26,58 0,100" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="butt"/>' +
+    house(10,38) + house(36,44) + house(64,40) + house(86,34);
+  if (pennant) s += shield(44, 40);
   return s;
 }
 function cityThree(pennant){
-  var s = '<path d="M -4,-4 H 104 V 104 Q 50,56 -4,104 Z" fill="url(#cgCity)"/>' +
-    '<path d="M 104,104 Q 50,56 -4,104" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="round"/>' +
-    house(12,18) + house(44,11) + house(76,18) + house(14,50) + house(78,50) + house(46,70);
-  if (pennant) s += shield(24, 30);
+  var s = '<path d="M 0,0 H 100 V 100 C 70,62 30,62 0,100 Z" fill="url(#cgCity)"/>' +
+    '<path d="M 100,100 C 70,62 30,62 0,100" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="butt"/>' +
+    house(12,16) + house(44,10) + house(76,16) + house(12,46) + house(76,46) + house(44,58);
+  if (pennant) s += shield(22, 30);
   return s;
 }
 function cityFull(pennant){
-  var s = '<rect x="-4" y="-4" width="108" height="108" fill="url(#cgCity)"/>' +
-    house(12,16) + house(50,11) + house(84,22) + house(16,50) + house(70,50) + house(20,80) + house(80,82);
-  if (pennant) s += shield(43, 42);
+  var s = '<rect x="0" y="0" width="100" height="100" fill="url(#cgCity)"/>' +
+    house(12,16) + house(46,10) + house(80,18) + house(16,50) + house(68,50) + house(20,80) + house(78,80);
+  if (pennant) s += shield(43, 40);
   return s;
 }
 function roadPath(d){
@@ -231,17 +249,25 @@ function pond(big){
          '<ellipse cx="' + (big ? 44 : 45) + '" cy="' + (big ? 37 : 36) + '" rx="' + (big ? 6 : 5) + '" ry="3.2" fill="#c7e8fc" opacity=".85"/>' +
          '<path d="M 60,30 q 7,-5 10,1" fill="none" stroke="#3a8a3f" stroke-width="2.2" stroke-linecap="round"/>';
 }
-function cloisterArt(cx, cy){
-  return '<g transform="translate(' + cx + ',' + cy + ')"><rect x="-12" y="-4" width="24" height="16" rx="2" fill="#f6ead0" stroke="#8f6b3c" stroke-width="2.4"/>' +
-    '<path d="M -15,-4 L 0,-17 L 15,-4 Z" fill="#c8643a" stroke="#8f6b3c" stroke-width="2" stroke-linejoin="round"/>' +
-    '<path d="M 0,-17 V -24 M -4,-21 H 4" stroke="#7a5a30" stroke-width="2.4" stroke-linecap="round"/>' +
-    '<rect x="-3" y="2" width="6" height="10" fill="#8f6b3c"/></g>';
+/* 수도원 그림 — 어느 타일에서나 '들판에 홀로 선 수도원 교회' 하나로 뚜렷하게 보이도록
+   (강 다리 옆의 작은 집 모양과 헷갈리지 않게 큰 지붕·십자가·문을 또렷하게) */
+function cloisterArt(cx, cy, s){
+  s = s || 1;
+  return '<g transform="translate(' + cx + ',' + cy + ') scale(' + s + ')">' +
+    '<ellipse cx="0" cy="18" rx="18" ry="4.2" fill="#5d8a35" opacity=".4"/>' +
+    '<rect x="-14" y="-4" width="28" height="19" rx="2" fill="#fbf1d9" stroke="#6b4a24" stroke-width="2.8"/>' +
+    '<path d="M -18,-4 L 0,-20 L 18,-4 Z" fill="#b9532e" stroke="#6b4a24" stroke-width="2.6" stroke-linejoin="round"/>' +
+    '<path d="M 0,-20 V -31 M -6,-25.5 H 6" stroke="#4e331a" stroke-width="3.4" stroke-linecap="round"/>' +
+    '<rect x="-4" y="4" width="8" height="11" rx="1.4" fill="#6b4a24"/>' +
+    '<circle cx="0" cy="-7" r="2.6" fill="#6b4a24" opacity=".55"/>' +
+    '</g>';
 }
+var CLOISTER_SCALE = { B00:1.28, B12:1.05, R25:0.80 };
 
 var CITY_ART = {
   B01: [function(){ return cityCap(0,false); }],
   B02: [function(){ return cityCap(0,false); }, function(){ return cityCap(2,false); }],
-  B03: [function(){ return cityCap(0,false); }, function(){ return cityCap(1,false); }],
+  B03: [function(){ return cityCap(0,false,38); }, function(){ return cityCap(1,false,38); }],
   B04: [function(){ return cityBand(false); }],
   B05: [function(){ return cityBand(true); }],
   B06: [function(){ return cityCorner(0,false); }],
@@ -257,9 +283,10 @@ var CITY_ART = {
   B20: [function(){ return cityCorner(0,false); }],
   B21: [function(){ return cityCorner(0,true); }],
   B23: [function(){ return cityCap(0,false); }],
-  R26: [function(){ return cityCap(0,false); }],
-  R29: [function(){ return cityCap(0,false); }, function(){ return cityCap(2,false); }],
-  R30: [function(){ return cityCorner(90,false); }]
+  /* 강 타일의 성은 강과 사이에 들판 띠가 남도록 얕게(강 건너 들판과 구분) */
+  R26: [function(){ return cityCap(0,false,42); }],
+  R29: [function(){ return cityCap(0,false,42); }, function(){ return cityCap(2,false,42); }],
+  R30: [function(){ return cityCorner(90,false,true); }]
 };
 var ROAD_ART = {
   B12: function(){ return roadPath('M50,100 L50,44'); },
@@ -276,7 +303,7 @@ var ROAD_ART = {
   B23: function(){ return roadPath('M-4,50 L104,50') + roadPath('M50,50 L50,104') + junction(); },
   B24: function(){ return roadPath('M50,-4 L50,104') + roadPath('M-4,50 L104,50') + junction(); },
   R25: function(){ return roadPath('M50,-4 L50,104') + bridge(); },
-  R26: function(){ return roadPath('M50,40 L50,104') + bridge(); },
+  R26: function(){ return roadPath('M50,52 L50,104') + bridge(); },
   R31: function(){ return roadPath('M50,-4 L50,104') + bridge(); },
   R32: function(){ return roadPath('M50,-4 Q50,50 104,50'); }
 };
@@ -304,7 +331,7 @@ function artFor(typeId){
   if (RIVER_ART[typeId]) s += RIVER_ART[typeId]();
   (CITY_ART[typeId] || []).forEach(function(fn){ s += fn(); });
   if (ROAD_ART[typeId]) s += ROAD_ART[typeId]();
-  if (d.cloister) s += cloisterArt(d.cloister.a[0] * 100, d.cloister.a[1] * 100);
+  if (d.cloister) s += cloisterArt(d.cloister.a[0] * 100, d.cloister.a[1] * 100, CLOISTER_SCALE[typeId] || 1);
   // 테두리
   s += '<rect x="0.5" y="0.5" width="99" height="99" fill="none" stroke="rgba(60,70,40,.28)" stroke-width="1"/>';
   ART_CACHE[typeId] = s;
@@ -333,11 +360,13 @@ function svgMeeple(colorKey, plain){
 /* =========================================================
    4. 게임 상태 · 엔진
    ========================================================= */
-var prefs = { n:2, colors:['red','blue','yellow','green','black'], river:false };
+var prefs = { n:2, colors:['red','blue','yellow','green','black'], river:false, farmers:true, names:[] };
 var S = null;                 // 게임 상태
 var root = null;              // 모듈 컨테이너
-var cb = { onHome:null, openManual:null };
+var cb = { onHome:null, openManual:null, onNewGame:null };
 var ui = {};
+var history = [];             // 되돌리기 스냅샷 스택 (모든 상황)
+var HISTORY_MAX = 240;
 
 function shuffle(arr){
   var a = arr.slice();
@@ -351,7 +380,10 @@ function shuffle(arr){
 function makeBoard(){
   S.board = new Map();
   S.players = [];
-  for (var i=0;i<prefs.n;i++) S.players.push({ color: prefs.colors[i], score:0, meeples:7, name:'플레이어 ' + (i+1) });
+  for (var i=0;i<prefs.n;i++){
+    var nm = (prefs.names && prefs.names[i]) ? String(prefs.names[i]).trim() : '';
+    S.players.push({ color: prefs.colors[i], score:0, meeples:7, name: nm || ('플레이어 ' + (i+1)) });
+  }
   S.cur = 0;
   S.meeples = [];
   S.closedRoots = new Set();
@@ -378,7 +410,8 @@ function buildDeck(){
 }
 
 function startGame(){
-  S = { screen:'game', riverOn: !!prefs.river };
+  S = { screen:'game', riverOn: !!prefs.river, farmersOn: !!prefs.farmers };
+  history = [];
   makeBoard();
   S.deck = buildDeck();
   if (S.riverOn){
@@ -536,6 +569,14 @@ function computeFeatures(board){
       } else if (et === 'F'){
         var fa = c.g.fieldSlot['F' + d], fb = n.g.fieldSlot['F' + OPP[d]];
         if (fa !== undefined && fb !== undefined) union(nidField(c.x, c.y, fa), nidField(nx, ny, fb));
+      } else if (et === 'V'){
+        /* 강은 들판을 가른다 — 강을 사이에 둔 반대편이 아니라, 같은 기슭(절반)끼리만 잇는다.
+           강 타일끼리 변을 맞대면 강의 위쪽 기슭은 위쪽 기슭끼리, 아래쪽 기슭은 아래쪽 기슭끼리 이어진다. */
+        for (var vs=0; vs<2; vs++){
+          var va = c.g.fieldSlot['V' + d + ',' + vs];
+          var vb = n.g.fieldSlot['V' + OPP[d] + ',' + (1 - vs)];
+          if (va !== undefined && vb !== undefined) union(nidField(c.x, c.y, va), nidField(nx, ny, vb));
+        }
       }
     }
   });
@@ -598,6 +639,7 @@ function majority(meeples){
   return Object.keys(cnt).filter(function(p){ return cnt[p] === mx; }).map(Number);
 }
 function colorName(p){ return COLORS[S.players[p].color].name; }
+function playerName(p){ var pl = S.players[p]; return (pl && pl.name) ? pl.name : colorName(p); }
 function removeMeeples(list){
   list.forEach(function(m){
     S.players[m.p].meeples++;
@@ -624,7 +666,7 @@ function scoreCompleted(){
   return { F:F, events:events, closedRoots:closedRoots };
 }
 function eventText(ev){
-  var who = ev.winners.map(colorName).join(' · ');
+  var who = ev.winners.map(playerName).join(' · ');
   var icon = ev.kind === 'city' ? '🏰' : ev.kind === 'road' ? '🛣️' : ev.kind === 'cloister' ? '⛪' : '🌾';
   var nm = ev.kind === 'city' ? '성 완성' : ev.kind === 'road' ? '길 완성' : ev.kind === 'cloister' ? '수도원 완성' : '농부 점수';
   return icon + ' ' + who + ' ' + nm + ' +' + ev.pts + '점' + (ev.detail ? ' (' + ev.detail + ')' : '');
@@ -637,29 +679,95 @@ function meepleOptions(){
   var F2 = computeFeatures(S.board);
   var opts = [];
   var closed = S.closedRoots;
+  var seen = {};   // 같은 연결 지형(돌아서 이어진 경우 등)은 한 번만
+  function fresh(kind, r){ var k = kind + '|' + r; if (seen[k]) return false; seen[k] = true; return true; }
   g.cities.forEach(function(c, i){
     var n = nidCity(x, y, i), r = F2.find(n), comp = F2.comps.city.get(r);
-    if (comp && !comp.meeples.length && !closed.has(r)) opts.push({ kind:'city', node:n, label:'성에 기사 놓기', a:c.a });
+    if (comp && !comp.meeples.length && !closed.has(r) && fresh('city', r)) opts.push({ kind:'city', node:n, label:'성에 기사 놓기', a:c.a });
   });
   g.roads.forEach(function(c, i){
     var n = nidRoad(x, y, i), r = F2.find(n), comp = F2.comps.road.get(r);
-    if (comp && !comp.meeples.length && !closed.has(r)) opts.push({ kind:'road', node:n, label:'길에 강도 놓기', a:c.a });
+    if (comp && !comp.meeples.length && !closed.has(r) && fresh('road', r)) opts.push({ kind:'road', node:n, label:'길에 강도 놓기', a:c.a });
   });
   if (g.cloister){
     var n = nidCloister(x, y), comp = F2.comps.cloister.get(n);
     if (comp && !comp.meeples.length && !closed.has(n)) opts.push({ kind:'cloister', node:n, label:'수도원에 수도승 놓기', a:g.cloister.a });
   }
-  g.fields.forEach(function(f, i){
-    var n = nidField(x, y, i), r = F2.find(n), comp = F2.comps.field.get(r);
-    if (comp && !comp.meeples.length && !closed.has(r)) opts.push({ kind:'field', node:n, label:'들판에 농부 눕히기 (게임 끝에 점수)', a:f.a });
-  });
+  if (S.farmersOn){
+    g.fields.forEach(function(f, i){
+      var n = nidField(x, y, i), r = F2.find(n), comp = F2.comps.field.get(r);
+      /* 연결된 들판(강 같은 기슭을 따라 이어진 들판 포함) 어디에라도 미플이 있으면 놓을 수 없다 */
+      if (comp && !comp.meeples.length && !closed.has(r) && fresh('field', r)) opts.push({ kind:'field', node:n, label:'들판에 농부 눕히기 (게임 끝에 점수)', a:f.a });
+    });
+  }
   return opts;
+}
+
+/* =========================================================
+   4b. 되돌리기 스냅샷 (배치 전 취소 · 모든 상황 ↩ 되돌리기)
+   ========================================================= */
+function cloneData(o){ return JSON.parse(JSON.stringify(o)); }
+function snapshotState(){
+  if (!S) return null;
+  return cloneData({
+    board: Array.from(S.board.entries()),
+    deck: S.deck, riverDeck: S.riverDeck,
+    riverTip: S.riverTip, lastRiverTurn: S.lastRiverTurn,
+    players: S.players, cur: S.cur, meeples: S.meeples,
+    closedRoots: Array.from(S.closedRoots), log: S.log,
+    lastPlaced: S.lastPlaced, placed: S.placed, step: S.step,
+    current: S.current, rot: S.rot, riverOn: S.riverOn, farmersOn: S.farmersOn
+  });
+}
+function pushHistory(){
+  if (!S || S.screen !== 'game') return;
+  var sn = snapshotState();
+  if (!sn) return;
+  history.push(sn);
+  if (history.length > HISTORY_MAX) history.shift();
+}
+function restoreState(sn){
+  S.board = new Map(sn.board);
+  S.deck = sn.deck.slice(); S.riverDeck = sn.riverDeck.slice();
+  S.riverTip = sn.riverTip ? Object.assign({}, sn.riverTip) : null;
+  S.lastRiverTurn = sn.lastRiverTurn;
+  S.players = sn.players.map(function(p){ return Object.assign({}, p); });
+  S.cur = sn.cur;
+  S.meeples = sn.meeples.map(function(m){ return Object.assign({}, m); });
+  S.closedRoots = new Set(sn.closedRoots);
+  S.log = sn.log.slice();
+  S.lastPlaced = sn.lastPlaced ? Object.assign({}, sn.lastPlaced) : null;
+  S.placed = sn.placed ? Object.assign({}, sn.placed) : null;
+  S.step = sn.step;
+  S.current = sn.current ? Object.assign({}, sn.current) : null;
+  S.rot = sn.rot;
+  S.riverOn = sn.riverOn; S.farmersOn = sn.farmersOn;
+  S.screen = 'game'; S.over = null; S.finalEvents = [];
+  S.dragMoved = false;
+  S.opts = (S.step === 'meeple' && S.placed) ? meepleOptions() : [];
+}
+function canUndo(){ return !!(S && history.length); }
+function undo(){
+  if (!S || !history.length) return false;
+  var wasOver = (S.screen === 'over');
+  var sn = history.pop();
+  restoreState(sn);
+  if (wasOver || !ui.plane) {
+    renderGame();
+    updateAll();
+    requestAnimationFrame(function(){ autoFit(); });
+  } else {
+    updateAll();
+    fitNow();
+  }
+  return true;
 }
 
 function placeTile(x, y){
   if (!S || S.screen !== 'game' || S.step !== 'place' || !S.current) return;
   var typeId = S.current.typeId, rot = S.rot;
   if (legalCells(typeId, rot).indexOf(key(x, y)) < 0) return;
+  pushHistory();
   S.board.set(key(x, y), { typeId: typeId, rot: rot });
   S.lastPlaced = { x:x, y:y };
   if (TILE[typeId].river && S.riverTip){
@@ -678,7 +786,7 @@ function placeTile(x, y){
   S.step = 'meeple';
   S.opts = meepleOptions();
   if (S.players[S.cur].meeples <= 0 || !S.opts.length){
-    if (S.players[S.cur].meeples <= 0) S.log.unshift('미플이 없어서 ' + colorName(S.cur) + '는 건너뛰어요');
+    if (S.players[S.cur].meeples <= 0) S.log.unshift('미플이 없어서 ' + playerName(S.cur) + '는 건너뛰어요');
     else if (!res.events.length) S.log.unshift('');
     finishTurn();
     return;
@@ -692,6 +800,7 @@ function placeMeeple(node){
   var opt = null;
   for (var i=0; i<S.opts.length; i++) if (S.opts[i].node === node) opt = S.opts[i];
   if (!opt) return;
+  pushHistory();
   S.players[S.cur].meeples--;
   S.meeples.push({ p:S.cur, kind:opt.kind, node:opt.node, x:S.placed.x, y:S.placed.y, a:opt.a });
   var res = scoreCompleted();
@@ -701,7 +810,7 @@ function placeMeeple(node){
   });
   finishTurn();
 }
-function skipMeeple(){ if (S && S.step === 'meeple') finishTurn(); }
+function skipMeeple(){ if (S && S.step === 'meeple'){ pushHistory(); finishTurn(); } }
 
 function finishTurn(){
   S.step = 'place';
@@ -740,7 +849,7 @@ function endGame(){
   });
   var completeCities = new Set();
   F.comps.city.forEach(function(c){ if (!c.open) completeCities.add(c.root); });
-  F.comps.field.forEach(function(f){
+  if (S.farmersOn) F.comps.field.forEach(function(f){
     if (!f.meeples.length) return;
     var names = [];
     f.cityRoots.forEach(function(r){ if (completeCities.has(r)) names.push(r); });
@@ -783,33 +892,44 @@ function injectStyle(){
   var style = document.createElement('style');
   style.id = 'cgStyle';
   style.textContent = [
-    '.cg-root{position:absolute;inset:0;overflow:hidden;font-family:inherit;color:#1c2740;}',
-    /* 설정 */
-    '.cg-setup{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 12%,#fffaf0 0%,#e9eff9 62%,#dde6f4 100%);}',
-    '.cg-setup-card{width:min(780px,94%);max-height:calc(100% - 20px);background:#fff;border-radius:22px;border:2px solid #e2e8f4;box-shadow:0 18px 46px rgba(25,40,90,.18);padding:16px 26px 18px;display:flex;flex-direction:column;gap:11px;overflow:hidden;}',
-    '.cg-setup-head{text-align:center;}',
-    '.cg-logo{font-size:29px;font-weight:900;letter-spacing:-.6px;color:#20305c;}',
-    '.cg-tag{font-size:13.5px;color:#63718c;font-weight:700;margin-top:2px;}',
-    '.cg-set-row{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;}',
-    '.cg-set-label{font-size:14.5px;font-weight:900;color:#23365f;}',
+    '.cg-root{position:absolute;inset:0;overflow:hidden;font-family:inherit;color:#3b2c1c;}',
+    '.cg-body{position:absolute;left:0;right:0;top:48px;bottom:0;overflow:hidden;}',
+    /* 설정 — 따뜻한 카드형 */
+    '.cg-setup{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px 14px;background:radial-gradient(1100px 420px at 50% -150px, rgba(255,253,246,.95) 0%, rgba(255,253,246,0) 72%),radial-gradient(900px 520px at 50% 118%, rgba(190,144,86,.28) 0%, rgba(190,144,86,0) 70%),linear-gradient(180deg,#F7F1E5 0%,#F1E7D5 55%,#E6D8BF 100%);}',
+    '.cg-setup-card{width:min(880px,96%);max-height:100%;background:linear-gradient(180deg,#FFFDF9 0%,#FBF3E4 100%);border:1.5px solid #E3D1B2;border-radius:24px;box-shadow:0 18px 40px rgba(92,64,30,.2), inset 0 2px 0 rgba(255,255,255,.92);padding:13px 24px 15px;display:flex;flex-direction:column;gap:9px;overflow:hidden;}',
+    '.cg-setup-head{display:flex;align-items:center;gap:12px;}',
+    '.cg-logo-badge{width:52px;height:52px;flex:0 0 auto;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:29px;background:radial-gradient(circle at 30% 25%,#FFF8E8,#ECD9B8);border:1.5px solid #DCC7A2;box-shadow:0 3px 0 #CBB48E;}',
+    '.cg-logo{font-size:25px;font-weight:900;letter-spacing:-.6px;color:#3A2A17;line-height:1.15;}',
+    '.cg-tag{font-size:12.5px;color:#8A7354;font-weight:700;margin-top:1px;}',
+    '.cg-set-row{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:10px;}',
+    '.cg-set-label{font-size:14px;font-weight:900;color:#5B4222;}',
     '.cg-seg{display:flex;gap:8px;}',
-    '.cg-seg-btn{height:42px;min-width:72px;border-radius:12px;font-size:16px;font-weight:900;background:#f1f5fc;border:2px solid #d3dcee;color:#24365f;}',
-    '.cg-seg-btn.on{background:linear-gradient(180deg,#2a63e0,#1b46b0);border-color:#16388f;color:#fff;box-shadow:0 3px 0 #12307e;}',
-    '.cg-set-players{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;}',
-    '.cg-pcolor{display:flex;align-items:center;gap:6px;background:#f4f7fd;border:1.5px solid #dbe3f2;border-radius:12px;padding:5px 9px;}',
-    '.cg-pcolor .nm{font-size:13.5px;font-weight:800;color:#34456c;min-width:56px;}',
-    '.cg-dotchip{width:26px;height:26px;border-radius:50%;border:3px solid transparent;box-shadow:0 2px 4px rgba(0,0,0,.2);}',
-    '.cg-dotchip.on{border-color:#1c2a48;transform:scale(1.1);}',
-    '.cg-set-river{display:flex;align-items:center;gap:10px;}',
-    '.cg-toggle{height:42px;min-width:104px;border-radius:12px;font-size:15px;font-weight:900;background:#eef2f8;border:2px solid #d3dcee;color:#4a5875;}',
-    '.cg-toggle.on{background:linear-gradient(180deg,#39a5ec,#1f7cc9);border-color:#155f9e;color:#fff;box-shadow:0 3px 0 #12507f;}',
-    '.cg-hint{font-size:12px;color:#6e7c96;line-height:1.4;font-weight:600;}',
-    '.cg-set-flow{display:flex;justify-content:center;gap:8px;font-size:13px;font-weight:800;color:#3a4c76;background:#f3f7fe;border:1.5px dashed #c3d3ef;border-radius:12px;padding:8px 10px;}',
-    '.cg-set-flow span:nth-child(even){color:#8ea1c4;}',
-    '.cg-start-btn{align-self:center;height:48px;min-width:220px;font-size:18px;border-radius:14px;}',
+    '.cg-seg-btn{height:38px;min-width:72px;border-radius:12px;font-size:15.5px;font-weight:900;background:#FFFDF8;border:1.5px solid #DECDB1;color:#5A4327;box-shadow:0 2px 0 #D8C5A5;}',
+    '.cg-seg-btn.on{background:linear-gradient(180deg,#CF6C42,#B1502A);border-color:#8E3C1C;color:#fff;box-shadow:0 3px 0 #7B3115;}',
+    '.cg-set-players{display:flex;flex-direction:column;gap:5px;}',
+    '.cg-prow-set{display:flex;align-items:center;gap:8px;background:#FFF9EF;border:1.5px solid #E7D8BF;border-radius:12px;padding:3px 8px;height:36px;}',
+    '.cg-prow-set .cg-dot{width:15px;height:15px;}',
+    '.cg-name-in{flex:0 0 132px;height:28px;border-radius:8px;border:1.5px solid #E2D2B8;background:#fff;padding:0 8px;font-family:inherit;font-size:13px;font-weight:800;color:#3B2C1C;-webkit-user-select:text;user-select:text;}',
+    '.cg-name-in:focus{outline:none;border-color:#C4603A;box-shadow:0 0 0 2px rgba(196,96,58,.18);}',
+    '.cg-colors{display:flex;gap:5px;margin-left:auto;}',
+    '.cg-dotchip{width:26px;height:26px;border-radius:50%;border:2.5px solid transparent;box-shadow:0 2px 4px rgba(60,40,20,.22);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900;line-height:1;}',
+    '.cg-dotchip.on{border-color:#3B2C1C;box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(59,44,28,.35);}',
+    '.cg-ext-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}',
+    '.cg-ext-btn{display:flex;align-items:center;gap:9px;height:50px;padding:0 12px;border-radius:14px;text-align:left;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;}',
+    '.cg-ext-btn .ic{font-size:22px;line-height:1;flex:0 0 auto;}',
+    '.cg-ext-btn .tx{display:flex;flex-direction:column;line-height:1.2;min-width:0;}',
+    '.cg-ext-btn .tx b{font-size:14px;font-weight:900;color:#4A3418;}',
+    '.cg-ext-btn .tx small{font-size:11px;font-weight:700;color:#95805F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cg-ext-btn .sw{margin-left:auto;flex:0 0 auto;height:24px;padding:0 9px;border-radius:999px;background:#EFE4D1;color:#8B7555;font-size:11.5px;font-weight:900;display:inline-flex;align-items:center;}',
+    '.cg-ext-btn.on{background:linear-gradient(180deg,#FFF9EE,#F7ECDA);border-color:#C4603A;box-shadow:0 2px 0 #A54C28;}',
+    '.cg-ext-btn.on .sw{background:#C4603A;color:#fff;}',
+    '.cg-ext-hint{margin-top:4px;font-size:11px;font-weight:700;color:#8A7354;line-height:1.35;}',
+    '.cg-set-flow{display:flex;justify-content:center;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#6B5334;background:#F8EFE0;border:1.5px dashed #DCC8A6;border-radius:12px;padding:7px 10px;}',
+    '.cg-set-flow span:nth-child(even){color:#B09A78;}',
+    '.cg-start-btn{align-self:center;height:46px;min-width:240px;font-size:17.5px;border-radius:14px;}',
     /* 게임 레이아웃 */
-    '.cg-game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:8px;padding:8px;overflow:hidden;}',
-    '.cg-board-wrap{position:relative;border-radius:16px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 28% 18%,#d5e8b6 0%,#b3d48d 48%,#93bc6a 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4),inset 0 8px 26px rgba(40,70,20,.2);}',
+    '.cg-game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:8px;padding:8px 10px 10px;overflow:hidden;}',
+    '.cg-board-wrap{position:relative;border-radius:18px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 28% 18%,#d5e8b6 0%,#b3d48d 48%,#93bc6a 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),inset 0 8px 26px rgba(40,70,20,.2),0 8px 20px rgba(92,64,30,.14);}',
     '.cg-plane{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;}',
     '.cg-tile{position:absolute;width:64px;height:64px;border-radius:2px;overflow:hidden;}',
     '.cg-tile.last::after{content:"";position:absolute;inset:0;border:3px solid rgba(255,255,255,.85);border-radius:3px;box-shadow:0 0 0 2px rgba(30,60,30,.45) inset;pointer-events:none;animation:cgLast 1.4s ease-out;}',
@@ -818,60 +938,76 @@ function injectStyle(){
     '.cg-mark{position:absolute;border-radius:9px;border:3px dashed rgba(255,255,255,.95);background:rgba(255,255,255,.3);box-shadow:0 0 0 2px rgba(20,60,20,.4),inset 0 0 14px rgba(255,255,255,.6);cursor:pointer;overflow:hidden;animation:cgPulse 1.15s infinite;z-index:3;}',
     '.cg-mark .cg-svg-tile{opacity:.55;}',
     '@keyframes cgPulse{0%,100%{box-shadow:0 0 0 2px rgba(20,60,20,.4),inset 0 0 14px rgba(255,255,255,.6);}50%{box-shadow:0 0 0 4px rgba(255,255,255,.95),inset 0 0 18px rgba(255,255,255,.9);}}',
-    '.cg-meeple{position:absolute;pointer-events:none;z-index:6;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4));}',
-    '.cg-meeple svg{display:block;width:100%;height:100%;}',
-    '.cg-meeple.farmer{transform:rotate(90deg) scale(.9);transform-origin:50% 50%;}',
-    '.cg-spot{position:absolute;width:28px;height:28px;margin-left:-14px;margin-top:-14px;border-radius:50%;background:rgba(255,255,255,.96);border:3px solid #1f4bb8;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:8;box-shadow:0 3px 9px rgba(0,0,0,.35);animation:cgPulse2 1.05s infinite;}',
-    '.cg-spot svg{width:18px;height:20px;display:block;}',
-    '@keyframes cgPulse2{0%,100%{box-shadow:0 3px 9px rgba(0,0,0,.35),0 0 0 0 rgba(31,75,184,.55);}50%{box-shadow:0 3px 9px rgba(0,0,0,.35),0 0 0 7px rgba(31,75,184,0);}}',
+    /* 놓은 뒤 미플 — 플레이어 색 입체 미플 + 역할 배지, 농부는 눕힘 */
+    '.cg-meeple{position:absolute;pointer-events:none;z-index:6;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45));}',
+    '.cg-meeple .cg-mbody{width:100%;height:100%;transform-origin:50% 50%;}',
+    '.cg-meeple .cg-mbody svg{display:block;width:100%;height:100%;}',
+    '.cg-meeple.farmer .cg-mbody{transform:rotate(90deg) scale(.92);}',
+    '.cg-mbadge{position:absolute;right:-5px;bottom:-4px;width:17px;height:17px;border-radius:50%;background:#fff;border:2px solid var(--kc,#888);font-size:9.5px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.4);}',
+    '.cg-meeple.farmer .cg-mbadge{right:auto;left:50%;bottom:-13px;margin-left:-8.5px;}',
+    /* 놓기 전 선택 버튼 — 지형별 색·아이콘·이름표 */
+    '.cg-spot{position:absolute;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px 0 5px;border-radius:999px;background:#FFFFFF;border:2px solid var(--kc,#3E63D6);color:#2B2118;font-size:11.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;cursor:pointer;z-index:8;transform:translate(-50%,-50%);box-shadow:0 3px 9px rgba(0,0,0,.4),0 0 0 2.5px rgba(255,255,255,.85);animation:cgPulse2 1.15s infinite;}',
+    '.cg-spot .cg-spot-ic{font-size:13px;line-height:1;}',
+    '.cg-spot:active{transform:translate(-50%,-50%) scale(.94);}',
+    '@keyframes cgPulse2{0%,100%{box-shadow:0 3px 9px rgba(0,0,0,.4),0 0 0 2.5px rgba(255,255,255,.85),0 0 0 2.5px rgba(255,255,255,0);}50%{box-shadow:0 3px 9px rgba(0,0,0,.4),0 0 0 2.5px rgba(255,255,255,.98),0 0 0 8px rgba(255,255,255,0);}}',
     '.cg-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:5px;z-index:9;}',
-    '.cg-zoom button{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.94);border:2px solid #cfd9ec;font-size:19px;font-weight:900;color:#23365f;box-shadow:0 3px 8px rgba(20,30,60,.25);}',
+    '.cg-zoom button{width:40px;height:40px;border-radius:12px;background:rgba(255,253,248,.95);border:1.5px solid #DECDB1;font-size:19px;font-weight:900;color:#5A4327;box-shadow:0 3px 8px rgba(60,40,20,.25);}',
     '.cg-zoom button:active{transform:scale(.94);}',
     /* 오른쪽 패널 */
     '.cg-panel{display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden;}',
-    '.cg-panel section{background:#fff;border-radius:14px;border:2px solid #e2e8f4;box-shadow:0 4px 10px rgba(25,40,90,.07);padding:8px 10px;}',
-    '.cg-turn{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;}',
-    '.cg-turn-who{display:flex;align-items:center;gap:7px;font-size:17px;font-weight:900;color:#1b2a4a;}',
-    '.cg-dot{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.15);flex:0 0 auto;}',
-    '.cg-step{font-size:12.5px;font-weight:800;color:#3b548c;line-height:1.35;}',
+    '.cg-panel section{background:linear-gradient(180deg,#FFFDF9,#FBF3E5);border-radius:16px;border:1.5px solid #E6D6BC;box-shadow:0 4px 10px rgba(92,64,30,.08);padding:8px 10px;}',
+    '.cg-turn{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;}',
+    '.cg-turn-who{display:flex;align-items:center;gap:7px;font-size:16.5px;font-weight:900;color:#3A2A17;min-width:0;}',
+    '.cg-turn-who #cgTurnName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cg-undo{margin-left:auto;flex:0 0 auto;height:30px;padding:0 10px;border-radius:10px;font-size:12.5px;font-weight:900;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;white-space:nowrap;}',
+    '.cg-undo.cancel{border-color:#C4603A;color:#9C4424;}',
+    '.cg-undo:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-undo:disabled{opacity:.4;}',
+    '.cg-dot{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px rgba(60,40,20,.18);flex:0 0 auto;}',
+    '.cg-step{font-size:12.5px;font-weight:800;color:#7A5E38;line-height:1.38;}',
     '.cg-draw{flex:0 0 auto;}',
-    '.cg-draw-head{font-size:12.5px;font-weight:900;color:#5a6a88;margin-bottom:5px;display:flex;align-items:center;gap:6px;}',
-    '.cg-src{font-size:10.5px;font-weight:900;color:#fff;background:#2f8bd6;border-radius:999px;padding:1px 7px;}',
+    '.cg-draw-head{font-size:12px;font-weight:900;color:#8A7354;margin-bottom:5px;display:flex;align-items:center;gap:6px;}',
+    '.cg-src{font-size:10.5px;font-weight:900;color:#fff;background:#2F8BD6;border-radius:999px;padding:1px 7px;}',
     '.cg-src:empty{display:none;}',
     '.cg-draw-body{display:flex;gap:9px;align-items:center;}',
-    '.cg-preview{width:104px;height:104px;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#cfe3b0;box-shadow:0 3px 8px rgba(20,40,20,.25);}',
+    '.cg-preview{width:112px;height:112px;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#cfe3b0;box-shadow:0 3px 8px rgba(20,40,20,.25),0 0 0 2px #fff;}',
     '.cg-preview svg{display:block;width:100%;height:100%;}',
-    '.cg-preview.dim{opacity:.45;}',
+    '.cg-preview.dim{opacity:.5;}',
     '.cg-draw-side{display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-width:0;}',
-    '.cg-rot-btn,.cg-skip-btn{height:38px;font-size:13.5px;padding:0 8px;border-radius:11px;}',
+    '.cg-rot-btn,.cg-skip-btn{height:40px;font-size:13.5px;padding:0 8px;border-radius:11px;}',
     '.cg-deck{flex:0 0 auto;}',
-    '.cg-deck-row{display:flex;align-items:baseline;gap:5px;font-size:13px;font-weight:800;color:#4a5b7d;}',
-    '.cg-deck-row b{font-size:19px;color:#1c2a48;font-variant-numeric:tabular-nums;}',
+    '.cg-deck-row{display:flex;align-items:baseline;gap:5px;font-size:13px;font-weight:800;color:#7A6444;}',
+    '.cg-deck-row b{font-size:19px;color:#3A2A17;font-variant-numeric:tabular-nums;}',
     '.cg-deck-river b{color:#1d6fb8;}',
-    '.cg-players{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:5px;overflow:hidden;}',
-    '.cg-prow{display:grid;grid-template-columns:16px 58px minmax(0,1fr) auto;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;border:2px solid transparent;}',
-    '.cg-prow.cur{background:#eef4ff;border-color:#b9d0fb;}',
-    '.cg-prow .cg-pname{font-size:12.5px;font-weight:900;color:#32446b;}',
+    '.cg-players{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden;}',
+    '.cg-prow{display:grid;grid-template-columns:15px minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:3px 6px;border-radius:10px;border:1.5px solid transparent;}',
+    '.cg-prow.cur{background:#FFF2E2;border-color:#E9C7A0;}',
+    '.cg-prow .cg-pname{font-size:12.5px;font-weight:900;color:#4A3418;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '.cg-pips{display:flex;gap:3px;align-items:center;}',
     '.cg-pips i{width:9px;height:9px;border-radius:50%;display:block;box-shadow:inset 0 -1px 0 rgba(0,0,0,.25);}',
     '.cg-pips i.off{opacity:.17;box-shadow:none;}',
-    '.cg-score{font-size:22px;font-weight:900;color:#16264c;font-variant-numeric:tabular-nums;min-width:34px;text-align:right;}',
-    '.cg-log{flex:0 0 auto;height:70px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;}',
-    '.cg-log div{font-size:11.5px;font-weight:800;color:#43537a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.cg-log div:first-child{color:#16439c;}',
-    /* 종료 화면 */
-    '.cg-over{position:absolute;inset:0;background:rgba(16,26,56,.6);display:flex;align-items:center;justify-content:center;z-index:30;}',
-    '.cg-over-card{width:min(720px,94%);max-height:calc(100% - 20px);background:#fff;border-radius:22px;border:2px solid #e2e8f4;box-shadow:0 22px 60px rgba(0,0,0,.4);padding:16px 22px 16px;display:flex;flex-direction:column;gap:9px;overflow:hidden;}',
-    '.cg-over-title{font-size:24px;font-weight:900;color:#1b2a4a;text-align:center;}',
-    '.cg-over-sub{font-size:12.5px;font-weight:700;color:#67758f;text-align:center;margin-top:-4px;}',
+    '.cg-score{font-size:21px;font-weight:900;color:#3A2A17;font-variant-numeric:tabular-nums;min-width:32px;text-align:right;}',
+    '.cg-log{flex:0 0 auto;height:64px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;}',
+    '.cg-log div{font-size:11.5px;font-weight:800;color:#7A6444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cg-log div:first-child{color:#9C4424;}',
+    '.cg-log .cg-log-empty{color:#B09A78;font-weight:700;}',
+    '.cg-log .cg-log-empty:first-child{color:#B09A78;}',
+    /* 종료 화면 — 따뜻한 카드형 */
+    '.cg-game-over{grid-template-columns:minmax(0,1fr);}',
+    '.cg-over{position:absolute;inset:0;background:rgba(46,30,12,.5);display:flex;align-items:center;justify-content:center;z-index:40;padding:10px;}',
+    '.cg-over-card{width:min(760px,96%);max-height:100%;background:linear-gradient(180deg,#FFFDF9,#FBF2E2);border-radius:24px;border:1.5px solid #E3D1B2;box-shadow:0 24px 60px rgba(20,12,2,.5), inset 0 2px 0 rgba(255,255,255,.9);padding:14px 22px 15px;display:flex;flex-direction:column;gap:7px;overflow:hidden;}',
+    '.cg-over-badge{width:50px;height:50px;margin:0 auto;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:27px;background:radial-gradient(circle at 30% 25%,#FFF8E8,#F1DFC0);border:1.5px solid #DCC7A2;box-shadow:0 3px 0 #CBB48E;}',
+    '.cg-over-title{font-size:23px;font-weight:900;color:#3A2A17;text-align:center;letter-spacing:-.5px;}',
+    '.cg-over-win{font-size:16.5px;font-weight:900;color:#9C4424;text-align:center;}',
+    '.cg-over-sub{font-size:12px;font-weight:700;color:#8A7354;text-align:center;}',
     '.cg-rank{display:flex;flex-direction:column;gap:6px;overflow:hidden;}',
-    '.cg-rrow{display:grid;grid-template-columns:34px 18px 66px 1fr auto;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#f5f8fe;border:2px solid #e1e8f5;}',
-    '.cg-rrow.win{background:linear-gradient(90deg,#fff7dc,#fffdf4);border-color:#f0cf72;}',
-    '.cg-rrow .rk{font-size:17px;font-weight:900;color:#4a5b7d;text-align:center;}',
-    '.cg-rrow .rn{font-size:14.5px;font-weight:900;color:#24365f;}',
-    '.cg-rrow .rb{font-size:11.5px;font-weight:700;color:#5f6f8e;line-height:1.35;}',
-    '.cg-rrow .rt{font-size:24px;font-weight:900;color:#16264c;font-variant-numeric:tabular-nums;}',
-    '.cg-over-btns{display:flex;justify-content:center;gap:10px;margin-top:2px;}'
+    '.cg-rrow{display:grid;grid-template-columns:34px 16px 96px 1fr auto;align-items:center;gap:8px;padding:6px 10px;border-radius:13px;background:#FFF9EF;border:1.5px solid #E6D6BC;}',
+    '.cg-rrow.win{background:linear-gradient(90deg,#FFF3D4,#FFFBF0);border-color:#E4BC63;}',
+    '.cg-rrow .rk{font-size:17px;font-weight:900;color:#8A6B3A;text-align:center;}',
+    '.cg-rrow .rn{font-size:14.5px;font-weight:900;color:#3A2A17;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cg-rrow .rb{font-size:11.5px;font-weight:700;color:#8A7354;line-height:1.35;}',
+    '.cg-rrow .rt{font-size:24px;font-weight:900;color:#3A2A17;font-variant-numeric:tabular-nums;}',
+    '.cg-over-btns{display:flex;justify-content:center;gap:10px;margin-top:2px;flex-wrap:wrap;}'
   ].join('\n');
   document.head.appendChild(style);
 }
@@ -884,7 +1020,11 @@ function ensurePrefsColors(){
     }
   }
   if (prefs.colors.length > prefs.n) prefs.colors = prefs.colors.slice(0, prefs.n);
+  if (!Array.isArray(prefs.names)) prefs.names = [];
+  while (prefs.names.length < prefs.n) prefs.names.push('');
 }
+function prefName(i){ var nm = prefs.names && prefs.names[i]; return (nm && String(nm).trim()) ? String(nm).trim() : ('플레이어 ' + (i+1)); }
+function cgHeader(){ return (window.BG_APP && window.BG_APP.headerHTML) ? window.BG_APP.headerHTML('carcassonne') : ''; }
 
 function renderSetup(){
   injectStyle();
@@ -892,33 +1032,68 @@ function renderSetup(){
   ensurePrefsColors();
   var html = '' +
   '<div class="cg-root">' +
+    cgHeader() +
+    '<div class="cg-body">' +
     '<div class="cg-setup"><div class="cg-setup-card">' +
-      '<div class="cg-setup-head"><div class="cg-logo">🏰 카르카손</div>' +
-      '<div class="cg-tag">타일을 이어 도시 · 길 · 수도원을 완성하고, 미플을 놓아 점수를 얻어요!</div></div>' +
+      '<div class="cg-setup-head">' +
+        '<div class="cg-logo-badge" aria-hidden="true">🏰</div>' +
+        '<div><div class="cg-logo">카르카손</div>' +
+        '<div class="cg-tag">타일을 이어 성 · 길 · 수도원을 완성하고, 미플을 놓아 점수를 얻어요!</div></div>' +
+      '</div>' +
       '<div class="cg-set-row"><div class="cg-set-label">인원수</div><div class="cg-seg" id="cgSetN">' +
         [2,3,4,5].map(function(n){ return '<button type="button" class="cg-seg-btn' + (n === prefs.n ? ' on' : '') + '" data-n="' + n + '">' + n + '명</button>'; }).join('') +
       '</div></div>' +
-      '<div class="cg-set-row"><div class="cg-set-label">플레이어 색</div><div class="cg-set-players" id="cgSetColors"></div></div>' +
-      '<div class="cg-set-row"><div class="cg-set-label">강 확장</div><div class="cg-set-river">' +
-        '<button type="button" id="cgSetRiver" class="cg-toggle' + (prefs.river ? ' on' : '') + '">' + (prefs.river ? '🌊 켜짐' : '꺼짐') + '</button>' +
-        '<span class="cg-hint">강 타일 12장(샘 → 호수). 시작 타일 대신 샘에서 시작해요. 강은 마지막 강 타일의 열린 끝에 옆·아래로만 이어 놓고(위로 거슬러 오르지 않음), 같은 방향으로 연달아 꺾을 수 없어요.</span>' +
-      '</div></div>' +
+      '<div class="cg-set-row"><div class="cg-set-label">플레이어</div><div class="cg-set-players" id="cgSetPlayers"></div></div>' +
+      '<div class="cg-set-row"><div class="cg-set-label">확장 규칙</div>' +
+        '<div><div class="cg-ext-grid">' +
+          '<button type="button" id="cgSetRiver" class="cg-ext-btn' + (prefs.river ? ' on' : '') + '" aria-pressed="' + (prefs.river ? 'true' : 'false') + '">' +
+            '<span class="ic" aria-hidden="true">🌊</span><span class="tx"><b>강 확장</b><small>강 타일 12장 · 샘 → 호수</small></span><span class="sw">' + (prefs.river ? '켜짐' : '꺼짐') + '</span></button>' +
+          '<button type="button" id="cgSetFarmers" class="cg-ext-btn' + (prefs.farmers ? ' on' : '') + '" aria-pressed="' + (prefs.farmers ? 'true' : 'false') + '">' +
+            '<span class="ic" aria-hidden="true">🌾</span><span class="tx"><b>농부 규칙</b><small>들판에 농부 미플 · 게임 끝에 성 1개당 3점</small></span><span class="sw">' + (prefs.farmers ? '켜짐' : '꺼짐') + '</span></button>' +
+        '</div>' +
+        '<div class="cg-ext-hint">강은 열린 강 끝에 옆·아래로만 이어 가고 같은 방향 연속 굽이는 안 돼요. · 농부 규칙을 끄면 들판에는 미플을 놓지 않아요.</div></div>' +
+      '</div>' +
       '<div class="cg-set-flow"><span>① 타일 놓기</span><span>→</span><span>② 미플 놓기 (선택)</span><span>→</span><span>③ 완성된 길·성·수도원 점수</span></div>' +
       '<button type="button" id="cgSetStart" class="pill-btn primary cg-start-btn">게임 시작 ▶</button>' +
     '</div></div>' +
+    '</div>' +
   '</div>';
   root.innerHTML = html;
 
-  var colorBox = root.querySelector('#cgSetColors');
-  function drawColors(){
-    colorBox.innerHTML = '';
+  var pbox = root.querySelector('#cgSetPlayers');
+  function drawPlayers(){
+    pbox.innerHTML = '';
     for (var i=0; i<prefs.n; i++){
-      var wrap = document.createElement('div');
-      wrap.className = 'cg-pcolor';
-      var nm = document.createElement('span');
-      nm.className = 'nm';
-      nm.textContent = '플레이어 ' + (i + 1);
-      wrap.appendChild(nm);
+      var row = document.createElement('div');
+      row.className = 'cg-prow-set';
+      var dot = document.createElement('span');
+      dot.className = 'cg-dot';
+      dot.style.background = COLORS[prefs.colors[i]].main;
+      dot.title = COLORS[prefs.colors[i]].name;
+      row.appendChild(dot);
+
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'cg-name-in';
+      inp.maxLength = 10;
+      inp.value = prefName(i);
+      inp.setAttribute('data-p', i);
+      inp.setAttribute('aria-label', '플레이어 ' + (i+1) + ' 이름');
+      inp.setAttribute('autocomplete', 'off');
+      inp.setAttribute('autocorrect', 'off');
+      inp.setAttribute('spellcheck', 'false');
+      inp.addEventListener('input', function(e){
+        var pi = +e.target.getAttribute('data-p');
+        prefs.names[pi] = e.target.value;
+      });
+      inp.addEventListener('blur', function(e){
+        var pi = +e.target.getAttribute('data-p');
+        if (!String(e.target.value).trim()) { prefs.names[pi] = ''; e.target.value = '플레이어 ' + (pi+1); }
+      });
+      row.appendChild(inp);
+
+      var colors = document.createElement('div');
+      colors.className = 'cg-colors';
       COLOR_ORDER.forEach(function(ck){
         var b = document.createElement('button');
         b.type = 'button';
@@ -927,20 +1102,24 @@ function renderSetup(){
         b.title = COLORS[ck].name;
         b.setAttribute('data-p', i);
         b.setAttribute('data-c', ck);
+        b.setAttribute('aria-label', COLORS[ck].name + ' 선택');
+        b.setAttribute('aria-pressed', prefs.colors[i] === ck ? 'true' : 'false');
+        if (prefs.colors[i] === ck) b.textContent = '✓';
         (function(pi){
           b.addEventListener('click', function(){
             var j = prefs.colors.indexOf(ck);
             if (j >= 0 && j !== pi){ var t = prefs.colors[pi]; prefs.colors[pi] = ck; prefs.colors[j] = t; }
             else prefs.colors[pi] = ck;
-            drawColors();
+            drawPlayers();
           });
         })(i);
-        wrap.appendChild(b);
+        colors.appendChild(b);
       });
-      colorBox.appendChild(wrap);
+      row.appendChild(colors);
+      pbox.appendChild(row);
     }
   }
-  drawColors();
+  drawPlayers();
 
   root.querySelector('#cgSetN').addEventListener('click', function(e){
     var b = e.target.closest('[data-n]'); if (!b) return;
@@ -952,16 +1131,64 @@ function renderSetup(){
     prefs.river = !prefs.river;
     renderSetup();
   });
+  root.querySelector('#cgSetFarmers').addEventListener('click', function(){
+    prefs.farmers = !prefs.farmers;
+    renderSetup();
+  });
   root.querySelector('#cgSetStart').addEventListener('click', startGame);
 }
 
 /* =========================================================
    6. 화면 — 게임
    ========================================================= */
+var KIND_META = {
+  city:     { label:'기사',   ic:'🛡', color:'#3E63D6' },
+  road:     { label:'강도',   ic:'🛣', color:'#B8731E' },
+  cloister: { label:'수도승', ic:'⛪', color:'#7A47B8' },
+  field:    { label:'농부',   ic:'🌾', color:'#2F8A45' }
+};
+function meepleHTML(m){
+  var col = S.players[m.p].color;
+  var left = (m.x + m.a[0]) * CELL, top = (m.y + m.a[1]) * CELL;
+  var farmer = m.kind === 'field';
+  var sz = 27, h = 29;
+  var meta = KIND_META[m.kind] || KIND_META.field;
+  return '<div class="cg-meeple k-' + m.kind + (farmer ? ' farmer' : '') + '" style="left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + sz + 'px;height:' + h + 'px;margin-left:' + (-sz / 2) + 'px;margin-top:' + (-h + 7) + 'px;--kc:' + meta.color + '" title="' + COLORS[col].name + ' ' + meta.label + '">' +
+    '<div class="cg-mbody">' + svgMeeple(col) + '</div>' +
+    '<span class="cg-mbadge" aria-hidden="true">' + meta.ic + '</span></div>';
+}
+function spotHTML(o, x, y){
+  var meta = KIND_META[o.kind] || KIND_META.field;
+  return '<div class="cg-spot" data-node="' + o.node + '" data-kind="' + o.kind + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;--kc:' + meta.color + '" title="' + o.label + '">' +
+    '<span class="cg-spot-ic" aria-hidden="true">' + meta.ic + '</span><span class="cg-spot-lb">' + meta.label + '</span></div>';
+}
+function layoutSpots(pts){
+  for (var it = 0; it < 48; it++){
+    var moved = false;
+    for (var a = 0; a < pts.length; a++) for (var b = a + 1; b < pts.length; b++){
+      var dx = pts[b].x - pts[a].x, dy = pts[b].y - pts[a].y;
+      var ox = 60 - Math.abs(dx), oy = 28 - Math.abs(dy);
+      if (ox > 0 && oy > 0){
+        moved = true;
+        if (ox <= oy){ var px = (dx >= 0 ? 1 : -1) * ox / 2; pts[a].x -= px; pts[b].x += px; }
+        else { var py = (dy >= 0 ? 1 : -1) * oy / 2; pts[a].y -= py; pts[b].y += py; }
+      }
+    }
+    if (!moved) break;
+  }
+  var cx = (S.placed.x + 0.5) * CELL, cy = (S.placed.y + 0.5) * CELL;
+  pts.forEach(function(p){
+    p.x = Math.max(cx - 84, Math.min(cx + 84, p.x));
+    p.y = Math.max(cy - 60, Math.min(cy + 60, p.y));
+  });
+}
+
 function renderGame(){
   injectStyle();
   root.innerHTML = '' +
   '<div class="cg-root">' +
+    cgHeader() +
+    '<div class="cg-body">' +
     '<div class="cg-game">' +
       '<div class="cg-board-wrap" id="cgBoardWrap">' +
         '<div class="cg-plane" id="cgPlane"></div>' +
@@ -973,7 +1200,8 @@ function renderGame(){
       '</div>' +
       '<aside class="cg-panel">' +
         '<section class="cg-turn">' +
-          '<div class="cg-turn-who"><span class="cg-dot" id="cgTurnDot"></span><span id="cgTurnName">차례</span></div>' +
+          '<div class="cg-turn-who"><span class="cg-dot" id="cgTurnDot"></span><span id="cgTurnName">차례</span>' +
+            '<button type="button" id="cgUndo" class="cg-undo" disabled>↩ 되돌리기</button></div>' +
           '<div class="cg-step" id="cgStepText"></div>' +
         '</section>' +
         '<section class="cg-draw">' +
@@ -994,6 +1222,7 @@ function renderGame(){
         '<section class="cg-log" id="cgLog"></section>' +
       '</aside>' +
     '</div>' +
+    '</div>' +
   '</div>';
 
   ui = {
@@ -1003,6 +1232,7 @@ function renderGame(){
     turnDot: root.querySelector('#cgTurnDot'),
     turnName: root.querySelector('#cgTurnName'),
     stepText: root.querySelector('#cgStepText'),
+    undo: root.querySelector('#cgUndo'),
     preview: root.querySelector('#cgPreview'),
     drawSrc: root.querySelector('#cgDrawSrc'),
     rotate: root.querySelector('#cgRotate'),
@@ -1014,6 +1244,7 @@ function renderGame(){
     log: root.querySelector('#cgLog')
   };
 
+  ui.undo.addEventListener('click', function(){ undo(); });
   ui.rotate.addEventListener('click', function(){
     if (!S || S.step !== 'place' || !S.current) return;
     S.rot = (S.rot + 1) % 4;
@@ -1022,7 +1253,7 @@ function renderGame(){
   ui.skip.addEventListener('click', skipMeeple);
 
   ui.plane.addEventListener('click', function(e){
-    if (S.dragMoved) return;
+    if (S && S.dragMoved) return;
     var mk = e.target.closest ? e.target.closest('.cg-mark') : null;
     if (mk){
       var c = mk.getAttribute('data-cell').split(',');
@@ -1068,32 +1299,13 @@ function updateBoard(){
               tileSVG(S.current.typeId, S.rot) + '</div>';
     });
   }
-  S.meeples.forEach(function(m){
-    var col = S.players[m.p].color;
-    var left = (m.x + m.a[0]) * CELL, top = (m.y + m.a[1]) * CELL;
-    var farmer = m.kind === 'field';
-    var sz = farmer ? 22 : 25;
-    html += '<div class="cg-meeple' + (farmer ? ' farmer' : '') + '" style="left:' + left + 'px;top:' + top + 'px;width:' + (sz + 3) + 'px;height:' + (sz + 3) + 'px;margin-left:' + (-(sz + 3) / 2) + 'px;margin-top:' + (-(sz + 3) + 3) + 'px" title="' + COLORS[col].name + ' ' + kindName(m.kind) + '">' + svgMeeple(col) + '</div>';
-  });
+  S.meeples.forEach(function(m){ html += meepleHTML(m); });
   if (S.step === 'meeple' && S.placed){
     var pts = (S.opts || []).map(function(o){
       return { o:o, x:(S.placed.x + o.a[0]) * CELL, y:(S.placed.y + o.a[1]) * CELL };
     });
-    // 표시가 겹치지 않게 서로 밀어 낸다
-    for (var it=0; it<10; it++){
-      for (var a=0; a<pts.length; a++) for (var b=a+1; b<pts.length; b++){
-        var dx = pts[b].x - pts[a].x, dy = pts[b].y - pts[a].y;
-        var d = Math.sqrt(dx*dx + dy*dy) || 0.01, minD = 22;
-        if (d < minD){
-          var push = (minD - d) / 2, ux = dx / d, uy = dy / d;
-          pts[a].x -= ux * push; pts[a].y -= uy * push;
-          pts[b].x += ux * push; pts[b].y += uy * push;
-        }
-      }
-    }
-    pts.forEach(function(pt){
-      html += '<div class="cg-spot" data-node="' + pt.o.node + '" data-kind="' + pt.o.kind + '" style="left:' + pt.x.toFixed(1) + 'px;top:' + pt.y.toFixed(1) + 'px" title="' + pt.o.label + '">' + svgMeeple(S.players[S.cur].color, true) + '</div>';
-    });
+    layoutSpots(pts);
+    pts.forEach(function(pt){ html += spotHTML(pt.o, pt.x, pt.y); });
   }
   ui.plane.innerHTML = html;
 }
@@ -1101,8 +1313,16 @@ function updateBoard(){
 function updatePanel(){
   var pl = S.players[S.cur], col = COLORS[pl.color];
   ui.turnDot.style.background = col.main;
-  ui.turnName.textContent = col.name + ' 차례';
+  ui.turnName.textContent = playerName(S.cur) + ' 차례';
   ui.turnName.style.color = col.dark;
+
+  /* 되돌리기 — 미플 단계에서는 '타일 배치 취소'로 동작 */
+  if (ui.undo){
+    ui.undo.disabled = !canUndo();
+    var isMeeple = (S.step === 'meeple');
+    ui.undo.textContent = isMeeple ? '↩ 타일 배치 취소' : '↩ 되돌리기';
+    ui.undo.classList.toggle('cancel', isMeeple);
+  }
 
   var stepMsg;
   if (S.step === 'place'){
@@ -1112,7 +1332,7 @@ function updatePanel(){
       stepMsg = '① 반짝이는 칸을 눌러 타일을 놓으세요. (⟳ 회전)';
     }
   } else {
-    stepMsg = '② 미플을 놓을 자리를 누르거나 「미플 건너뛰기」를 누르세요.';
+    stepMsg = '② 미플을 놓을 지형(기사·강도·수도승' + (S.farmersOn ? '·농부' : '') + ')을 누르세요. 안 놓으려면 「미플 건너뛰기」.';
   }
   ui.stepText.textContent = stepMsg;
 
@@ -1136,15 +1356,14 @@ function updatePanel(){
   if (S.riverDeck.length){ ui.deckRiver.hidden = false; ui.deckRiverN.textContent = S.riverDeck.length; }
   else ui.deckRiver.hidden = true;
 
-  // 플레이어 목록
   var ph = '';
   S.players.forEach(function(p, i){
     var c = COLORS[p.color];
     var pips = '';
     for (var k=0;k<7;k++) pips += '<i class="' + (k < p.meeples ? '' : 'off') + '" style="background:' + c.main + '"></i>';
-    ph += '<div class="cg-prow' + (i === S.cur ? ' cur' : '') + '">' +
+    ph += '<div class="cg-prow' + (i === S.cur ? ' cur' : '') + '" title="' + c.name + '">' +
       '<span class="cg-dot" style="background:' + c.main + '"></span>' +
-      '<span class="cg-pname">' + c.name + '</span>' +
+      '<span class="cg-pname">' + htmlEsc(p.name) + '</span>' +
       '<span class="cg-pips" title="남은 미플 ' + p.meeples + '/7">' + pips + '</span>' +
       '<span class="cg-score">' + p.score + '</span>' +
       '</div>';
@@ -1155,11 +1374,13 @@ function updatePanel(){
   var shown = 0;
   for (var i=0; i<S.log.length && shown < 3; i++){
     if (!S.log[i]) continue;
-    lh += '<div>' + S.log[i] + '</div>';
+    lh += '<div>' + htmlEsc(S.log[i]) + '</div>';
     shown++;
   }
+  if (!shown) lh = '<div class="cg-log-empty">점수 · 완성 기록이 여기에 보여요</div>';
   ui.log.innerHTML = lh;
 }
+function htmlEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 
 /* =========================================================
    7. 게임판 보기 — 자동 맞춤 · 드래그 · 핀치 · 휠
@@ -1236,60 +1457,68 @@ function zoomBy(factor, cx, cy){
   applyView();
 }
 
+var PZ = { wrap:null, pointers:new Map(), drag:null, bound:false, pt:null };
 function attachBoardPanZoom(wrap){
-  var pointers = new Map();
-  var drag = null;
+  PZ.wrap = wrap;
+  PZ.pointers = new Map();
+  PZ.drag = null;
   function pt(e){ var r = wrap.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  PZ.pt = pt;
   wrap.addEventListener('pointerdown', function(e){
+    if (!S) return;
     if (e.target.closest && e.target.closest('.cg-zoom')) return;
-    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if (pointers.size === 1){
-      drag = { mode:'pan', sx:e.clientX, sy:e.clientY, tx:S.view.tx, ty:S.view.ty };
+    PZ.pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if (PZ.pointers.size === 1){
+      PZ.drag = { mode:'pan', sx:e.clientX, sy:e.clientY, tx:S.view.tx, ty:S.view.ty };
       S.dragMoved = false;
-    } else if (pointers.size === 2){
-      var arr = Array.from(pointers.values());
-      drag = { mode:'pinch', d0: Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1,
-               scale0: S.view.scale, tx0: S.view.tx, ty0: S.view.ty,
-               mid0: pt({ clientX:(arr[0].x + arr[1].x) / 2, clientY:(arr[0].y + arr[1].y) / 2 }) };
+    } else if (PZ.pointers.size === 2){
+      var arr = Array.from(PZ.pointers.values());
+      PZ.drag = { mode:'pinch', d0: Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1,
+                  scale0: S.view.scale, tx0: S.view.tx, ty0: S.view.ty,
+                  mid0: pt({ clientX:(arr[0].x + arr[1].x) / 2, clientY:(arr[0].y + arr[1].y) / 2 }) };
       S.dragMoved = true;
     }
   });
-  window.addEventListener('pointermove', function(e){
-    if (!pointers.has(e.pointerId) || !drag || !S) return;
-    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if (drag.mode === 'pan' && pointers.size === 1){
-      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-      if (Math.abs(dx) + Math.abs(dy) > 7) S.dragMoved = true;
-      S.view.tx = drag.tx + dx; S.view.ty = drag.ty + dy;
-      applyView();
-    } else if (drag.mode === 'pinch' && pointers.size >= 2){
-      var arr = Array.from(pointers.values());
-      var d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
-      var ns = Math.max(0.3, Math.min(2.8, drag.scale0 * d / drag.d0));
-      var mid = pt({ clientX:(arr[0].x + arr[1].x) / 2, clientY:(arr[0].y + arr[1].y) / 2 });
-      var wx = (drag.mid0.x - drag.tx0) / drag.scale0, wy = (drag.mid0.y - drag.ty0) / drag.scale0;
-      S.view.scale = ns;
-      S.view.tx = mid.x - wx * ns;
-      S.view.ty = mid.y - wy * ns;
-      applyView();
-    }
-  });
-  function up(e){
-    pointers.delete(e.pointerId);
-    if (pointers.size === 0) drag = null;
-    else if (pointers.size === 1 && drag && drag.mode === 'pinch'){
-      var arr = Array.from(pointers.values());
-      drag = { mode:'pan', sx:arr[0].x, sy:arr[0].y, tx:S.view.tx, ty:S.view.ty };
-    }
-  }
-  window.addEventListener('pointerup', up);
-  window.addEventListener('pointercancel', up);
   wrap.addEventListener('wheel', function(e){
+    if (!S) return;
     e.preventDefault();
     var f = Math.pow(1.0016, -e.deltaY);
     var p = pt(e);
     zoomBy(f, p.x, p.y);
   }, { passive:false });
+  if (!PZ.bound){
+    PZ.bound = true;
+    window.addEventListener('pointermove', function(e){
+      if (!PZ.pointers.has(e.pointerId) || !PZ.drag || !S || !PZ.wrap) return;
+      PZ.pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+      if (PZ.drag.mode === 'pan' && PZ.pointers.size === 1){
+        var dx = e.clientX - PZ.drag.sx, dy = e.clientY - PZ.drag.sy;
+        if (Math.abs(dx) + Math.abs(dy) > 7) S.dragMoved = true;
+        S.view.tx = PZ.drag.tx + dx; S.view.ty = PZ.drag.ty + dy;
+        applyView();
+      } else if (PZ.drag.mode === 'pinch' && PZ.pointers.size >= 2){
+        var arr = Array.from(PZ.pointers.values());
+        var d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
+        var ns = Math.max(0.3, Math.min(2.8, PZ.drag.scale0 * d / PZ.drag.d0));
+        var mid = PZ.pt({ clientX:(arr[0].x + arr[1].x) / 2, clientY:(arr[0].y + arr[1].y) / 2 });
+        var wx = (PZ.drag.mid0.x - PZ.drag.tx0) / PZ.drag.scale0, wy = (PZ.drag.mid0.y - PZ.drag.ty0) / PZ.drag.scale0;
+        S.view.scale = ns;
+        S.view.tx = mid.x - wx * ns;
+        S.view.ty = mid.y - wy * ns;
+        applyView();
+      }
+    });
+    function up(e){
+      PZ.pointers.delete(e.pointerId);
+      if (PZ.pointers.size === 0) PZ.drag = null;
+      else if (PZ.pointers.size === 1 && PZ.drag && PZ.drag.mode === 'pinch'){
+        var arr = Array.from(PZ.pointers.values());
+        PZ.drag = { mode:'pan', sx:arr[0].x, sy:arr[0].y, tx:S.view.tx, ty:S.view.ty };
+      }
+    }
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
 }
 
 /* =========================================================
@@ -1310,52 +1539,53 @@ function renderOver(){
     if (r.add.field) parts.push('농부 +' + r.add.field);
     var detail = '게임 중 ' + r.base + '점' + (parts.length ? ' · 최종 +' + (r.add.city + r.add.road + r.add.cloister + r.add.field) + ' (' + parts.join(', ') + ')' : ' · 최종 추가 없음');
     rows += '<div class="cg-rrow' + (isWin ? ' win' : '') + '">' +
-      '<span class="rk">' + (isWin && ov.winners.length > 1 ? '🤝' : rankIcon[i] || (i + 1)) + '</span>' +
+      '<span class="rk">' + (isWin && ov.winners.length > 1 ? '🤝' : (rankIcon[i] || (i + 1))) + '</span>' +
       '<span class="cg-dot" style="background:' + c.main + '"></span>' +
-      '<span class="rn">' + c.name + '</span>' +
-      '<span class="rb">' + detail + '</span>' +
+      '<span class="rn">' + htmlEsc(r.name) + '</span>' +
+      '<span class="rb">' + htmlEsc(detail) + '</span>' +
       '<span class="rt">' + r.total + '</span>' +
       '</div>';
   });
-  var winNames = ov.winners.map(function(idx){ return colorName(idx); }).join(', ');
-  var eHtml = '';
-  S.finalEvents.slice(0, 6).forEach(function(ev){ eHtml += '<div>' + eventText(ev) + '</div>'; });
+  var winNames = ov.winners.map(function(idx){ return (S.players[idx] && S.players[idx].name) ? S.players[idx].name : colorName(idx); }).join(', ');
 
   root.innerHTML = '' +
   '<div class="cg-root">' +
-    '<div class="cg-game">' +
-      '<div class="cg-board-wrap" id="cgBoardWrap"><div class="cg-plane" id="cgPlane"></div></div>' +
-      '<aside class="cg-panel"><section class="cg-log">' + eHtml + '</section></aside>' +
-    '</div>' +
-    '<div class="cg-over"><div class="cg-over-card">' +
-      '<div class="cg-over-title">🏁 게임 종료! ' + (ov.winners.length > 1 ? '🤝 공동 우승: ' + winNames : '🏆 우승: ' + winNames) + '</div>' +
-      '<div class="cg-over-sub">최종 점수 = 게임 중 점수 + 남은 미완성 지형(도로·성·수도원) + 농부(들판에 닿은 완성된 성 1개당 3점)</div>' +
-      '<div class="cg-rank">' + rows + '</div>' +
-      '<div class="cg-over-btns">' +
-        '<button type="button" class="pill-btn primary" id="cgOverAgain">🔄 새 게임</button>' +
-        '<button type="button" class="pill-btn ghost" id="cgOverHome">🏠 홈으로</button>' +
+    cgHeader() +
+    '<div class="cg-body">' +
+      '<div class="cg-game cg-game-over">' +
+        '<div class="cg-board-wrap" id="cgBoardWrap"><div class="cg-plane" id="cgPlane"></div></div>' +
       '</div>' +
-    '</div></div>' +
+      '<div class="cg-over"><div class="cg-over-card">' +
+        '<div class="cg-over-badge" aria-hidden="true">🏁</div>' +
+        '<div class="cg-over-title">게임 종료!</div>' +
+        '<div class="cg-over-win">' + (ov.winners.length > 1 ? '🤝 공동 우승: ' + htmlEsc(winNames) : '🏆 우승: ' + htmlEsc(winNames)) + '</div>' +
+        '<div class="cg-over-sub">최종 점수 = 게임 중 점수 + 남은 미완성 지형(도로·성·수도원)' + (S.farmersOn ? ' + 농부(들판에 닿은 완성된 성 1개당 3점)' : ' · 농부 규칙 꺼짐') + '</div>' +
+        '<div class="cg-rank">' + rows + '</div>' +
+        '<div class="cg-over-btns">' +
+          (canUndo() ? '<button type="button" class="pill-btn ghost" id="cgOverUndo">↩ 마지막 수 되돌리기</button>' : '') +
+          '<button type="button" class="pill-btn primary" id="cgOverAgain">🔄 새 게임</button>' +
+          '<button type="button" class="pill-btn ghost" id="cgOverHome">🏠 홈으로</button>' +
+        '</div>' +
+      '</div></div>' +
+    '</div>' +
   '</div>';
   ui = { boardWrap: root.querySelector('#cgBoardWrap'), plane: root.querySelector('#cgPlane') };
-  // 종료 화면에도 판을 그대로 보여 준다
   var html = '';
   S.board.forEach(function(t, k){
     var p = k.split(','), x = +p[0], y = +p[1];
     html += '<div class="cg-tile" style="left:' + (x * CELL) + 'px;top:' + (y * CELL) + 'px">' + tileSVG(t.typeId, t.rot) + '</div>';
   });
-  S.meeples.forEach(function(m){
-    var col = S.players[m.p].color;
-    var left = (m.x + m.a[0]) * CELL, top = (m.y + m.a[1]) * CELL;
-    var farmer = m.kind === 'field';
-    var sz = farmer ? 22 : 25;
-    html += '<div class="cg-meeple' + (farmer ? ' farmer' : '') + '" style="left:' + left + 'px;top:' + top + 'px;width:' + (sz + 3) + 'px;height:' + (sz + 3) + 'px;margin-left:' + (-(sz + 3) / 2) + 'px;margin-top:' + (-(sz + 3) + 3) + 'px">' + svgMeeple(col) + '</div>';
-  });
+  S.meeples.forEach(function(m){ html += meepleHTML(m); });
   ui.plane.innerHTML = html;
+  attachBoardPanZoom(ui.boardWrap);
   S.view = { tx:0, ty:0, scale:1 };
   requestAnimationFrame(function(){ autoFit(); });
-  root.querySelector('#cgOverAgain').addEventListener('click', function(){ renderSetup(); });
-  root.querySelector('#cgOverHome').addEventListener('click', function(){ if (cb.onHome) cb.onHome(); });
+  var again = root.querySelector('#cgOverAgain');
+  if (again) again.addEventListener('click', function(){ renderSetup(); });
+  var home = root.querySelector('#cgOverHome');
+  if (home) home.addEventListener('click', function(){ if (cb.onHome) cb.onHome(); });
+  var back = root.querySelector('#cgOverUndo');
+  if (back) back.addEventListener('click', function(){ undo(); });
 }
 
 /* =========================================================
@@ -1370,7 +1600,7 @@ var MANUAL_HTML = '' +
 '<li><b>지형 타일 72장</b>(시작 타일 1장 포함) — 시작 타일은 뒷면이 어두워요.</li>' +
 '<li><b>강 타일 12장</b> — 샘·호수 포함. 강을 쓰면 시작 타일 대신 <b>샘 타일</b>을 시작 자리에 놓고, 시작 타일은 상자에 넣습니다.</li>' +
 '<li>미플은 색마다 8개지만 1개는 점수 표시용이라 <b>실제로 놓을 수 있는 미플은 각자 7개</b>입니다. 이 앱에서는 7개로 시작해요.</li>' +
-'<li>인원수는 2~5명. 이 앱은 <b>빨강·파랑·노랑·초록·검정</b> 5색 중 색을 골라요.</li></ul>' +
+'<li>인원수는 2~5명. 이 앱은 <b>빨강·파랑·노랑·초록·검정</b> 5색 중 색을 고르고, 플레이어 이름도 바꿀 수 있어요(기본 이름: 플레이어 1, 2, 3…).</li></ul>' +
 
 '<h2>🔄 내 턴에 하는 일 (항상 이 순서)</h2><ol>' +
 '<li><b>타일 1장 놓기</b> — 뽑은 타일을 이미 놓인 타일에 변을 맞대어 놓아요. 반드시 놓아야 해요. 놓을 수 없는 타일이면 상자에 넣고 새로 뽑아요.</li>' +
@@ -1404,7 +1634,10 @@ var MANUAL_HTML = '' +
 '<h2>🌾 농부와 들판 (게임 끝에만)</h2><ul>' +
 '<li>초록 지형이 들판이에요. 도로·성·강이 들판을 나눠요.</li>' +
 '<li>들판에 미플을 눕혀 놓으면 농부예요. 농부는 게임 중에는 점수가 없고 <b>게임이 끝날 때만</b> 셉니다: <b>그 들판에 닿아 있는 완성된 성 1개당 3점</b>.</li>' +
-'<li>한 들판에 농부가 여럿이면 도로·성과 같은 다수결을 써요. 다른 농부가 있는 들판에는 새 농부를 놓을 수 없어요.</li>' +
+'<li>한 들판에 농부가 여럿이면 도로·성과 같은 다수결을 써요. <b>이미 미플이 있는 들판과 연결된 들판</b>에는 새 농부를 놓을 수 없어요.</li>' +
+'<li>강 확장을 켜면 강이 들판을 갈라요. 강을 사이에 둔 양쪽 들판은 서로 다른 들판이고, <b>강의 같은 기슭을 따라 이어진 들판</b>은 같은 들판이에요. 샘·호수 둘레는 호수를 돌아갈 수 있어 하나로 이어져요.</li>' +
+'<li>놓을 때는 끊어져 있던 들판도 나중에 타일을 이어 붙여 하나로 이어질 수 있어요(규칙대로 허용). 이어지면 한 들판으로 세요.</li>' +
+'<li>설정 화면에서 <b>농부 규칙</b>을 끄면 들판에는 미플을 놓지 않고 농부 점수도 세지 않아요.</li>' +
 '<li>농부는 게임이 끝날 때까지 회수되지 않아요. 미플 7개 중 몇 개를 농부로 묶어 둘지가 전략의 핵심!</li></ul>' +
 
 '<h2>🌊 강 (The River) — 강 확장을 켜면</h2><ul>' +
@@ -1412,7 +1645,8 @@ var MANUAL_HTML = '' +
 '<li>샘 타일을 가운데에 놓고, 나머지 강 타일 10장을 섞어 뒤에 <b>호수</b>를 맨 아래 둬요. 강 타일 12장을 다 놓을 때까지는 일반 타일이 아니라 <b>강 더미</b>에서 뽑아요.</li>' +
 '<li>강 타일은 마지막에 놓인 강 타일의 <b>열린 강 끝</b>에 이어서 놓아요(강은 강과 만나야 해요). 이 앱에서는 강이 <b>옆이나 아래로만</b> 이어지고, 위로 거슬러 오르는 칸에는 놓을 수 없어요.</li>' +
 '<li>굽이 타일 두 장이 <b>같은 쪽으로 연달아 꺾여</b> 강이 되돌아오는 모양도 놓을 수 없어요.</li>' +
-'<li>미플은 평소처럼 강 타일의 도로·성·들판에 놓을 수 있어요. 강 위에는 못 놓아요.</li></ul>' +
+'<li>미플은 평소처럼 강 타일의 도로·성·들판에 놓을 수 있어요. 강 위에는 못 놓아요.</li>' +
+'<li><b>강과 들판</b>: 강은 들판을 갈라요. 강 건너 편(반대 기슭)의 들판은 서로 다른 들판이지만, 강 타일과 변을 맞대면 <b>같은 기슭의 들판끼리</b> 이어져요. 샘·호수는 둘레를 돌아갈 수 있어 양쪽 기슭이 하나의 들판으로 이어져요.</li></ul>' +
 
 '<h2>🏁 게임 종료와 최종 점수</h2><ul>' +
 '<li>타일을 모두 놓고 더 뽑을 수 없으면 게임이 끝나요.</li>' +
@@ -1435,7 +1669,9 @@ var MANUAL_HTML = '' +
 '<h2>📱 이 앱 사용법</h2><ul>' +
 '<li><b>타일 옮기기</b>: 게임판을 손가락으로 끌면(드래그) 판이 움직여요. 두 손가락으로 벌리면(핀치) 확대·축소, 오른쪽 아래 <b>＋ － ⤢</b> 버튼으로도 조절할 수 있어요.</li>' +
 '<li><b>회전</b>: 오른쪽 「⟳ 회전」 버튼을 누를 때마다 타일이 90°씩 돌아가요. 반짝이는 칸을 누르면 그 자리에 타일이 놓여요.</li>' +
-'<li><b>미플</b>: 타일을 놓으면 놓을 수 있는 자리에 미플 표시가 반짝여요. 자리를 누르면 미플이 놓이고, 안 놓으려면 「미플 건너뛰기」를 눌러요.</li>' +
+'<li><b>미플</b>: 타일을 놓으면 놓을 수 있는 자리에 지형별 버튼이 보여요 — <b>🛡 기사(파랑) · 🛣 강도(주황) · ⛪ 수도승(보라) · 🌾 농부(초록)</b>. 버튼을 누르면 그 지형에 미플이 놓이고, 안 놓으려면 「미플 건너뛰기」를 눌러요. 놓은 미플은 플레이어 색 입체 미플에 역할 배지가 붙고, 농부는 옆으로 눕혀 보여요.</li>' +
+'<li><b>배치 취소 · 되돌리기</b>: 타일을 놓은 직후에는 「↩ 타일 배치 취소」로 놓기 전으로 돌아가 다른 칸에 놓을 수 있어요. 오른쪽 「↩ 되돌리기」 버튼은 미플 놓기·건너뛰기·점수·게임 종료 직후까지 모든 상황에서 직전으로 되돌려요.</li>' +
+'<li><b>강 확장 · 농부 규칙</b>: 설정 화면의 확장 규칙에서 각각 켜고 끌 수 있어요. 농부 규칙을 끄면 들판에 미플을 놓지 않아요.</li>' +
 '<li><b>점수</b>: 오른쪽 점수판에 항상 실시간 점수가 보여요. 완성된 길·성·수도원은 즉시 점수가 오르고 미플이 돌아와요.</li>' +
 '<li><b>농부 점수</b>: 들판의 농부 점수는 게임이 끝난 뒤 마지막 종료 화면에서 합산해요.</li></ul>';
 
@@ -1452,7 +1688,7 @@ function newGame(){
   renderSetup();
 }
 function unmount(){
-  root = null; S = null; ui = {};
+  root = null; S = null; ui = {}; history = [];
 }
 
 window.BG_GAMES.carcassonne = {
@@ -1475,7 +1711,8 @@ window.BG_GAMES.carcassonne = {
     startGame: startGame,
     prefs: prefs,
     setBoard: function(cells, deck){ // [{x,y,typeId,rot}]
-      S = { screen:'game', riverOn:false };
+      S = { screen:'game', riverOn:false, farmersOn:true };
+      history = [];
       makeBoard();
       S.deck = (deck || ['B15','B16','B01','B02','B13','B15','B16','B01']).slice(); S.riverDeck = []; S.riverTip = null;
       cells.forEach(function(c){ S.board.set(c.x + ',' + c.y, { typeId:c.typeId, rot:c.rot || 0 }); });
@@ -1485,6 +1722,11 @@ window.BG_GAMES.carcassonne = {
     autoFit: autoFit,
     setCurrent: function(typeId, rot){ S.current = { typeId:typeId, fromRiver:false }; S.rot = rot || 0; S.step = 'place'; updateAll(); autoFit(); },
     endGame: endGame,
+    undo: undo,
+    canUndo: canUndo,
+    historyLen: function(){ return history.length; },
+    snapshotState: snapshotState,
+    renderSetup: renderSetup,
     tileSVG: tileSVG,
     svgMeeple: svgMeeple
   }

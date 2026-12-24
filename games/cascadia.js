@@ -2920,7 +2920,8 @@
     '.cs-hofbtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;border:1.5px solid #D9B25C;background:linear-gradient(180deg,#FFF3CF,#FBE1A0);font-size:12.5px;font-weight:800;color:#6A4B10;white-space:nowrap;flex:none;margin-left:auto;}' +
     '.cs-hofbtn b{font-size:12px;background:#C98A2E;color:#fff;border-radius:999px;padding:0 6px;line-height:17px;}' +
     '.cs-winbar .cs-hofbtn + .cs-win-rule{margin-left:6px;}' +
-    '.cs-modal-card.hof{width:880px;height:calc(100% - 16px);}' +
+    '.cs-modal-card.hof{width:880px;height:auto;max-height:calc(100% - 16px);}' +
+    '.cs-modal-card.hof .cs-modal-body{flex:0 1 auto;min-height:0;overflow-y:auto;max-height:calc(100vh - 190px);}' +
     '.cs-hof-list{display:flex;flex-direction:column;gap:6px;padding:2px 2px 4px;}' +
     '.cs-hof-empty{font-size:13.5px;font-weight:700;color:#7B8B80;text-align:center;padding:34px 10px;line-height:1.6;}' +
     '.cs-hof-row{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:12px;background:#FBF8EE;border:1.5px solid #EEE7D6;}' +

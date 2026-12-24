@@ -2040,7 +2040,7 @@
 
   window.BG_GAMES['coffee-rush'] = {
     title: '커피 러시 : 겨울',
-    version: '2.0',
+    version: '2.1',
     manual: MANUAL,
     mount: mount,
     newGame: newGame,

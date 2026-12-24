@@ -1613,7 +1613,7 @@
     var t3 = threeSameInfo(tokens);
     var supply = '';
     if (t3 && !g.supply3Used && g.step === 'select' && !g.freeMode && !g.replMode) {
-      supply = '<div class="cs-supply"><span class="cs-supply-txt">' + ic('ico-pinecone') + '<b>같은 토큰 3개!</b> 과잉 공급 — 이번 차례 1회 무료 교체</span><button class="cs-btn gold sm" data-act="supply3">3개 교체</button></div>';
+      supply = '<div class="cs-supply"><span class="cs-supply-txt">' + ic('ico-pinecone') + '<b>같은 토큰 3개!</b> 과잉 공급 — 무료 교체 1회</span><button class="cs-btn gold sm" data-act="supply3">3개 교체</button></div>';
     } else if (t3 && g.supply3Used) {
       supply = '<div class="cs-supply used">과잉 공급 3개 교체를 이미 사용했어요</div>';
     }
@@ -2612,9 +2612,9 @@
     '.cs-side-h b{font-size:15px;font-weight:800;color:#2B4436;}' +
     '.cs-side-h span{font-size:11.5px;color:#73857A;font-weight:600;}' +
     '.cs-solonote{font-size:10.4px;color:#7B8B80;font-weight:600;background:#F7F3E7;border-radius:7px;padding:2px 7px;flex:none;}' +
-    '.cs-supply{display:flex;align-items:center;gap:5px;padding:3px 4px 3px 8px;border-radius:10px;background:#FBF0D3;border:1.5px solid #E2C376;flex:none;}' +
-    '.cs-supply-txt{flex:1 1 auto;font-size:11px;font-weight:700;color:#6E4E12;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.cs-supply-txt b{font-weight:800;}' +
+    '.cs-supply{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 8px;border-radius:10px;background:#FBF0D3;border:1.5px solid #E2C376;flex:none;min-width:0;}' +
+    '.cs-supply-txt{flex:1 1 auto;min-width:0;font-size:11px;font-weight:700;color:#6E4E12;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.cs-supply-txt b{font-weight:800;flex:none;}' +
     '.cs-supply .cs-btn{height:26px;padding:0 9px;font-size:11.5px;flex:none;}' +
     '.cs-supply.used{padding:3px 8px;font-size:10px;font-weight:700;color:#7B6A45;background:#F5EFDF;border-color:#E0D6BE;}' +
     '.cs-pairs{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;}' +

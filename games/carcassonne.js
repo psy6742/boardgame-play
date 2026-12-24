@@ -1184,20 +1184,31 @@ function spotHTML(o, x, y){
     '<span class="cg-spot-ic" aria-hidden="true">' + meta.ic + '</span><span class="cg-spot-lb">' + meta.label + '</span></div>';
 }
 function layoutSpots(pts){
+  var cx = (S.placed.x + 0.5) * CELL, cy = (S.placed.y + 0.5) * CELL;
+  /* v2.1: 선택지가 4개 이상(갈림길·여러 들판)이면 타일 둘레에 고리로 배치해 칩이 서로 겹치지 않게 한다 */
+  if (pts.length >= 4){
+    var n = pts.length;
+    var rx = CELL * 1.02, ry = CELL * 0.86;
+    for (var i = 0; i < n; i++){
+      var a = (-90 + i * (360 / n)) * Math.PI / 180;
+      pts[i].x = cx + Math.cos(a) * rx;
+      pts[i].y = cy + Math.sin(a) * ry;
+    }
+    return;
+  }
   for (var it = 0; it < 48; it++){
     var moved = false;
-    for (var a = 0; a < pts.length; a++) for (var b = a + 1; b < pts.length; b++){
-      var dx = pts[b].x - pts[a].x, dy = pts[b].y - pts[a].y;
-      var ox = 60 - Math.abs(dx), oy = 28 - Math.abs(dy);
+    for (var a2 = 0; a2 < pts.length; a2++) for (var b = a2 + 1; b < pts.length; b++){
+      var dx = pts[b].x - pts[a2].x, dy = pts[b].y - pts[a2].y;
+      var ox = 62 - Math.abs(dx), oy = 30 - Math.abs(dy);
       if (ox > 0 && oy > 0){
         moved = true;
-        if (ox <= oy){ var px = (dx >= 0 ? 1 : -1) * ox / 2; pts[a].x -= px; pts[b].x += px; }
-        else { var py = (dy >= 0 ? 1 : -1) * oy / 2; pts[a].y -= py; pts[b].y += py; }
+        if (ox <= oy){ var px = (dx >= 0 ? 1 : -1) * ox / 2; pts[a2].x -= px; pts[b].x += px; }
+        else { var py = (dy >= 0 ? 1 : -1) * oy / 2; pts[a2].y -= py; pts[b].y += py; }
       }
     }
     if (!moved) break;
   }
-  var cx = (S.placed.x + 0.5) * CELL, cy = (S.placed.y + 0.5) * CELL;
   pts.forEach(function(p){
     p.x = Math.max(cx - 84, Math.min(cx + 84, p.x));
     p.y = Math.max(cy - 60, Math.min(cy + 60, p.y));

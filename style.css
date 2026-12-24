@@ -242,9 +242,10 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
 }
 .pv-msg{margin:auto; font-size:14px; font-weight:800; color:#7D6748;}
 .pv-foot{
-  flex:0 0 auto; height:46px; display:flex; align-items:center; gap:8px; padding:0 12px;
+  flex:0 0 auto; height:46px; display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:0 12px;
   background:var(--card); border-top:1.5px solid #E8D9C0;
 }
+.pv-navgrp{margin-left:auto; display:flex; align-items:center; gap:8px; flex:0 0 auto;}
 .pv-nav{
   height:34px; padding:0 13px; border-radius:10px; font-size:13.5px; font-weight:900; white-space:nowrap;
   color:#5A4327; background:#FFFDF8; border:1.5px solid #DECDB1; box-shadow:0 2px 0 #D8C5A5;
@@ -252,7 +253,7 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
 .pv-nav:active{transform:translateY(1px); box-shadow:none;}
 .pv-nav:disabled{opacity:.4;}
 .pv-pgno{min-width:84px; text-align:center; font-size:13.5px; font-weight:900; color:#3C2B18; font-variant-numeric:tabular-nums;}
-.pv-hint{margin-left:auto; font-size:11.5px; font-weight:700; color:#95805F; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.pv-hint{margin-left:0; margin-right:auto; font-size:11.5px; font-weight:700; color:#95805F; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 
 /* 공통 작은 버튼 (게임 모듈 공용 — 따뜻한 톤) */
 .pill-btn{

@@ -545,6 +545,142 @@
 .pk-evodemo .evn i{font-style:normal;display:inline-flex;align-items:center;background:#2a3448;color:#fff;border-radius:5px;padding:0 4px;font-size:10px;margin-left:2px;}
 .pk-evodemo .evnote{font-size:11px;color:#5d6b62;font-weight:700;line-height:1.4;}
 .pk-evodemo .evnote b{color:#8a5a0a;}
+
+/* ═══════════ v2.1 — 베이지톤 · 플레이어 색 테두리 · 상대 개별 볼 · 마스터볼 구분 · 잡은 카드 A-1(볼별 5열) · 옵션 ═══════════ */
+.bg-pk-root{color:#3b2c1c;background:radial-gradient(900px 460px at 10% -10%,#FFFAF1 0%,rgba(255,250,241,0) 60%),radial-gradient(800px 480px at 105% 110%,#F3DDBE 0%,rgba(243,221,190,0) 60%),linear-gradient(180deg,#FBF1E0 0%,#F5E5CE 100%);}
+.bg-pk-bank{flex:0 0 60px;background:#FFFCF6;border:2px solid #E6D8C0;box-shadow:0 2px 0 #DCC9A8;}
+.pk-pile{background:#FBF4E8;border:2px solid #E9DCC4;}
+.pk-pile .pname{color:#7b6444;}
+.pk-pile .pcnt{color:#3b2c1c;}
+.pk-pile.on{border-color:#E8963A;background:#FFF4E0;box-shadow:0 0 0 2px #FFD49A inset;}
+.pk-pile.master{background:#F4ECFF;border-color:#CDB6EE;}
+.pk-pile:disabled{opacity:.5;}
+.pk-opps{align-items:stretch;}
+.pk-opp{background:#FFFCF6;border:2px solid #E6D8C0;padding:3px 5px 4px;gap:1px;box-shadow:0 1.5px 0 #DCC9A8;}
+.pk-opp .oname{color:#3b2c1c;}
+.pk-opp .oscore{background:#8a7354;color:#fff;}
+.pk-opp .ol1 .onev{font-size:9.5px;font-weight:900;color:#7a3b9c;white-space:nowrap;}
+.pk-opp .ol1 .trn{font-size:9.5px;color:#7a6fa0;font-weight:900;}
+.opp-line{display:flex;align-items:center;gap:1px;height:15px;font-size:10px;font-weight:800;color:#7b6444;white-space:nowrap;overflow:hidden;}
+.opp-lb{flex:0 0 19px;font-size:9px;font-weight:800;color:#9a8466;}
+.opp-g{display:inline-flex;align-items:center;font-size:10px;font-weight:900;color:#4a361e;}
+.opp-g.zero{opacity:.32;}
+.opp-g .pk-svg{width:12px;height:12px;flex:none;}
+.pk-opp.clickable{cursor:pointer;}
+.pk-opp.clickable:hover{border-color:#C98A2E;background:#FFF6E2;}
+.pk-opp.viewing{border-color:var(--pcol,#C98A2E);box-shadow:0 0 0 2px rgba(201,138,46,.28),0 1.5px 0 #DCC9A8;background:#FFF8EA;}
+.pk-me{background:#FFFDF8;border:2.5px solid var(--pcol,#2a63e0);border-radius:14px;padding:4px 7px 5px;gap:2px;box-shadow:0 0 0 2px var(--pcolsoft,rgba(42,99,224,.15)),0 2px 0 #DCC9A8;}
+.pk-me-hd{flex:0 0 24px;}
+.pk-me-hd .mname{color:#3b2c1c;}
+.pk-me-hd .mturn{color:#fff;background:var(--pcol,#2a63e0);border-color:transparent;}
+.pk-me-hd .mscore{background:linear-gradient(180deg,var(--pcol,#2a63e0),var(--pcold,#1b46b0));}
+.pk-me-hd .mscore.win{background:linear-gradient(180deg,#f2a900,#d18100);}
+.pk-trpill{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 2px;border-radius:999px;background:var(--tsoft,#f3ecff);border:1.5px solid var(--tline,#d6c6f5);font-size:10.5px;font-weight:900;color:#4a3a5a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-trpill b{font-weight:900;overflow:hidden;text-overflow:ellipsis;}
+.pk-me-box{flex:0 0 34px;background:#FBF4E8;border:1.5px solid #E9DCC4;padding:2px 5px;}
+.pk-me-box.bon{background:#F8EFE0;border-color:#E3D4B8;}
+.me-lab{flex:0 0 32px;height:32px;font-size:10.5px;}
+.me-lab.tok{background:#EFE4D1;color:#6B4A33;border:1.5px solid #DCC9A8;}
+.me-lab.card{background:#FFEACB;color:#8A5200;border:1.5px solid #E5BF7C;}
+.pk-me .tokc{height:36px;max-width:48px;background:#FFFDF8;border-color:#DCC9A8;color:#3b2c1c;}
+.pk-me .tokc .pk-svg{width:17px;height:17px;}
+.pk-me .tokc b{font-size:12px;}
+.pk-me .bonc{height:36px;max-width:48px;background:linear-gradient(180deg,#ffffff,#F6EEDF);border-color:#DCC9A8;color:#3b2c1c;}
+.pk-me .bonc .pk-svg{width:17px;height:17px;}
+.pk-me .bonc b{font-size:12px;}
+.me-tot{color:#7b6444;}
+.pk-sec{color:#6B5334;}
+
+/* 잡은 카드 모아보기 — A-1: 볼별 5열 세로 겹침, 카드 안 진화 대상 이름 잘림 0 */
+.pk-owned{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;}
+.pk-caught-h{flex:0 0 20px;display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;}
+.pk-caught-h b{font-size:12.5px;font-weight:900;color:#6B4522;}
+.pk-caught-ready{flex:0 0 auto;font-size:10px;font-weight:900;color:#7A4200;background:linear-gradient(180deg,#FFE9A6,#FFD45E);border:1px solid #E0A21A;border-radius:999px;padding:0 7px;line-height:16px;}
+.pk-caught-evo{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;color:#7a6fa0;}
+.pk-cb{display:inline-flex;gap:2px;margin-left:2px;}
+.pk-cb i{display:block;width:8px;height:13px;border-radius:2px;background:linear-gradient(135deg,#8a4fc7,#4e2680);border:1px solid #3f1f66;box-shadow:inset 0 0 0 1.2px #c9b2f0;}
+.pk-cb i.more{width:auto;height:13px;padding:0 2px;font-style:normal;font-size:8px;font-weight:900;color:#5a2b8f;background:#efe6ff;border-color:#c9b2f0;box-shadow:none;display:inline-flex;align-items:center;}
+.caught{flex:1 1 auto;min-height:0;display:flex;gap:3px;min-width:0;}
+.bcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;min-height:0;border:1.5px solid var(--btline,#DCC9A8);border-radius:9px;background:#FFFCF6;overflow:hidden;}
+.bcol-h{flex:0 0 29px;height:29px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:1px 2px 0;background:var(--btint,#FBF4E8);border-bottom:1.5px solid var(--btline,#DCC9A8);line-height:1.12;overflow:hidden;}
+.bcol-h .bh1{display:flex;align-items:center;gap:2px;font-size:9.3px;font-weight:900;color:#3b2c1c;white-space:nowrap;}
+.bcol-h .bh1 .pk-svg{width:12px;height:12px;}
+.bcol-h small{font-size:8.2px;font-weight:800;color:#7b6444;white-space:nowrap;}
+.bcol-h small b{color:#3b2c1c;}
+.bcol-cards{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:2px 2px 2px;overflow:hidden;}
+.acard{position:relative;flex:0 0 auto;height:44px;margin-top:-3px;padding:0.5px 3px 0 3px;border-radius:6px;border:1.5px solid #E9DCC4;border-left:3.5px solid var(--bt,#999);background:#FFFDF8;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;box-shadow:0 -1px 2px rgba(60,40,20,.10);}
+.acard:first-child{margin-top:0;}
+.acard.ready{border-left-color:var(--bt);box-shadow:0 0 0 1.5px var(--btline),0 -1px 2px rgba(60,40,20,.10);background:#FFFBF2;}
+.ac-top{display:flex;align-items:center;justify-content:space-between;gap:2px;height:11.5px;flex:none;}
+.ac-name{font-size:9.5px;font-weight:900;color:#33261A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px;line-height:1.1;}
+.ac-pv{flex:none;font-size:8px;font-weight:900;color:#fff;background:#2a63e0;border-radius:5px;padding:0 4px;line-height:1.4;}
+.ac-mid{display:flex;align-items:center;gap:2px;height:18px;min-width:0;flex:none;}
+.ac-spr{flex:none;width:17px;height:17px;border-radius:50%;background:var(--btint);border:1px solid var(--btline);display:flex;align-items:center;justify-content:center;}
+.ac-spr img{width:23px;height:23px;object-fit:contain;}
+.ac-spr .pk-spr-fb{font-size:8px;color:#a9b4c8;}
+.ac-arrow{flex:none;font-size:7px;font-weight:900;color:#C98A2E;line-height:1;margin-left:1px;}
+.ac-tgt{flex:none;font-size:7px;font-weight:900;color:#7A4200;letter-spacing:-.4px;white-space:nowrap;line-height:1;}
+.ac-notgt{flex:none;font-size:7px;font-weight:900;color:#A18B6E;letter-spacing:-.3px;white-space:nowrap;line-height:1;}
+.ac-bot{display:flex;align-items:center;justify-content:center;height:11.5px;flex:none;}
+.aevo{display:inline-flex;align-items:center;justify-content:center;gap:1px;font-size:7px;font-weight:900;white-space:nowrap;border-radius:5px;padding:0 5px;line-height:1.5;letter-spacing:-.3px;min-width:56px;}
+.aevo.ready{color:#fff;box-shadow:0 1px 0 rgba(0,0,0,.25);}
+.aevo.need{background:#EFE6D5;color:#6B563B;box-shadow:inset 0 0 0 1px #E0CFB2;}
+.aevo.need b{color:#9C4424;}
+.aevo.need .pk-svg{width:8px;height:8px;}
+.aevo.none{background:#F3EAD9;color:#9A8466;box-shadow:inset 0 0 0 1px #E6D8C0;}
+.aevo.none .pk-svg{width:8px;height:8px;}
+.bcol-empty{font-size:9px;font-weight:800;color:#c4b498;text-align:center;margin:auto 0;}
+
+/* 예약 포켓몬 (축소) */
+.pk-resc{height:62px;border-color:#DCC9A8;box-shadow:0 2px 0 rgba(120,80,30,.16);}
+.pk-resc.empty{border:2px dashed #DCC9A8;background:repeating-linear-gradient(135deg,#F6EEDF 0 6px,#FCF7EC 6px 12px);color:#a8977b;}
+.pk-resc .rc-name{color:#33261A;}
+.pk-resc .rc-evo{color:#6B563B;}
+.pk-resc.aff{border:3px solid #0f9d4e;}
+.pk-resc.aff-master{border:3px solid #7a3fa8;box-shadow:0 0 0 2px #cdb6ee,0 0 12px rgba(122,63,168,.55),0 2px 0 rgba(120,80,30,.18);}
+.pk-resc.aff-master .canbuy{background:linear-gradient(180deg,#8a4fc7,#6b3fa0);color:#fff;}
+.pk-resc.aff-master .canbuy,.pk-resc.aff .canbuy{position:absolute;right:2px;bottom:2px;font-size:8.5px;font-weight:900;padding:0 5px;border-radius:999px;white-space:nowrap;}
+.pk-resc.aff .canbuy{background:#12903f;color:#fff;}
+
+/* 살 수 있는 카드 — 일반(초록) / 마스터볼 사용(보라) 구분 */
+.pk-card.afford-master{border:4px solid #7a3fa8;box-shadow:0 0 0 2px #cdb6ee,0 0 18px rgba(122,63,168,.65),0 3px 0 rgba(120,80,30,.2);animation:pkmaster 1.6s ease-in-out infinite;}
+@keyframes pkmaster{0%,100%{box-shadow:0 0 0 2px #cdb6ee,0 0 10px rgba(122,63,168,.45),0 3px 0 rgba(120,80,30,.2);}50%{box-shadow:0 0 0 3px #cdb6ee,0 0 22px rgba(122,63,168,.85),0 3px 0 rgba(120,80,30,.2);}}
+.pk-card.afford-master .canbuy{background:linear-gradient(180deg,#8a4fc7,#6b3fa0);color:#fff;top:2px;}
+
+/* 하단 바 · 버튼 */
+.bg-pk-bar{flex:0 0 42px;margin-top:4px;background:#FFFCF6;border:2px solid #E6D8C0;box-shadow:0 2px 0 #DCC9A8;}
+.bg-pk-bar .who{color:#3b2c1c;}
+.bg-pk-bar .msg{color:#6B5334;}
+.pk-btn{background:#F7EFE1;color:#4A361E;border:2px solid #DCC9A8;}
+.pk-btn.primary{background:linear-gradient(180deg,#CF6C42,#B1502A);color:#fff;border-color:#8E3C1C;}
+.pk-btn.gold{background:linear-gradient(180deg,#F2B640,#DD8F00);color:#3d2600;border-color:#b97800;}
+.pk-top{flex:0 0 48px;}
+.pk-hbtn{height:34px;padding:0 13px;border-radius:11px;font-size:14px;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;}
+.pk-brand{color:#3C2B18;font-size:20px;}
+.pk-modal h3{color:#6B4522;}
+.pk-modal p{color:#5B472F;}
+.pk-rank .rk{background:#FBF4E8;border-color:#E9DCC4;}
+.pk-rank .rk .rs{color:#3b2c1c;}
+.pk-rank .rk.first{border-color:#E4BC63;background:#FFF7E0;}
+.pk-evoopt{background:#FBF4E8;border-color:#E9DCC4;}
+.pk-set-left,.pk-set-right{gap:5px;}
+.pk-scard{padding:5px 11px 6px;}
+.pk-hero{padding:4px 11px;}
+.pk-hero h2{font-size:21px;}
+.pk-snote{padding:4px 9px;line-height:1.4;font-size:10.5px;}
+.pk-comp{line-height:1.4;font-size:11px;}
+.pk-evodemo .chain img{width:24px;height:24px;}
+.pk-evodemo .evnote{font-size:10.5px;}
+.pk-startbtn{height:40px;font-size:16px;}
+.pk-resumebtn{height:40px;}
+.pk-optbar{display:flex;gap:8px;align-items:stretch;}
+.pk-optbtn{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:12px;border:1.5px solid #E0D2B8;background:#FFFDF7;text-align:left;color:#5B472F;}
+.pk-optbtn b{font-size:13px;font-weight:900;color:#3B2C1C;white-space:nowrap;}
+.pk-optbtn small{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#95805F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-optbtn .sw{flex:0 0 auto;min-width:44px;text-align:center;font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;background:#EFE4D1;color:#8B7555;}
+.pk-optbtn.on{border-color:#4E9E5E;background:#EEF7E8;}
+.pk-optbtn.on .sw{background:#3F9553;color:#fff;}
+.pk-demo-optnote{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#7a6fa0;}
 `;
 
   function injectCss() {
@@ -564,14 +700,16 @@
   function blankState() {
     return {
       screen: 'setup', n: 3, names: ['플레이어 1', '플레이어 2', '플레이어 3', '플레이어 4'], trainers: [0, 1, 2, 3],
+      rules: { showCatch: true, showEvo: true },
       seed: 0, players: [], bank: null, decks: null, open: null,
       rare: { deck: [], top: null }, legend: { deck: [], top: null }, cur: 0,
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
-      evoOptions: null, endTrigger: null, rank: null, turn: 1, overDismissed: false, history: []
+      evoOptions: null, endTrigger: null, rank: null, turn: 1, overDismissed: false, viewP: null, history: []
     };
   }
 
   function startGame(n, names, trainers, seed) {
+    var keepRules = (S && S.rules) ? { showCatch: S.rules.showCatch !== false, showEvo: S.rules.showEvo !== false } : { showCatch: true, showEvo: true };
     var rnd = makeRng(seed || (Date.now() % 2147483647));
     var decks = { 1: shuffle(BY_LVL[1].slice(), rnd), 2: shuffle(BY_LVL[2].slice(), rnd), 3: shuffle(BY_LVL[3].slice(), rnd) };
     var open = { 1: [], 2: [], 3: [] };
@@ -592,6 +730,7 @@
     var keepNames = S ? S.names.slice() : null;
     var keepTr = S ? S.trainers.slice() : null;
     S = blankState();
+    S.rules = keepRules;
     if (keepNames) S.names = keepNames.map(function (x, i) { return (names && names[i]) || x; });
     if (keepTr) S.trainers = keepTr.map(function (x, i) { return (trainers && trainers[i] != null) ? trainers[i] : x; });
     S.screen = 'play'; S.n = n; S.seed = seed || 0;
@@ -844,7 +983,7 @@
     if (S.stage !== 'end') return;
     var next = (S.cur + 1) % S.n;
     if (S.endTrigger !== null && next === S.endTrigger) { computeRank(); S.stage = 'over'; save(); render(); return; }
-    S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.evoOptions = null; S.overDismissed = false;
+    S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.evoOptions = null; S.overDismissed = false; S.viewP = null;
     S.turn++;
     S.msg = '행동 하나를 선택하세요 — 볼 받기 / 포켓몬 예약 / 포켓몬 잡기';
     save(); render();
@@ -867,6 +1006,22 @@
 
   /* ================= 렌더 ================= */
   var PLAYER_HUES = ['#2a63e0', '#d8394a', '#1f9d63', '#b26a00'];
+  function hexToRgba(hex, a) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var r = parseInt(h.slice(0, 2), 16) || 0, g = parseInt(h.slice(2, 4), 16) || 0, b = parseInt(h.slice(4, 6), 16) || 0;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  function shadeHex(hex, amt) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    function ch(i) {
+      var v = parseInt(h.slice(i, i + 2), 16);
+      v = Math.max(0, Math.min(255, Math.round(v + 255 * amt)));
+      return ('0' + v.toString(16)).slice(-2);
+    }
+    return '#' + ch(0) + ch(2) + ch(4);
+  }
 
   function toast(text) {
     S.toastMsg = text;
@@ -950,6 +1105,10 @@
           spriteImg(2, 'ev-im', '이상해풀') + '<span class="evn">이상해풀 <i>슈퍼볼×4</i></span><em>→</em>' +
           spriteImg(3, 'ev-im', '이상해꽃') + '<span class="evn">이상해꽃</span></div>' +
           '<div class="evnote">진화 조건은 잡아 둔 카드의 <b>볼 보너스</b>로만 채워요 — <b>토큰은 세지 않아요!</b> 차례 끝에 1마리, 중앙이나 내 예약 카드로 진화해요.</div></div>' +
+        '<div class="pk-optbar">' +
+          '<button type="button" class="pk-optbtn' + (S.rules.showCatch !== false ? ' on' : '') + '" data-act="opt" data-k="showCatch" aria-pressed="' + (S.rules.showCatch !== false ? 'true' : 'false') + '"><b>잡을 수 있는 포켓몬 표시</b><small>잡을 수 있는 카드에 초록/보라 테두리·배지</small><span class="sw">' + (S.rules.showCatch !== false ? 'ON' : 'OFF') + '</span></button>' +
+          '<button type="button" class="pk-optbtn' + (S.rules.showEvo !== false ? ' on' : '') + '" data-act="opt" data-k="showEvo" aria-pressed="' + (S.rules.showEvo !== false ? 'true' : 'false') + '"><b>진화 가능 알림 표시</b><small>' + (S.rules.showEvo !== false ? '진화 가능 강조 테두리·진화 배지·카운터 보임' : 'OFF(스스로 챙기기) — 강조 테두리·배지·카운터 숨김') + '</small><span class="sw">' + (S.rules.showEvo !== false ? 'ON' : 'OFF') + '</span></button>' +
+        '</div>' +
         '<div class="pk-set-actions">' +
           '<button class="pk-startbtn" data-act="start">게임 시작 →</button>' +
           (saved ? '<button class="pk-resumebtn" data-act="resume">이어하기 (' + saved.n + '명 · ' + saved.turn + '턴)</button>' : '') +
@@ -976,12 +1135,13 @@
       '</div></div>';
   }
 
-  function cardHtml(card, cls, attr) {
+  function cardHtml(card, cls, attr, masterN) {
     if (!card) return '<button class="pk-card empty" disabled aria-label="빈 자리"></button>';
     var th = BALL_THEME[card.bonus];
     var aff = (cls || '').indexOf('affordable') >= 0;
+    var affM = (cls || '').indexOf('afford-master') >= 0;
     var h = '<button class="pk-card ' + (cls || '') + '" style="background:linear-gradient(165deg,' + th.body1 + ' 0%,' + th.body2 + ' 100%)" ' + (attr || '') + '>' +
-      (aff ? '<span class="canbuy">포획 가능</span>' : '') +
+      (affM ? '<span class="canbuy">마스터볼 ' + (masterN || 1) + '개 사용</span>' : (aff ? '<span class="canbuy">포획 가능</span>' : '')) +
       '<div class="ctop" style="background:' + th.top + '">' +
       '<span class="cpts" style="color:' + th.ink + '">' + (card.pv > 0 ? card.pv : '') + '</span>' +
       '<span class="cbon">' + ballSvg(card.bonus, 26) + (card.bonusN > 1 ? ballSvg(card.bonus, 26) : '') + '</span></div>';
@@ -1007,8 +1167,12 @@
       var p = curPlayer();
       var cls = '';
       if (S.sel && S.sel.where === 'special' && S.sel.tier === kind) cls += ' sel';
-      if (S.stage === 'action' && canPay(p, card).ok) cls += ' affordable';
-      h += cardHtml(card, cls, 'data-act="pickCard" data-where="special" data-tier="' + kind + '" data-idx="0"');
+      var mN = 0;
+      if (S.stage === 'action' && !(S.rules && S.rules.showCatch === false)) {
+        var spay = canPay(p, card);
+        if (spay.ok) { if (spay.master > 0) { cls += ' afford-master'; mN = spay.master; } else cls += ' affordable'; }
+      }
+      h += cardHtml(card, cls, 'data-act="pickCard" data-where="special" data-tier="' + kind + '" data-idx="0"', mN);
     } else {
       h += '<div class="pk-card empty" style="flex:1 1 0">' + (kind === 'legend' ? '전설·환상' : '희귀') + ' 더미<br>모두 소진</div>';
     }
@@ -1061,8 +1225,12 @@
         var card = id ? CARDS[id] : null;
         var cls = '';
         if (card && S.sel && S.sel.where === 'open' && S.sel.tier === lvl && S.sel.idx === i) cls += ' sel';
-        if (card && S.stage === 'action' && canPay(p, card).ok) cls += ' affordable';
-        h += cardHtml(card, cls, card ? 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"' : 'disabled');
+        var gmN = 0;
+        if (card && S.stage === 'action' && !(S.rules && S.rules.showCatch === false)) {
+          var bpay = canPay(p, card);
+          if (bpay.ok) { if (bpay.master > 0) { cls += ' afford-master'; gmN = bpay.master; } else cls += ' affordable'; }
+        }
+        h += cardHtml(card, cls, card ? 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"' : 'disabled', gmN);
       }
       h += '</div>';
     });
@@ -1079,79 +1247,129 @@
     });
     h += '</div>';
 
-    /* 상대방 요약 칩 줄 */
+    /* 상대방 요약 — 어떤 볼이 몇 개인지(토큰 수 · 카드 보너스 수) 개별 표시 */
+    var isOver = (S.stage === 'over');
+    var viewIdx = (isOver && S.viewP != null) ? S.viewP : S.cur;
     var opps = [];
     for (var k = 1; k < S.n; k++) opps.push((S.cur + k) % S.n);
     h += '<div class="pk-opps">';
     opps.forEach(function (pi) {
-      var pl = S.players[pi], osc = scoreOf(pl), tr = TRAINERS[pl.trainer || 0];
-      h += '<div class="pk-opp" data-opp="' + pi + '">' +
-        '<div class="ol1">' + trainerBadge(pl.trainer || 0, 20, true) +
-        '<span class="oname">' + esc(pl.name) + '</span><span class="oscore" data-oscore="' + pi + '" style="' + (osc >= 18 ? 'background:#d18100;' : '') + '">' + osc + '점</span></div>' +
-        '<div class="ostat" title="' + esc(tr.name) + '"><span class="trn">' + esc(tr.short) + '</span>·토큰<b>' + totalTokens(pl) + '</b>·카드<b>' + pl.cards.length + '</b>·진화<b>' + pl.evolved.length + '</b></div>' +
+      var pl = S.players[pi], osc = scoreOf(pl), trn = TRAINERS[pl.trainer || 0], ob = bonusOf(pl);
+      var tokRow = '', bonRow = '';
+      ALLB.forEach(function (c) {
+        var n = pl.tokens[c] || 0;
+        tokRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + BALL_KO[c] + ' 토큰 ' + n + '개">' + ballSvg(c, 12) + n + '</span>';
+      });
+      BALLS.forEach(function (c) {
+        var n = ob[c] || 0;
+        bonRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + BALL_KO[c] + ' 보너스 ' + n + '">' + ballSvg(c, 12) + n + '</span>';
+      });
+      var viewing = (isOver && viewIdx === pi);
+      h += '<div class="pk-opp' + (isOver ? ' clickable' : '') + (viewing ? ' viewing' : '') + '" data-opp="' + pi + '"' + (isOver ? ' data-act="viewPlayer" data-pi="' + pi + '" title="눌러서 ' + esc(pl.name) + '의 상황 보기"' : ' title="' + esc(trn.name) + '"') + ' style="--pcol:' + PLAYER_HUES[pi] + '">' +
+        '<div class="ol1">' + trainerBadge(pl.trainer || 0, 18, true) +
+        '<span class="oname">' + esc(pl.name) + '</span><span class="onev">✨' + pl.evolved.length + '</span><span class="oscore" data-oscore="' + pi + '" style="' + (osc >= 18 ? 'background:#d18100;' : '') + '">' + osc + '점</span></div>' +
+        '<div class="opp-line" title="보유 볼 토큰(마스터볼 포함)"><span class="opp-lb">토큰</span>' + tokRow + '</div>' +
+        '<div class="opp-line" title="포켓몬 카드 보너스(볼별)"><span class="opp-lb">카드</span>' + bonRow + '</div>' +
         '</div>';
     });
     h += '</div>';
 
-    /* 현재 플레이어 상황판 */
-    var tr = TRAINERS[p.trainer || 0];
-    var tsoft = { 0: '#ffe9e6', 1: '#fff0dc', 2: '#fff1d9', 3: '#f1e6ff' }[p.trainer || 0];
-    var tline = { 0: '#f3b9b1', 1: '#eccfa2', 2: '#ecd0a4', 3: '#cfb4f0' }[p.trainer || 0];
-    h += '<div class="pk-me" data-me="' + S.cur + '">';
-    h += '<div class="pk-me-hd"><span class="pdot" style="background:' + PLAYER_HUES[S.cur] + '"></span>' +
-      '<span class="mname">' + esc(p.name) + '</span><span class="mturn">현재 차례</span>' +
-      '<span class="mscore' + (sc >= 18 ? ' win' : '') + '" data-score="' + S.cur + '">' + sc + '점</span></div>';
-
-    /* 트레이너 타일 — 이름·배지 + 진화 전 카드(뒷면) N장 */
-    var ecl = p.evolved.length, cbi = '';
-    var showN = Math.min(ecl, 6);
-    for (var ci = 0; ci < showN; ci++) cbi += '<i></i>';
-    if (ecl > showN) cbi += '<i class="more">+' + (ecl - showN) + '</i>';
-    h += '<div class="pk-trainer-row" data-trainer-box="' + (p.trainer || 0) + '" style="--tsoft:' + tsoft + ';--tline:' + tline + '">' + trainerBadge(p.trainer || 0, 40) +
-      '<div class="tr-info"><div class="tr-name">' + esc(tr.name) + '<small>트레이너 타일</small></div>' +
-      '<div class="tr-evolved">진화 전 카드(뒷면) <b data-evolved="' + S.cur + '">' + ecl + '장</b><span class="pk-cb">' + cbi + '</span></div></div></div>';
+    /* 현재 플레이어 상황판 — 플레이어 색 테두리 · 게임 종료 후 다른 플레이어를 눌러 상황 전환 */
+    var vp = S.players[viewIdx];
+    var vtr = TRAINERS[vp.trainer || 0];
+    var tsoft = { 0: '#ffe9e6', 1: '#fff0dc', 2: '#fff1d9', 3: '#f1e6ff' }[vp.trainer || 0];
+    var tline = { 0: '#f3b9b1', 1: '#eccfa2', 2: '#ecd0a4', 3: '#cfb4f0' }[vp.trainer || 0];
+    var vb = bonusOf(vp), vsc = scoreOf(vp), vtt = totalTokens(vp);
+    var vopts = evoOptions(vp);
+    var vReady = {}; vopts.forEach(function (o) { vReady[o.cardId] = 1; });
+    var showEvo = !(S.rules && S.rules.showEvo === false);
+    var readyCount = Object.keys(vReady).length;
+    var vcol = PLAYER_HUES[viewIdx];
+    h += '<div class="pk-me" data-me="' + viewIdx + '" style="--pcol:' + vcol + ';--pcold:' + shadeHex(vcol, -0.18) + ';--pcolsoft:' + hexToRgba(vcol, .18) + ';">';
+    h += '<div class="pk-me-hd"><span class="pdot" style="background:' + vcol + '"></span>' +
+      '<span class="mname">' + esc(vp.name) + '</span><span class="mturn">' + (viewIdx === S.cur ? '현재 차례' : '보는 중') + '</span>' +
+      '<span class="pk-trpill" data-trainer-box="' + (vp.trainer || 0) + '" style="--tsoft:' + tsoft + ';--tline:' + tline + '">' + trainerBadge(vp.trainer || 0, 20, true) + '<b>' + esc(vtr.name) + '</b></span>' +
+      '<span class="mscore' + (vsc >= 18 ? ' win' : '') + '" data-score="' + viewIdx + '">' + vsc + '점</span></div>';
 
     /* 토큰 (둥근 원형 칩) */
     h += '<div class="pk-me-box"><div class="me-lab tok">토큰</div><div class="me-chips">';
     ALLB.forEach(function (c) {
-      var n = p.tokens[c];
-      var canRet = S.stage === 'discard' && n > 0;
-      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + '"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + S.cur + '-' + c + '" title="' + BALL_KO[c] + ' ' + n + '개">' + ballSvg(c, 20) + '<b>' + n + '</b></span>';
+      var n = vp.tokens[c];
+      var canRet = S.stage === 'discard' && viewIdx === S.cur && n > 0;
+      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + '"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + viewIdx + '-' + c + '" title="' + BALL_KO[c] + ' ' + n + '개">' + ballSvg(c, 20) + '<b>' + n + '</b></span>';
     });
-    h += '</div><div class="me-tot">' + tt + '<span style="opacity:.6">/10</span></div></div>';
+    h += '</div><div class="me-tot">' + vtt + '<span style="opacity:.6">/10</span></div></div>';
 
     /* 보너스 카드 (각진 둥근 사각 배지) */
     h += '<div class="pk-me-box bon"><div class="me-lab card">카드</div><div class="me-chips">';
     BALLS.forEach(function (c) {
-      var n = b[c];
-      h += '<span class="bonc' + (n ? '' : ' zero') + '" data-bonus="' + S.cur + '-' + c + '" title="' + BALL_KO[c] + ' 보너스 ' + n + '">' + ballSvg(c, 20) + '<b>' + n + '</b></span>';
+      var n = vb[c];
+      h += '<span class="bonc' + (n ? '' : ' zero') + '" data-bonus="' + viewIdx + '-' + c + '" title="' + BALL_KO[c] + ' 보너스 ' + n + '">' + ballSvg(c, 20) + '<b>' + n + '</b></span>';
     });
-    h += '</div><div class="me-tot">✨ ' + ecl + '</div></div>';
+    h += '</div><div class="me-tot">✨ ' + vp.evolved.length + '</div></div>';
 
-    /* 내가 잡은 포켓몬 — 그림/이름 + 진화 대상·조건 + 보너스 볼 모두 보이게 */
-    h += '<div class="pk-owned"><div class="pk-sec">내 포켓몬 <b>' + p.cards.length + '마리</b><small>진화 조건은 카드 볼 보너스로만 · 토큰 불가</small></div><div class="own-grid">';
-    if (!p.cards.length) h += '<span style="font-size:11px;color:#93a0b7;font-weight:800;padding:6px 4px;grid-column:1/4">아직 잡은 포켓몬이 없어요</span>';
-    var order = p.cards.slice().sort(function (a, c2) {
-      var ca = CARDS[a], cb = CARDS[c2];
-      var ra = readySet[a] ? 0 : 1, rb = readySet[c2] ? 0 : 1;
-      if (ra !== rb) return ra - rb;
-      if (ca.evo && cb.evo) return ca.lvl - cb.lvl;
-      if (!!ca.evo !== !!cb.evo) return ca.evo ? -1 : 1;
-      return ca.lvl - cb.lvl;
+    /* 잡은 카드 모아보기 — A-1: 볼별 5열 세로 겹침 · 카드 자체의 볼 종류별로 같은 열에 정확히 배치 */
+    var ecl = vp.evolved.length, cbi = '';
+    var showN = Math.min(ecl, 6);
+    for (var ci = 0; ci < showN; ci++) cbi += '<i></i>';
+    if (ecl > showN) cbi += '<i class="more">+' + (ecl - showN) + '</i>';
+    h += '<div class="pk-owned"><div class="pk-caught-h"><b>잡은 포켓몬 ' + vp.cards.length + '마리 · ' + vsc + '점</b>' +
+      (showEvo && readyCount ? '<span class="pk-caught-ready">✨ 진화 가능 ' + readyCount + '장</span>' : '') +
+      (isOver && S.n > 1 ? '<span class="pk-caught-ready" style="background:#EEF7E8;border-color:#9CCB96;color:#2E7A40">다른 플레이어를 누르면 전환</span>' : '') +
+      '<span class="pk-caught-evo">진화 전(뒷면) <b data-evolved="' + viewIdx + '">' + ecl + '장</b><span class="pk-cb">' + cbi + '</span></span></div>' +
+      '<div class="caught">';
+    BALLS.forEach(function (bc) {
+      var bth = BALL_THEME[bc];
+      var list = vp.cards.filter(function (id) { return CARDS[id].bonus === bc; });
+      list.sort(function (a, c2) {
+        var ca = CARDS[a], cb = CARDS[c2];
+        var ra = vReady[a] ? 0 : 1, rb = vReady[c2] ? 0 : 1;
+        if (showEvo && ra !== rb) return ra - rb;
+        if (!!ca.evo !== !!cb.evo) return ca.evo ? -1 : 1;
+        return ca.lvl - cb.lvl;
+      });
+      var bonusSum = 0; list.forEach(function (id) { bonusSum += CARDS[id].bonusN; });
+      h += '<div class="bcol" style="--bt:' + bth.top + ';--btint:' + bth.body1 + ';--btline:' + bth.dark + ';--btink:' + bth.ink + '">' +
+        '<div class="bcol-h"><div class="bh1">' + ballSvg(bc, 12) + '<span>' + BALL_KO[bc] + '</span></div><small><b>' + list.length + '장</b> · 보너스 ' + bonusSum + '</small></div>' +
+        '<div class="bcol-cards">';
+      if (!list.length) h += '<div class="bcol-empty">없음</div>';
+      list.forEach(function (id) {
+        var c = CARDS[id];
+        var ready = showEvo && !!vReady[id];
+        var cond = !!(c.evo && vb[c.evo.type] >= c.evo.n);
+        var badge = '';
+        if (ready) badge = '<span class="aevo ready" style="background:linear-gradient(180deg,' + bth.top + ',' + bth.dark + ');color:' + bth.ink + '">✨ 진화!</span>';
+        else if (c.evo) {
+          var def = Math.max(0, c.evo.n - (vb[c.evo.type] || 0));
+          if (cond) {
+            if (showEvo) badge = '<span class="aevo need">' + ballSvg(c.evo.type, 8) + '<b>대상 없음</b></span>';
+            else badge = '<span class="aevo none">' + ballSvg(c.evo.type, 8) + '×' + c.evo.n + '</span>';
+          } else badge = '<span class="aevo need">' + ballSvg(c.evo.type, 8) + '<b>' + def + '부족</b></span>';
+        } else if (c.lvl === 'rare' || c.lvl === 'legend') badge = '<span class="aevo none">' + (c.lvl === 'rare' ? '희귀' : '전설·환상') + ' ×' + c.bonusN + '</span>';
+        else badge = '<span class="aevo none">최종 진화</span>';
+        h += '<div class="acard' + (ready ? ' ready' : '') + '" data-card="' + id + '" title="' + esc(c.name) + ' · ' + BALL_KO[c.bonus] + ' 보너스×' + c.bonusN + (c.evo ? ' · 진화: ' + c.evo.to + ' (' + BALL_KO[c.evo.type] + ' 보너스×' + c.evo.n + ')' : '') + '">' +
+          '<div class="ac-top"><b class="ac-name">' + esc(c.name) + '</b>' + (c.pv > 0 ? '<span class="ac-pv">' + c.pv + '점</span>' : '') + '</div>' +
+          '<div class="ac-mid"><span class="ac-spr">' + spriteImg(c.dex, '', c.name) + '</span>' +
+          (c.evo ? '<span class="ac-arrow">→</span><b class="ac-tgt">' + esc(c.evo.to) + '</b>' : '<span class="ac-notgt">진화 없음</span>') + '</div>' +
+          '<div class="ac-bot">' + badge + '</div></div>';
+      });
+      h += '</div></div>';
     });
-    order.forEach(function (id) { h += ownedTileHtml(id, p, b, readySet); });
     h += '</div></div>';
 
     /* 예약 포켓몬 (확대) */
-    h += '<div class="pk-res"><div class="pk-sec">예약 포켓몬 <b>' + p.reserved.length + '/3</b><small>눌러서 잡기 · 희귀·전설은 예약 불가</small></div><div class="res-row">';
+    h += '<div class="pk-res"><div class="pk-sec">예약 포켓몬 <b>' + vp.reserved.length + '/3</b><small>눌러서 잡기 · 희귀·전설은 예약 불가</small></div><div class="res-row">';
     for (var ri = 0; ri < 3; ri++) {
-      var rid = p.reserved[ri];
+      var rid = vp.reserved[ri];
       if (!rid) { h += '<div class="pk-resc empty">빈 자리</div>'; continue; }
       var cd = CARDS[rid], th = BALL_THEME[cd.bonus];
-      var isSel = S.sel && S.sel.where === 'reserved' && S.sel.pid === S.cur && S.sel.idx === ri;
-      var canBuy = S.stage === 'action' && canPay(p, cd).ok;
-      h += '<button class="pk-resc' + (isSel ? ' sel' : '') + (canBuy ? ' aff' : '') + '" style="background:linear-gradient(165deg,' + th.body1 + ',' + th.body2 + ')" data-act="pickCard" data-where="reserved" data-pid="' + S.cur + '" data-idx="' + ri + '">' +
-        (canBuy ? '<span class="canbuy">포획 가능</span>' : '') +
+      var isSel = S.sel && S.sel.where === 'reserved' && S.sel.pid === viewIdx && S.sel.idx === ri;
+      var rpay = (viewIdx === S.cur && S.stage === 'action') ? canPay(vp, cd) : null;
+      var canBuy = !!(rpay && rpay.ok && !(S.rules && S.rules.showCatch === false));
+      var rcls = '', rg = 0;
+      if (canBuy) { if (rpay.master > 0) { rcls = ' aff-master'; rg = rpay.master; } else rcls = ' aff'; }
+      h += '<button class="pk-resc' + (isSel ? ' sel' : '') + rcls + '" style="background:linear-gradient(165deg,' + th.body1 + ',' + th.body2 + ')" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '">' +
+        (canBuy ? '<span class="canbuy">' + (rg ? '마스터볼 ' + rg + '개 사용' : '포획 가능') + '</span>' : '') +
         '<div class="rc-top">' + (cd.pv > 0 ? '<span class="rc-pv">' + cd.pv + '점</span>' : '') +
         '<span class="rc-name">' + esc(cd.name) + '</span>' + ballSvg(cd.bonus, 16) + '</div>' +
         '<div class="rc-mid">' + spriteImg(cd.dex, '', cd.name) +
@@ -1171,8 +1389,10 @@
   }
 
   function renderBar(p) {
+    var bIdx = (S.stage === 'over' && S.viewP != null) ? S.viewP : S.cur;
+    var bvp = S.players[bIdx];
     var h = '<div class="bg-pk-bar">';
-    h += '<div class="who"><span class="wdot" style="background:' + PLAYER_HUES[S.cur] + '"></span>' + esc(p.name) + ' 차례</div>';
+    h += '<div class="who"><span class="wdot" style="background:' + PLAYER_HUES[bIdx] + '"></span>' + esc(bvp.name) + (S.stage === 'over' && S.viewP != null ? ' 상황 보기' : ' 차례') + '</div>';
     var msg = '', btns = '';
     var have = totalTokens(p);
     if (S.stage === 'action') {
@@ -1222,7 +1442,7 @@
       msg = S.msg || '차례를 마쳤어요';
       btns += '<button class="pk-btn primary" data-act="endTurn">턴 종료 ➜</button>';
     } else if (S.stage === 'over') {
-      msg = '게임 종료! — 오른쪽 위 🔄 새 게임으로 다시 시작할 수 있어요';
+      msg = S.overDismissed ? '게임 종료! — 다른 플레이어를 누르면 그 플레이어의 상황을 볼 수 있어요' : '게임 종료! — 오른쪽 위 🔄 새 게임으로 다시 시작할 수 있어요';
       if (S.overDismissed) btns += '<button class="pk-btn" data-act="showOver">🏆 최종 순위 보기</button>';
     }
     if (S.stage !== 'over') btns += '<button class="pk-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>';
@@ -1282,6 +1502,15 @@
     if (act === 'manual') { if (els.opts && typeof els.opts.openManual === 'function') els.opts.openManual(); return; }
     if (act === 'newgame') { newGame(); return; }
     if (act === 'setN') { S.n = parseInt(el.getAttribute('data-n'), 10); render(); return; }
+    if (act === 'opt') {
+      var kk = el.getAttribute('data-k');
+      if (kk === 'showCatch' || kk === 'showEvo') {
+        if (!S.rules) S.rules = { showCatch: true, showEvo: true };
+        S.rules[kk] = !(S.rules[kk] !== false);
+        render();
+      }
+      return;
+    }
     if (act === 'trainer') { pickTrainer(parseInt(el.getAttribute('data-p'), 10), parseInt(el.getAttribute('data-t'), 10)); return; }
     if (act === 'start') { clearSaved(); startGame(S.n, S.names.slice(0, S.n), S.trainers.slice(0, S.n), (Date.now() % 2147483647)); return; }
     if (act === 'resume') { var sv = loadSaved(); if (sv) { S = sv; S.history = S.history || []; render(); } return; }
@@ -1304,6 +1533,10 @@
     if (act === 'ret') { discardToken(el.getAttribute('data-color')); return; }
     if (act === 'doEvo') { applyEvo(S.evoOptions[parseInt(el.getAttribute('data-i'), 10)]); return; }
     if (act === 'skipEvo') { skipEvo(); return; }
+    if (act === 'viewPlayer') {
+      if (S.stage === 'over') { S.viewP = parseInt(el.getAttribute('data-pi'), 10); render(); }
+      return;
+    }
     if (act === 'endTurn') { endTurn(); return; }
     if (act === 'undo') { undo(); return; }
     if (act === 'closeOver') { S.overDismissed = true; render(); return; }

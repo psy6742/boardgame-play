@@ -659,18 +659,19 @@
       if (short) msg += ' · 덱이 부족해 시작 토큰이 CLOSED로 뒤집혔어요';
     }
     t.step = 5;
-    flash(msg || '4. 주문 처리 마침 — 5. 시간의 흐름으로');
-    render();
+    /* v2.1: 「주문 처리 마치기 → 5. 시간의 흐름」 버튼을 누르면 5단계를 따로 누를 필요 없이 바로 시간의 흐름을 실행한다. */
+    doTimeFlow(true, msg);
   }
 
   /* ---------- 시간의 흐름 ---------- */
-  function doTimeFlow() {
+  function doTimeFlow(skipPush, leadMsg) {
     var t = S.turn;
     if (S.phase !== 'play' || t.step !== 5) return;
-    pushUndo();
+    if (!skipPush) pushUndo();
     var p = S.players[S.current];
     var missed = p.queue[3].slice();
     var msgs = [];
+    if (leadMsg) msgs.push(leadMsg);
     if (missed.length > 0) {
       p.dislikes += missed.length;
       // v2.0: 쿠키는 ★S 스페셜티 메뉴 완성 시에만 +1 (시작 쿠키 0개 · 놓친 주문 쿠키 지급 없음)
@@ -1152,7 +1153,7 @@
         '<div class="cr-cup-h"><b>컵 ' + (i + 1) + '</b>' +
         ((canEmpty && cup.length) ? '<button type="button" class="cr-mini" data-act="emptycup" data-i="' + i + '">비우기</button>' : '') +
         '</div>' +
-        '<div class="cr-mugwrap"><div class="cr-mug"><div class="cr-mug-in">' + body + '</div></div><span class="cr-mughandle"></span></div>' +
+        '<div class="cr-mugwrap"><div class="cr-mug"><div class="cr-mug-in' + (total === 4 ? ' four' : '') + '">' + body + '</div></div><span class="cr-mughandle"></span></div>' +
         '</div>';
     }
 
@@ -1639,7 +1640,8 @@
 /* ───── 컵 (머그) · 모은 재료 ───── */
 .cr-cups{flex:0 0 auto;}
 .cr-cups.picking{border-color:#E8963A; box-shadow:0 0 0 3px rgba(232,150,58,.22);}
-.cr-pendwrap{margin-left:auto; display:flex; align-items:center; gap:4px; flex:0 0 auto;}
+.cr-cups .cr-ph{min-height:38px;}
+.cr-pendwrap{margin-left:auto; display:flex; align-items:center; gap:4px; flex:0 0 auto; height:36px; min-height:36px;}
 .cr-pend-lb{font-size:10.5px; color:var(--muted); font-weight:700;}
 .cr-pend-empty{font-size:10.5px; color:#B39B85;}
 .cr-chip{display:inline-flex; align-items:center; gap:2px; height:36px; padding:0 8px 0 3px; border-radius:999px; border:2px solid #E3CDB0; background:#fff; font-size:13px; font-weight:800; color:var(--ink); line-height:1;}
@@ -1660,21 +1662,23 @@
 .cr-mug{flex:1 1 auto; min-width:0; position:relative; border:3px solid #8E5F3D; border-radius:9px 9px 26px 26px / 9px 9px 34px 34px; background:linear-gradient(180deg,#FFFFFF 0%,#FBF5EB 46%,#F1E5D2 100%); box-shadow:inset 0 3px 0 rgba(142,95,61,.18),0 2px 3px rgba(90,55,25,.18); overflow:hidden; display:flex;}
 .cr-mug::before{content:""; position:absolute; left:0; top:0; right:0; height:5px; background:linear-gradient(180deg,#B9855C,#8E5F3D); opacity:.75;}
 .cr-mug-in{flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:3px; padding:6px 5px 5px; overflow:hidden;}
+/* v2.1: 재료를 4개 담으면 3+1이 아니라 2×2 바둑판 배치 */
+.cr-mug-in.four{display:grid; grid-template-columns:repeat(2,max-content); grid-template-rows:repeat(2,max-content); justify-content:center; align-content:center; justify-items:center; align-items:center; gap:3px;}
 .cr-mughandle{flex:0 0 22px; width:22px; margin:20px 0 16px -2px; border:4px solid #8E5F3D; border-left:none; border-radius:0 16px 16px 0; background:transparent; display:block;}
 .cr-cup-tok{display:inline-flex; align-items:center; justify-content:center; gap:1px; font-size:12.5px; font-weight:800; color:var(--ink); background:#fff; border:2px solid var(--rb,#E3CDB0); border-radius:11px; padding:0 3px; line-height:1; box-shadow:0 1px 2px rgba(90,55,25,.14);}
 .cr-cup-tok b{margin-left:1px; font-size:12px;}
 .cr-cup-empty{font-size:11px; color:#B39B85; margin:auto;}
 
-/* ───── 업그레이드 타일 (보드 아래) ───── */
+/* ───── 업그레이드 타일 (보드 아래) — v2.1 2×2 배열 ───── */
 .cr-ups{flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; min-width:0; overflow:hidden;}
-.cr-uprow{display:flex; gap:5px; min-width:0;}
-.cr-up{flex:1 1 0; min-width:0; width:0; height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:2px 4px 1px; border-radius:12px; border:2.5px solid var(--pc); background:#FFFBF2; color:var(--ink); text-align:center; position:relative; overflow:hidden; box-shadow:0 2px 0 rgba(120,80,30,.16);}
+.cr-uprow{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; min-width:0;}
+.cr-up{min-width:0; height:40px; display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:5px; padding:2px 22px 2px 4px; border-radius:10px; border:2px solid var(--pc); background:#FFFBF2; color:var(--ink); text-align:left; position:relative; overflow:hidden; box-shadow:0 2px 0 rgba(120,80,30,.16);}
 .cr-up.on{background:linear-gradient(180deg,var(--pc),var(--pcd)); border-color:var(--pcd); color:#fff; box-shadow:0 2px 0 rgba(60,30,10,.28);}
 .cr-up.can{border-color:#FFB800; cursor:pointer; animation:crpulse2 1.1s infinite;}
 @keyframes crpulse2{0%,100%{box-shadow:0 0 0 2px rgba(255,184,0,.45);}50%{box-shadow:0 0 0 5px rgba(255,184,0,.85);}}
-.cr-up-ic{flex:0 0 auto; width:27px; height:27px; border-radius:8px; background:var(--pc); display:flex; align-items:center; justify-content:center; line-height:0;}
+.cr-up-ic{flex:0 0 auto; width:24px; height:24px; border-radius:7px; background:var(--pc); display:flex; align-items:center; justify-content:center; line-height:0;}
 .cr-up.on .cr-up-ic{background:rgba(255,255,255,.25);}
-.cr-up-nm{max-width:100%; font-size:11.5px; font-weight:800; line-height:1.12; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.3px;}
+.cr-up-nm{flex:1 1 auto; min-width:0; font-size:12px; font-weight:800; line-height:1.12; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.3px;}
 .cr-up-tag{position:absolute; right:2px; top:2px; font-size:8.5px; font-weight:800; background:var(--pcl); color:var(--pcd); border-radius:6px; padding:0 4px; line-height:1.3;}
 .cr-up.on .cr-up-tag{background:rgba(255,255,255,.92); color:var(--pcd);}
 
@@ -1824,8 +1828,8 @@
 .cr-endup svg{display:block;}
 .cr-endup.none{background:#F3E6D3; color:var(--muted);}
 .cr-endup.off{background:#F1E4D0; color:#8A6F5C;}
-.cr-pfoot{font-size:11.5px; color:var(--muted); margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:6px; white-space:nowrap;}
-.cr-pview{font-size:10.5px; font-weight:800; color:#2E7A40; background:#E2F5E0; border:1px solid #9CCB96; border-radius:999px; padding:1px 7px;}
+.cr-pfoot{font-size:11.5px; color:var(--muted); margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:4px 6px; flex-wrap:wrap; white-space:normal; min-width:0; line-height:1.3;}
+.cr-pview{flex:0 0 auto; margin-left:auto; font-size:10.5px; font-weight:800; color:#2E7A40; background:#E2F5E0; border:1px solid #9CCB96; border-radius:999px; padding:1px 7px; white-space:nowrap;}
 .cr-endfoot{flex:0 0 auto; display:flex; align-items:center; gap:10px;}
 .cr-endnote{flex:1 1 auto; font-size:11.5px; color:var(--ink2);}
 .cr-endnote b{color:#B4463A;}

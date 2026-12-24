@@ -41,7 +41,9 @@ function RR(e, a){ return { e:e, a:a }; }
 
 /* --- 기본판 (분포표 5×5, 합계 72) --- */
 def('B00', { edges:'FFFF', count:4, cloister:{a:[0.50,0.42]}, fields:[ F([['F',0],['F',1],['F',2],['F',3]], [], [0.50,0.82]) ] });
-def('B12', { edges:'FFRF', count:2, cloister:{a:[0.50,0.36]}, roads:[RR([2],[0.50,0.70])],
+/* v2.1: 수도승(수도원) 자리 = 들판에 수도원 건물 하나만 있는 타일(B00)뿐.
+   길이 건물로 이어진 타일(B12)은 수도원이 아니라 길 끝 마을(집)이라 수도승 자리가 아니다. */
+def('B12', { edges:'FFRF', count:2, house:{a:[0.50,0.36], s:1.15}, roads:[RR([2],[0.50,0.70])],
              fields:[ F([['F',0],['F',1],['F',3],['R',2,0],['R',2,1]], [], [0.18,0.80]) ] });
 def('B01', { edges:'CFFF', count:5, cities:[CC([0],{a:[0.50,0.20]})],
              fields:[ F([['F',1],['F',2],['F',3]], [0], [0.50,0.70]) ] });
@@ -80,11 +82,13 @@ def('B20', { edges:'CRRC', count:3, cities:[CC([0,3],{a:[0.26,0.26]})], roads:[R
              fields:[ F([['R',1,1],['R',2,0]],[],[0.90,0.90]), F([['R',1,0],['R',2,1]],[0],[0.70,0.56]) ] });
 def('B21', { edges:'CRRC', count:2, cities:[CC([0,3],{p:true,a:[0.26,0.26]})], roads:[RR([1,2],[0.80,0.80])],
              fields:[ F([['R',1,1],['R',2,0]],[],[0.90,0.90]), F([['R',1,0],['R',2,1]],[0],[0.70,0.56]) ] });
-def('B22', { edges:'FRRR', count:4, roads:[RR([1,2,3],[0.50,0.50])],
+/* v2.1: 갈림길 타일(B22·B23·B24)은 갈라진 가지마다 도로가 따로 끝나는 별개의 길이다.
+   → 가지별로 road 세그먼트를 따로 두어 각각 미플을 놓고, 각각 완성 판정·점수처리한다. */
+def('B22', { edges:'FRRR', count:4, roads:[RR([1],[0.80,0.50]), RR([2],[0.50,0.80]), RR([3],[0.20,0.50])],
              fields:[ F([['F',0],['R',3,1],['R',1,0]],[],[0.50,0.20]), F([['R',3,0],['R',2,1]],[],[0.18,0.84]), F([['R',1,1],['R',2,0]],[],[0.82,0.84]) ] });
-def('B23', { edges:'CRRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1,2,3],[0.50,0.50])],
+def('B23', { edges:'CRRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1],[0.80,0.50]), RR([2],[0.50,0.80]), RR([3],[0.20,0.50])],
              fields:[ F([['R',3,1]],[0],[0.18,0.35]), F([['R',1,0]],[0],[0.82,0.35]), F([['R',3,0],['R',2,1]],[],[0.18,0.84]), F([['R',1,1],['R',2,0]],[],[0.82,0.84]) ] });
-def('B24', { edges:'RRRR', count:1, roads:[RR([0,1,2,3],[0.50,0.50])],
+def('B24', { edges:'RRRR', count:1, roads:[RR([0],[0.50,0.20]), RR([1],[0.80,0.50]), RR([2],[0.50,0.80]), RR([3],[0.20,0.50])],
              fields:[ F([['R',0,1],['R',1,0]],[],[0.84,0.16]), F([['R',1,1],['R',2,0]],[],[0.84,0.84]), F([['R',2,1],['R',3,0]],[],[0.16,0.84]), F([['R',3,1],['R',0,0]],[],[0.16,0.16]) ] });
 
 /* --- 강 확장 (12장) ---
@@ -93,7 +97,7 @@ def('B24', { edges:'RRRR', count:1, roads:[RR([0,1,2,3],[0.50,0.50])],
    절반 규약은 길(R)과 같다: N 0=서·1=동 / E 0=북·1=남 / S 0=동·1=서 / W 0=남·1=북 */
 def('RSRC', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3],['V',2,0],['V',2,1]], [], [0.50,0.22]) ] });
 def('RLAK', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3],['V',2,0],['V',2,1]], [], [0.50,0.22]) ] });
-def('R25',  { edges:'RVRV', count:1, river:[1,3], riverSeg:[[1,3]], roads:[RR([0,2],[0.50,0.50])], cloister:{a:[0.24,0.26]},
+def('R25',  { edges:'RVRV', count:1, river:[1,3], riverSeg:[[1,3]], house:{a:[0.24,0.26], s:0.95}, roads:[RR([0,2],[0.50,0.50])],
               fields:[ F([['R',0,0],['V',3,1]],[],[0.12,0.10]), F([['R',0,1],['V',1,0]],[],[0.82,0.14]), F([['R',2,0],['V',1,1]],[],[0.82,0.88]), F([['R',2,1],['V',3,0]],[],[0.18,0.88]) ] });
 def('R26',  { edges:'CVRV', count:1, cities:[CC([0],{a:[0.50,0.16]})], river:[1,3], riverSeg:[[1,3]], roads:[RR([2],[0.50,0.76])],
               fields:[ F([['V',1,0],['V',3,1]],[0],[0.50,0.34]), F([['R',2,0],['V',1,1]],[],[0.82,0.88]), F([['R',2,1],['V',3,0]],[],[0.18,0.88]) ] });
@@ -111,12 +115,12 @@ def('R32',  { edges:'RRVV', count:1, river:[2,3], riverSeg:[[2,3]], roads:[RR([0
               fields:[ F([['R',0,1],['R',1,0]],[],[0.86,0.12]), F([['R',0,0],['R',1,1],['V',2,0],['V',3,1]],[],[0.38,0.46]), F([['V',2,1],['V',3,0]],[],[0.13,0.88]) ] });
 
 var TILE_NAME = {
-  B00:'수도원', B12:'길 있는 수도원', B01:'성 하나', B02:'마주 보는 성', B03:'이어진 성 두 곳',
+  B00:'수도원', B12:'길 끝 마을', B01:'성 하나', B02:'마주 보는 성', B03:'이어진 성 두 곳',
   B04:'긴 성', B05:'긴 성+방패', B06:'모퉁이 성', B07:'모퉁이 성+방패', B08:'세 면 성', B09:'세 면 성+방패',
   B10:'가득 찬 성', B13:'성+길', B14:'성+길+방패', B15:'곧은 길', B16:'굽은 길', B17:'성+곧은 길',
   B18:'성+굽은 길', B19:'성+굽은 길', B20:'모퉁이 성+굽은 길', B21:'모퉁이 성+굽은 길+방패',
   B22:'세 갈래 길', B23:'성+세 갈래 길', B24:'네 갈래 길',
-  RSRC:'강 샘', RLAK:'강 호수', R25:'강+수도원+다리', R26:'강+성+다리', R27:'곧은 강', R28:'굽은 강',
+  RSRC:'강 샘', RLAK:'강 호수', R25:'강+다리+마을', R26:'강+성+다리', R27:'곧은 강', R28:'굽은 강',
   R29:'강+성 두 곳', R30:'강+모퉁이 성', R31:'강+곧은 길 다리', R32:'강+굽은 길'
 };
 
@@ -262,7 +266,15 @@ function cloisterArt(cx, cy, s){
     '<circle cx="0" cy="-7" r="2.6" fill="#6b4a24" opacity=".55"/>' +
     '</g>';
 }
-var CLOISTER_SCALE = { B00:1.28, B12:1.05, R25:0.80 };
+var CLOISTER_SCALE = { B00:1.28 };
+/* 마을(집) 그림 — v2.1: 길이 이어진 건물(B12·R25)은 수도원이 아닌 '집'으로 그린다 */
+function villageArt(cx, cy, s){
+  s = s || 1;
+  return '<g transform="translate(' + cx + ',' + cy + ') scale(' + s + ')">' +
+    '<ellipse cx="0" cy="13" rx="20" ry="5" fill="#5d8a35" opacity=".38"/>' +
+    '<g transform="scale(1.9)">' + house(-9, -6) + house(1, 1) + house(-4, 8) + '</g>' +
+    '</g>';
+}
 
 var CITY_ART = {
   B01: [function(){ return cityCap(0,false); }],
@@ -332,6 +344,7 @@ function artFor(typeId){
   (CITY_ART[typeId] || []).forEach(function(fn){ s += fn(); });
   if (ROAD_ART[typeId]) s += ROAD_ART[typeId]();
   if (d.cloister) s += cloisterArt(d.cloister.a[0] * 100, d.cloister.a[1] * 100, CLOISTER_SCALE[typeId] || 1);
+  if (d.house) s += villageArt(d.house.a[0] * 100, d.house.a[1] * 100, d.house.s || 1);
   // 테두리
   s += '<rect x="0.5" y="0.5" width="99" height="99" fill="none" stroke="rgba(60,70,40,.28)" stroke-width="1"/>';
   ART_CACHE[typeId] = s;
@@ -755,10 +768,9 @@ function undo(){
   if (wasOver || !ui.plane) {
     renderGame();
     updateAll();
-    requestAnimationFrame(function(){ autoFit(); });
   } else {
+    /* v2.1: 되돌리기·타일 배치 후에도 현재 카메라 팬/줌 중심 유지 (autoFit으로 시점이 튀지 않음) */
     updateAll();
-    fitNow();
   }
   return true;
 }
@@ -792,7 +804,7 @@ function placeTile(x, y){
     return;
   }
   updateAll();
-  fitNow();
+  keepView();
 }
 function placeMeeple(node){
   if (!S || S.step !== 'meeple') return;
@@ -822,7 +834,14 @@ function finishTurn(){
   drawNext();
   if (!S.current){ endGame(); return; }
   updateAll();
-  fitNow();
+  keepView();
+}
+
+/* v2.1: 현재 카메라 팬/줌 중심 유지 — 새 타일을 놓거나 차례가 넘어가도 시점을 다시 맞추지 않는다.
+   (필요할 때만 오른쪽 아래 ⤢ 전체 보기 버튼으로 자동 맞춤) */
+function keepView(){
+  if (!S || !ui.plane) return;
+  applyView();
 }
 
 /* ---------- 게임 종료 · 최종 점수 ---------- */
@@ -1007,7 +1026,9 @@ function injectStyle(){
     '.cg-rrow .rn{font-size:14.5px;font-weight:900;color:#3A2A17;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '.cg-rrow .rb{font-size:11.5px;font-weight:700;color:#8A7354;line-height:1.35;}',
     '.cg-rrow .rt{font-size:24px;font-weight:900;color:#3A2A17;font-variant-numeric:tabular-nums;}',
-    '.cg-over-btns{display:flex;justify-content:center;gap:10px;margin-top:2px;flex-wrap:wrap;}'
+    '.cg-over-btns{display:flex;justify-content:center;gap:10px;margin-top:2px;flex-wrap:wrap;}',
+    '.cg-overbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:41;display:flex;align-items:center;gap:10px;background:rgba(255,253,248,.96);border:1.5px solid #E3D1B2;border-radius:999px;padding:6px 14px 6px 6px;box-shadow:0 8px 24px rgba(40,24,6,.3);white-space:nowrap;}',
+    '.cg-overbar span{font-size:12.5px;font-weight:800;color:#6B5334;}'
   ].join('\n');
   document.head.appendChild(style);
 }
@@ -1562,11 +1583,13 @@ function renderOver(){
         '<div class="cg-over-sub">최종 점수 = 게임 중 점수 + 남은 미완성 지형(도로·성·수도원)' + (S.farmersOn ? ' + 농부(들판에 닿은 완성된 성 1개당 3점)' : ' · 농부 규칙 꺼짐') + '</div>' +
         '<div class="cg-rank">' + rows + '</div>' +
         '<div class="cg-over-btns">' +
+          '<button type="button" class="pill-btn ghost" id="cgOverView">👁 마지막 플레이 상황 보기</button>' +
           (canUndo() ? '<button type="button" class="pill-btn ghost" id="cgOverUndo">↩ 마지막 수 되돌리기</button>' : '') +
           '<button type="button" class="pill-btn primary" id="cgOverAgain">🔄 새 게임</button>' +
           '<button type="button" class="pill-btn ghost" id="cgOverHome">🏠 홈으로</button>' +
         '</div>' +
       '</div></div>' +
+      '<div class="cg-overbar" id="cgOverBar" hidden><button type="button" class="pill-btn primary" id="cgOverBack">🏁 점수판으로 돌아가기</button><span>게임판을 끌어서 이동 · 두 손가락/＋－로 확대할 수 있어요</span></div>' +
     '</div>' +
   '</div>';
   ui = { boardWrap: root.querySelector('#cgBoardWrap'), plane: root.querySelector('#cgPlane') };
@@ -1586,6 +1609,18 @@ function renderOver(){
   if (home) home.addEventListener('click', function(){ if (cb.onHome) cb.onHome(); });
   var back = root.querySelector('#cgOverUndo');
   if (back) back.addEventListener('click', function(){ undo(); });
+  var viewBtn = root.querySelector('#cgOverView');
+  var backBar = root.querySelector('#cgOverBar');
+  var backBtn = root.querySelector('#cgOverBack');
+  var ovBox = root.querySelector('.cg-over');
+  if (viewBtn) viewBtn.addEventListener('click', function(){
+    if (ovBox) ovBox.hidden = true;
+    if (backBar) backBar.hidden = false;
+  });
+  if (backBtn) backBtn.addEventListener('click', function(){
+    if (ovBox) ovBox.hidden = false;
+    if (backBar) backBar.hidden = true;
+  });
 }
 
 /* =========================================================

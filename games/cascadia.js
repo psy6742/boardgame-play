@@ -161,7 +161,7 @@
         heading: '1인 솔로 규칙',
         lines: [
           '준비는 2인과 같지만 타일 43장을 쓰고, 시작 타일 1세트만 자기 앞에 둡니다.',
-          '차례마다 타일·토큰을 배치한 뒤, 선택지에서 덱에서 가장 먼(오른쪽 끝) 한 쌍을 게임에서 제거합니다. 남은 2쌍을 오른쪽으로 밀고, 왼쪽 두 칸을 더미·주머니에서 새로 채웁니다.',
+          '차례마다 타일·토큰을 배치한 뒤, 선택지에서 덱에서 가장 먼(아래쪽) 한 쌍을 게임에서 제거합니다. 남은 2쌍을 옮기고, 앞의 두 칸을 더미·주머니에서 새로 채웁니다.',
           '타일 더미에 1장만 남아 더 이상 4쌍을 만들지 못하면 게임이 끝납니다(나도 정확히 20턴).'
         ]
       },
@@ -979,7 +979,7 @@
     game.supply3Used = false; game.freeMode = null; game.replMode = null; game.notice = null;
     game.undo = [];
     var fixed = autoResolveAll4(game);
-    if (fixed) game.notice = { kind: 'ok', text: '과잉 공급: 같은 동물 토큰 4개 → 전부 자동으로 교체했어요.' };
+    if (fixed) game.notice = { kind: 'gold', text: '과잉 공급(4개 동일): 같은 동물 토큰 4개 → 전부 자동으로 교체했어요.' };
   }
 
   function useSupply3(game) {
@@ -995,7 +995,7 @@
     }
     aside.forEach(function (sp) { if (sp) game.bag[sp]++; });
     game.overLog.push('3개 동일 → 무료 1회 교체');
-    game.notice = { kind: 'ok', text: '과잉 공급: 같은 토큰 3개를 무료로 교체했어요.' };
+    game.notice = { kind: 'gold', text: '🌰 과잉 공급(3개 동일): 같은 토큰 3개를 무료로 교체했어요.' };
     return true;
   }
 
@@ -1585,7 +1585,7 @@
     var hint = '';
     if (g.freeMode) hint = '자유 조합: 오른쪽에서 타일 1장과 토큰 1개를 따로 고르세요';
     else if (g.replMode) hint = '바꿀 토큰을 고르고 「교체 실행」을 누르세요';
-    else if (g.step === 'select') hint = '오른쪽 선택지에서 타일 + 토큰 1쌍을 고르세요' + (isSolo ? ' · 덱(왼쪽)에서 먼 쪽은 오른쪽' : '');
+    else if (g.step === 'select') hint = '오른쪽 선택지에서 타일 + 토큰 1쌍을 고르세요' + (isSolo ? ' · 덱에서 가장 먼(아래쪽) 한 쌍은 차례 끝에 제거' : '');
     else if (g.step === 'tile') hint = '점선 칸을 누르면 타일이 놓여요 · ' + cands.length + '곳 · 60°씩 회전';
     else if (g.step === 'token') hint = ANI[g.pendingToken].name + ' 토큰을 놓을 타일을 고르세요 · ' + spots.length + '곳';
     else if (g.step === 'done') hint = isSolo ? '차례 끝내기를 누르면 다음 턴으로 넘어가요' : '차례 끝내기를 누르면 ' + nextName + '에게 패드를 넘겨요';
@@ -1692,7 +1692,7 @@
     var canReplStart = g.step === 'select' && !g.freeMode && !g.replMode && p.pine > 0;
     var canFreeStart = g.step === 'select' && !g.freeMode && !g.replMode && p.pine > 0;
     var pineBar = g.step !== 'select' ? '' : ('<div class="cs-pinebar">' +
-      '<div class="cs-pinehead">' + ic('ico-pinecone') + ' 솔방울 사용 <b>보유 ' + p.pine + '개</b><small>남은 1개 = 1점 · 차례에 원하는 만큼</small></div>' +
+      '<div class="cs-pinehead">' + ic('ico-pinecone') + ' 솔방울 사용 <b>솔방울 보유 ' + p.pine + '개</b><small>남은 1개 = 1점</small></div>' +
       '<div class="cs-pinebtns">' +
       '<button class="cs-pbtn" data-act="repl-start" ' + (canReplStart ? '' : 'disabled') + '><b>1</b>' + ic('ico-shuffle') + ' 토큰 교체</button>' +
       '<button class="cs-pbtn" data-act="free-start" ' + (canFreeStart ? '' : 'disabled') + '><b>1</b>' + ic('ico-plus') + ' 자유 조합</button>' +
@@ -1716,11 +1716,11 @@
     var undoBtn = '<button class="cs-undo" data-act="undo" ' + (canUndo(g) ? '' : 'disabled') + '>↩ 되돌리기</button>';
     var actHTML = '<div class="cs-actrow">' + actMain + undoBtn + '</div>';
 
-    var soloNote = isSolo ? '<div class="cs-solonote">1인 솔로 · 덱에서 가장 먼(오른쪽) 한 쌍은 차례 끝에 제거돼요</div>' : '';
+    var soloNote = isSolo ? '<div class="cs-solonote">1인 솔로 · 덱에서 가장 먼(아래쪽) 한 쌍은 차례 끝에 제거돼요</div>' : '';
     var bigPick = g.step === 'tile' && !!g.sel;
 
     var side = '<aside class="cs-side">' +
-      '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : g.step === 'select' ? '4쌍 중 1쌍을 고르세요' : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 끝내기만 남음') + '</span></div>' +
+      '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : g.step === 'select' ? (isSolo ? '4쌍 중 1쌍 · 맨 아래(덱에서 가장 먼 쪽)' : '4쌍 중 1쌍을 고르세요') : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 끝내기만 남음') + '</span></div>' +
       soloNote + supply +
       '<div class="cs-pairs' + (bigPick ? ' tilepick' : '') + '">' + pairHTML + '</div>' +
       modeBar +
@@ -1736,8 +1736,7 @@
       topHeaderHTML(
         badge +
         '<span class="cs-chip">' + ic('ico-tiles') + ' 남은 타일 <b>' + g.deck.length + '</b>장</span>' +
-        '<span class="cs-chip">전체 <b>' + g.totalTurnsDone + '</b>/' + (g.count * 20) + '턴</span>' +
-        '<span class="cs-chip pine">' + ic('ico-pinecone') + ' 솔방울 <b>' + p.pine + '</b></span>'
+        '<span class="cs-chip">전체 <b>' + g.totalTurnsDone + '</b>/' + (g.count * 20) + '턴</span>'
       ) +
       '<main class="cs-play">' + boardPanel + side + '</main>';
   }
@@ -1756,6 +1755,18 @@
       '<p>' + esc(prev.name) + ' 차례가 끝났어요 · 남은 타일 <b>' + g.deck.length + '</b>장 · <b>' + esc(p.name) + '</b> ' + (p.turns + 1) + '/20턴</p>' +
       '<button class="cs-start" data-act="pass-ready"><span>준비됐어요, 시작</span>' + ic('ico-arrow') + '</button>' +
       '</div></div>';
+  }
+
+  /* ---------- 1인 목표 점수 테이블 ---------- */
+  var SOLO_TARGETS = [[60, '시작이 좋네요!'], [70, '감 좀 잡으셨군요!'], [80, '꽤 괜찮습니다!'], [90, '훌륭합니다!'], [100, '굉장한 실력이시군요!'], [110, '대자연의 신이시여!']];
+  function soloTargetHTML(total) {
+    var curIdx = -1;
+    SOLO_TARGETS.forEach(function (t, i) { if (total >= t[0]) curIdx = i; });
+    var rows = SOLO_TARGETS.map(function (t, i) {
+      var achieved = total >= t[0];
+      return '<div class="cs-trow' + (achieved ? ' on' : '') + (i === curIdx ? ' cur' : '') + '"><b>' + t[0] + '+</b><span>' + t[1] + '</span>' + (i === curIdx ? '<em>현재</em>' : '') + '</div>';
+    }).join('');
+    return '<div class="cs-target"><div class="cs-target-h">' + ic('ico-trophy') + ' 목표 점수 <small>내 총점 ' + total + '점</small></div><div class="cs-target-grid">' + rows + '</div></div>';
   }
 
   /* ---------- 종료 · 최종 점수표 ---------- */
@@ -1783,8 +1794,7 @@
         var hb = HAB[h], hd = r.corridors[h];
         return '<div class="cs-srow"><i class="cs-hab-ico xs" style="--hc:' + hb.base + ';--hcd:' + hb.dark + '">' + ic(hb.glyph) + '</i><span class="cs-sn">' + hb.name + '</span><b class="cs-shab">' + hd.largest + '칸</b>' + (r.corridorOn ? '<span class="cs-bon ' + (hd.bonus ? 'has' : '') + '">+' + hd.bonus + '</span>' : '<span class="cs-bon">—</span>') + '</div>';
       }).join('');
-      return '<div class="cs-res-col ' + (r.winner ? 'win' : '') + '" style="--pc:' + r.color + '">' +
-        '<button class="cs-res-head" data-act="final-board" data-v="' + idx + '" title="' + esc(r.name) + '의 최종 서식지 보드 보기">' +
+      var headHtml = '<button class="cs-res-head" data-act="final-board" data-v="' + idx + '" title="' + esc(r.name) + '의 최종 서식지 보드 보기">' +
         '<span class="cs-res-head1">' +
         (r.winner ? '<span class="cs-res-crown">' + ic('ico-crown') + '</span>' : '') +
         '<span class="cs-res-rank">' + r.rank + '위</span><b class="cs-res-name">' + esc(r.name) + '</b>' +
@@ -1794,13 +1804,23 @@
         '<span class="cs-res-see-txt">' + ic('ico-eye') + ' 최종 보드 보기</span>' +
         '<span class="cs-res-total"><b>' + r.total + '</b>점</span>' +
         '</span>' +
-        '</button>' +
-        '<div class="cs-res-sec">야생동물 점수</div>' + aniRows +
-        '<div class="cs-res-sub">동물 소계 <b>' + r.animalTotal + '점</b></div>' +
-        '<div class="cs-res-sec">광역 지형 ' + (r.corridorOn ? '<small>1칸=1점 · 금색=보너스</small>' : '<small>OFF (0점)</small>') + '</div>' + habRows +
-        '<div class="cs-res-sub">' + (r.corridorOn ? '지형 <b>' + r.corridorLargestTotal + '점</b> + 보너스 <b>' + r.bonusTotal + '점</b>' : '광역 지형 <b>0점</b>') + '</div>' +
-        '<div class="cs-srow cs-spine">' + ic('ico-pinecone') + '<span class="cs-sn">남은 솔방울</span><b class="cs-sp">' + r.pine + '</b><span class="cs-shab">1개=1점</span></div>' +
-        '<div class="cs-res-totalrow"><span>총점</span><b>' + r.total + '</b></div>' +
+        '</button>';
+      var animalBlock = '<div class="cs-res-sec">야생동물 점수</div>' + aniRows + '<div class="cs-res-sub">동물 소계 <b>' + r.animalTotal + '점</b></div>';
+      var habBlock = '<div class="cs-res-sec">광역 지형 ' + (r.corridorOn ? '<small>1칸=1점 · 금색=보너스</small>' : '<small>OFF (0점)</small>') + '</div>' + habRows +
+        '<div class="cs-res-sub">' + (r.corridorOn ? '지형 <b>' + r.corridorLargestTotal + '점</b> + 보너스 <b>' + r.bonusTotal + '점</b>' : '광역 지형 <b>0점</b>') + '</div>';
+      var pineRow = '<div class="cs-srow cs-spine">' + ic('ico-pinecone') + '<span class="cs-sn">남은 솔방울</span><b class="cs-sp">' + r.pine + '</b><span class="cs-shab">1개=1점</span></div>';
+      var totalRow = '<div class="cs-res-totalrow"><span>총점</span><b>' + r.total + '</b></div>';
+      if (isSolo) {
+        /* v2.1 1인 전용: 좌우 두 칸으로 나눠 높이를 줄이고, 총점 하단 빈 공간에 목표 점수 테이블 */
+        return '<div class="cs-res-col solo ' + (r.winner ? 'win' : '') + '" style="--pc:' + r.color + '">' +
+          headHtml +
+          '<div class="cs-solo-cols"><div class="cs-solo-half">' + animalBlock + '</div><div class="cs-solo-half">' + habBlock + '</div></div>' +
+          pineRow + totalRow + soloTargetHTML(r.total) +
+          '</div>';
+      }
+      return '<div class="cs-res-col ' + (r.winner ? 'win' : '') + '" style="--pc:' + r.color + '">' +
+        headHtml +
+        animalBlock + habBlock + pineRow + totalRow +
         '</div>';
     }).join('');
 
@@ -1828,7 +1848,9 @@
       ) +
       '<main class="cs-end-main">' +
       '<section class="cs-end-left">' +
-      '<div class="cs-winbar">' + winLine + '<span class="cs-wintie">' + esc(tieNote) + '</span><span class="cs-win-rule">총점 → 남은 솔방울 순</span></div>' +
+      '<div class="cs-winbar">' + winLine + '<span class="cs-wintie">' + esc(tieNote) + '</span>' +
+      (isSolo ? '<button class="cs-hofbtn" data-act="hof">' + ic('ico-trophy') + ' 명예의 전당 <b>' + hofLoad().length + '</b></button>' : '') +
+      '<span class="cs-win-rule">총점 → 남은 솔방울 순</span></div>' +
       '<div class="cs-res-cols" style="grid-template-columns:repeat(' + res.count + ',1fr)">' + cols + '</div>' +
       '</section>' +
       '<aside class="cs-end-right">' +
@@ -1856,6 +1878,16 @@
     return '<div class="cs-modal" data-act="modal-bg"><div class="cs-modal-card finalboard" data-stop="1">' +
       '<div class="cs-modal-h"><h2>' + ic('ico-eye') + ' <span style="color:' + p.color + '">' + esc(p.name) + '</span> 최종 서식지 보드 <small>' + r.rank + '위 · ' + r.total + '점</small></h2>' +
       '<button class="cs-iconbtn" data-act="modal-close" aria-label="닫기">' + ic('ico-x') + '</button></div>' +
+      '<div class="cs-fbscore" style="--pc:' + r.color + '">' +
+        '<div class="cs-fbs-total"><small>총점</small><b>' + r.total + '점</b><span>' + r.rank + '위' + (r.winner ? ' · 우승' : '') + '</span></div>' +
+        '<div class="cs-fbs-animals">' + ANI_KEYS.map(function (a) {
+          var an = ANI[a], ad = r.animals[a];
+          return '<span class="cs-fbs-an" title="' + esc(ad.detail) + '"><i class="cs-an-ico xs" style="--ac:' + an.color + ';--acs:' + an.soft + '">' + ic(an.glyph) + '</i>' + an.name + ' <em>' + esc(ad.card) + '</em> <b>' + ad.pts + '점</b></span>';
+        }).join('') + '</div>' +
+        '<div class="cs-fbs-more"><span>동물 소계 <b>' + r.animalTotal + '</b></span>' +
+          (r.corridorOn ? '<span>광역 지형 <b>' + r.corridorLargestTotal + '</b> + 보너스 <b>' + r.bonusTotal + '</b></span>' : '<span>광역 지형 <b>0</b> (OFF)</span>') +
+          '<span>남은 솔방울 <b>' + r.pine + '</b></span></div>' +
+      '</div>' +
       '<div class="cs-fbtabs">' + tabs + '</div>' +
       '<div class="cs-fbmap">' + board + '</div>' +
       '<div class="cs-modal-foot">타일 ' + p.board.size + '칸 · 동물 ' + tokCount + '마리 · 남은 솔방울 ' + r.pine + '개 (1개=1점) · 위 이름을 누르면 다른 플레이어 보드로 전환</div>' +
@@ -1902,6 +1934,37 @@
       '</div></div>';
   }
 
+  /* ---------- 1인 모드 명예의 전당 모달 ---------- */
+  function hofModalHTML() {
+    var arr = hofSort(hofLoad());
+    var list = '';
+    if (!arr.length) {
+      list = '<div class="cs-hof-empty">아직 기록이 없어요.<br>1인 솔로 게임을 마치면 점수와 동물 점수 카드가 이 기기에 자동으로 저장됩니다.</div>';
+    } else {
+      list = arr.map(function (e, i) {
+        var animals = (e.animals || []).map(function (a) {
+          return '<span class="cs-hof-an"><b>' + a.name + '</b> <i>' + esc(a.card) + '</i> ' + a.pts + '</span>';
+        }).join('');
+        var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+        return '<div class="cs-hof-row' + (i === 0 ? ' top' : '') + '" data-hof-id="' + e.id + '">' +
+          '<div class="cs-hof-rank">' + medal + '</div>' +
+          '<div class="cs-hof-main">' +
+            '<div class="cs-hof-l1"><input class="cs-hof-name" data-hof-name="' + e.id + '" maxlength="12" value="' + esc(e.name || '') + '" aria-label="플레이어 이름 (수정 가능)"><span class="cs-hof-date">' + esc(e.date || '') + '</span></div>' +
+            '<div class="cs-hof-l2"><span class="cs-hof-total"><b>' + e.total + '</b>점</span>' + animals + '</div>' +
+            '<div class="cs-hof-l3">동물 소계 ' + (e.animalTotal || 0) + ' · 광역 지형 ' + ((e.corridorLargestTotal || 0) + (e.bonusTotal || 0)) + (e.corridorOn === false ? ' (OFF)' : '') + ' · 남은 솔방울 ' + (e.pine || 0) + (e.mode && e.mode !== 'standard' ? ' · ' + (VAR_RULES[e.mode] ? VAR_RULES[e.mode].name : e.mode) + ' 변형' : ' · 표준 A~D') + '</div>' +
+          '</div>' +
+          '<button class="cs-hof-del" data-act="hof-del" data-id="' + e.id + '" title="이 기록 삭제">삭제</button>' +
+        '</div>';
+      }).join('');
+    }
+    return '<div class="cs-modal" data-act="modal-bg"><div class="cs-modal-card hof" data-stop="1">' +
+      '<div class="cs-modal-h"><h2>' + ic('ico-trophy') + ' 1인 모드 명예의 전당 <small>점수 높은 순 · ' + arr.length + '개 기록</small></h2><button class="cs-iconbtn" data-act="modal-close" aria-label="닫기">' + ic('ico-x') + '</button></div>' +
+      '<div class="cs-modal-body"><div class="cs-hof-list">' + list + '</div></div>' +
+      '<div class="cs-modal-foot">이 기기에만 저장됩니다(localStorage 오프라인 저장) · 이름을 누르면 수정할 수 있어요 · 날짜 · 총점 · 동물 점수 카드(A~D) 기록</div>' +
+      '<div class="cs-modal-btns"><button class="cs-btn primary" data-act="modal-close">닫기</button></div>' +
+      '</div></div>';
+  }
+
   function manualModalHTML() {
     var secs = MANUAL.sections.map(function (s) {
       return '<div class="cs-man-sec"><h4>' + esc(s.heading) + '</h4><ul>' + s.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>';
@@ -1918,6 +1981,7 @@
     if (app.modal === 'overview') return overviewModalHTML();
     if (app.modal === 'manual') return manualModalHTML();
     if (app.modal === 'finalboard') return finalBoardModalHTML();
+    if (app.modal === 'hof') return hofModalHTML();
     return '';
   }
 
@@ -1948,6 +2012,33 @@
   function nameVal(i, s, count) {
     if (s.custom && s.custom[i]) return s.names[i] || '';
     return DEFAULT_NAMES[i] || ('플레이어 ' + (i + 1));
+  }
+
+  /* ---------- 1인 모드 명예의 전당 (localStorage 오프라인 저장) ---------- */
+  var HOF_KEY = 'cs_solo_hof_v1';
+  function hofLoad(){
+    try { var raw = localStorage.getItem(HOF_KEY); var arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+  }
+  function hofSave(arr){ try { localStorage.setItem(HOF_KEY, JSON.stringify(arr)); } catch (e) { } }
+  function hofSort(arr){
+    return arr.slice().sort(function (a, b) { return (b.total || 0) - (a.total || 0) || (b.ts || 0) - (a.ts || 0); });
+  }
+  function saveSoloHof(g, res){
+    var r = res && res.players && res.players[0]; if (!r) return;
+    var d = new Date();
+    function p2(n){ return (n < 10 ? '0' : '') + n; }
+    var entry = {
+      id: 'h' + d.getTime() + Math.floor(Math.random() * 900 + 100),
+      ts: d.getTime(),
+      date: d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()),
+      name: (g.players[0] && g.players[0].name) || '플레이어 1',
+      total: r.total, animalTotal: r.animalTotal,
+      corridorLargestTotal: r.corridorLargestTotal, bonusTotal: r.bonusTotal, corridorOn: r.corridorOn,
+      pine: r.pine, mode: res.mode,
+      animals: ANI_KEYS.map(function (a) { return { key: a, name: ANI[a].name, card: r.animals[a].card, pts: r.animals[a].pts }; }),
+      habs: HAB_KEYS.map(function (h) { return { key: h, name: HAB[h].name, largest: r.corridors[h].largest, bonus: r.corridors[h].bonus }; })
+    };
+    var arr = hofLoad(); arr.push(entry); hofSave(hofSort(arr));
   }
 
   function updateCompact() {
@@ -2006,9 +2097,12 @@
     if (r.ended) {
       app.result = computeScores(g);
       app.finalBoard = null;
+      if (g.count === 1) saveSoloHof(g, app.result);
       app.screen = 'end'; app.modal = null; resetView(); render();
     } else if (g.count > 1) {
-      app.screen = 'pass'; app.modal = null; resetView(); render();
+      /* v2.1: 「차례 끝내기」를 누르면 「준비됐어요」 중간 창 없이 바로 다음 플레이어로 전환 */
+      app.screen = 'game'; app.modal = null;
+      startTurn(g); resetView(); render();
     } else {
       startTurn(g); resetView(); render();
     }
@@ -2081,6 +2175,12 @@
 
     if (act === 'overview') { if (g) { app.modal = 'overview'; render(); } return; }
     if (act === 'cards') { if (g) { app.modal = 'cards'; render(); } return; }
+    if (act === 'hof') { app.modal = 'hof'; render(); return; }
+    if (act === 'hof-del') {
+      var delId = el.getAttribute('data-id');
+      hofSave(hofLoad().filter(function (e) { return e.id !== delId; }));
+      render(); return;
+    }
     if (act === 'final-board') {
       if (g && app.result) {
         app.finalBoard = clamp(parseInt(v, 10) || 0, 0, g.players.length - 1);
@@ -2125,6 +2225,14 @@
   function onInput(ev) {
     var t = ev.target;
     if (!t || !t.getAttribute) return;
+    if (t.getAttribute('data-hof-name')) {
+      var hid = t.getAttribute('data-hof-name');
+      var arr = hofLoad();
+      var hit = false;
+      arr.forEach(function (e) { if (e.id === hid) { e.name = t.value; hit = true; } });
+      if (hit) hofSave(arr);
+      return;
+    }
     if (t.getAttribute('data-name') != null) {
       var i = parseInt(t.getAttribute('data-name'), 10);
       if (i >= 0 && i < 4) {
@@ -2738,6 +2846,108 @@
     '.cs-root.cs-compact .cs-legend-note{font-size:9.8px;}' +
     '.cs-root.cs-tiny .cs-side-help{display:none;}' +
     '.cs-root.cs-compact .cs-modal{padding:8px;}' +
-    '.cs-root.cs-compact .cs-modal-card{padding:10px 12px;gap:6px;}';
+    '.cs-root.cs-compact .cs-modal-card{padding:10px 12px;gap:6px;}' +
+
+    /* v2.1 — 상단 글씨·버튼 크기 통일 · 4쌍 확대 · 솔방울 영역 확대 · 과잉 공급 강조 · 목표 점수/명예의 전당 */
+    '.cs-top{height:48px;gap:8px;padding:0 12px;}' +
+    '.cs-brand{font-size:20px;gap:7px;}' +
+    '.cs-logo{width:27px;height:27px;}' +
+    '.cs-homebtn{height:34px;padding:0 14px;border-radius:11px;font-size:14px;box-shadow:0 2px 0 #E3DCC9;}' +
+    '.cs-btn{height:34px;padding:0 12px;border-radius:11px;font-size:14px;gap:6px;box-shadow:0 2px 0 #E3DCC9;}' +
+    '.cs-btn.sm{height:30px;padding:0 10px;font-size:12.5px;}' +
+    '.cs-chip{height:32px;padding:0 11px;font-size:13px;gap:5px;}' +
+    '.cs-turnbadge{height:34px;padding:0 12px;font-size:13.5px;gap:6px;}' +
+    '.cs-turnno{font-size:13px;}' +
+    '.cs-set-main,.cs-play,.cs-pass,.cs-end-main{top:48px;}' +
+    '.cs-side-h{white-space:nowrap;overflow:hidden;}' +
+    '.cs-side-h span{overflow:hidden;text-overflow:ellipsis;}' +
+    '.cs-side-h b{font-size:16px;}' +
+    '.cs-side-h span{font-size:12.5px;}' +
+    '.cs-solonote{font-size:11.5px;padding:3px 8px;}' +
+    '.cs-supply{background:linear-gradient(180deg,#FFE9A6,#FFD25E);border:2px solid #E09A12;box-shadow:0 0 0 3px rgba(255,193,7,.26);}' +
+    '.cs-supply-txt{color:#6A3E00;font-weight:800;font-size:11.5px;}' +
+    '.cs-supply-txt b{color:#B03A00;}' +
+    '.cs-supply .cs-btn{background:linear-gradient(180deg,#FFB300,#F08A00);border-color:#B36A00;color:#fff;font-weight:900;height:30px;font-size:13px;box-shadow:0 2px 0 #B36A00;}' +
+    '.cs-supply.used{padding:3px 8px;font-size:10.5px;font-weight:700;color:#8A5A10;background:#FFE9B8;border-color:#E8B64A;}' +
+    '.cs-notice.gold{background:#FFE9A6;border-color:#E0A21A;color:#6A3E00;font-weight:800;}' +
+    '.cs-pairs{gap:5px;}' +
+    '.cs-pair{max-height:86px;min-height:74px;gap:7px;padding:0 8px 0 6px;}' +
+    '.cs-pair-no{width:20px;height:20px;font-size:11px;}' +
+    '.cs-pair-tile,.cs-pairbtn.tile-btn{width:72px;height:72px;}' +
+    '.cs-pair-tok,.cs-pairbtn.tok-btn{width:56px;height:56px;}' +
+    '.cs-tok{width:46px;height:46px;font-size:26px;}' +
+    '.cs-pairbtn.tok-btn .cs-tok{width:48px;height:48px;font-size:27px;}' +
+    '.cs-plus{font-size:15px;}' +
+    '.cs-pair-info b{font-size:15px;}' +
+    '.cs-pair-info span{font-size:12.5px;}' +
+    '.cs-pair-info small{font-size:11.2px;}' +
+    '.cs-pinebar{padding:6px 8px 7px;}' +
+    '.cs-pinehead{font-size:14px;gap:5px;margin-bottom:6px;}' +
+    '.cs-pinehead b{font-size:14px;}' +
+    '.cs-pinehead small{font-size:10.8px;}' +
+    '.cs-pbtn{height:40px;font-size:14px;}' +
+    '.cs-pbtn b{width:20px;height:20px;font-size:11.5px;}' +
+    '.cs-side-help{font-size:11px;padding:5px 8px;}' +
+    '.cs-side-foot{font-size:10.8px;}' +
+    '.cs-end-right{padding:8px 11px;gap:6px;}' +
+    '.cs-end-rules-h{font-size:14px;}' +
+    '.cs-end-rules-h small{font-size:10.5px;}' +
+    '.cs-erules{gap:5px;}' +
+    '.cs-erule{padding:5px 8px 6px;}' +
+    '.cs-erule-h{font-size:13.5px;margin-bottom:2px;gap:5px;}' +
+    '.cs-erule .cs-rulechips{font-size:12.5px;gap:4px 5px;line-height:1.45;}' +
+    '.cs-erule .cs-rc{font-size:11.8px;padding:1px 6px 1px 4px;}' +
+    '.cs-erule .cs-lead{font-size:12px;}' +
+    '.cs-erule .cs-rnote{font-size:10.8px;}' +
+    '.cs-erule.big{padding:6px 9px;}' +
+    '.cs-erule.mini{padding:4px 8px;}' +
+    '.cs-end-note{font-size:10.5px;}' +
+    '.cs-res-col.solo{padding:8px 12px;}' +
+    '.cs-solo-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;flex:0 0 auto;}' +
+    '.cs-solo-half{min-width:0;}' +
+    '.cs-target{margin-top:8px;border-radius:11px;background:linear-gradient(180deg,#FFF7DE,#FFFDF5);border:1.5px solid #E6C877;padding:6px 9px 7px;flex:0 0 auto;}' +
+    '.cs-target-h{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#6A4B10;margin-bottom:4px;}' +
+    '.cs-target-h .cs-ic{font-size:16px;color:#D99A24;}' +
+    '.cs-target-h small{margin-left:auto;font-size:11px;color:#8A7A52;font-weight:700;}' +
+    '.cs-target-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;}' +
+    '.cs-trow{display:flex;align-items:center;gap:6px;height:27px;padding:0 7px;border-radius:8px;background:#FFFDF7;border:1px solid #EEE3C6;font-size:12.5px;font-weight:700;color:#A3947A;white-space:nowrap;overflow:hidden;}' +
+    '.cs-trow b{font-size:13px;font-weight:800;color:#B7A98F;width:34px;flex:none;}' +
+    '.cs-trow span{overflow:hidden;text-overflow:ellipsis;}' +
+    '.cs-trow.on{background:#FBF0D3;border-color:#E2C376;color:#5A3E0C;}' +
+    '.cs-trow.on b{color:#8A5A0C;}' +
+    '.cs-trow.cur{background:linear-gradient(180deg,#FFE9A6,#FFD96E);border-color:#D99A24;box-shadow:0 0 0 2px rgba(217,154,36,.25);color:#4A3006;font-weight:800;}' +
+    '.cs-trow em{margin-left:auto;font-style:normal;font-size:9.5px;font-weight:800;color:#fff;background:#C98A2E;border-radius:999px;padding:0 5px;line-height:15px;flex:none;}' +
+    '.cs-hofbtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;border:1.5px solid #D9B25C;background:linear-gradient(180deg,#FFF3CF,#FBE1A0);font-size:12.5px;font-weight:800;color:#6A4B10;white-space:nowrap;flex:none;margin-left:auto;}' +
+    '.cs-hofbtn b{font-size:12px;background:#C98A2E;color:#fff;border-radius:999px;padding:0 6px;line-height:17px;}' +
+    '.cs-winbar .cs-hofbtn + .cs-win-rule{margin-left:6px;}' +
+    '.cs-modal-card.hof{width:880px;height:calc(100% - 16px);}' +
+    '.cs-hof-list{display:flex;flex-direction:column;gap:6px;padding:2px 2px 4px;}' +
+    '.cs-hof-empty{font-size:13.5px;font-weight:700;color:#7B8B80;text-align:center;padding:34px 10px;line-height:1.6;}' +
+    '.cs-hof-row{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:12px;background:#FBF8EE;border:1.5px solid #EEE7D6;}' +
+    '.cs-hof-row.top{background:linear-gradient(90deg,#FFF4D2,#FFFDF5);border-color:#E2C376;}' +
+    '.cs-hof-rank{flex:0 0 34px;text-align:center;font-size:20px;font-weight:900;color:#8A6B3A;}' +
+    '.cs-hof-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}' +
+    '.cs-hof-l1{display:flex;align-items:center;gap:8px;min-width:0;}' +
+    '.cs-hof-name{flex:0 1 190px;min-width:110px;height:28px;border-radius:8px;border:1.5px solid #E0CFB2;background:#FFFDF7;padding:0 8px;font-family:inherit;font-size:14.5px;font-weight:800;color:#2B4436;outline:none;}' +
+    '.cs-hof-name:focus{border-color:#3E8663;box-shadow:0 0 0 2px rgba(62,134,99,.18);}' +
+    '.cs-hof-date{font-size:11.5px;font-weight:700;color:#8A998E;white-space:nowrap;}' +
+    '.cs-hof-l2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}' +
+    '.cs-hof-total{font-size:12.5px;font-weight:700;color:#5B6E62;margin-right:2px;}' +
+    '.cs-hof-total b{font-size:20px;font-weight:800;color:#245A3F;}' +
+    '.cs-hof-an{display:inline-flex;align-items:center;gap:3px;font-size:11.8px;font-weight:800;color:#3D5245;background:#FFFDF7;border:1px solid #E6DCC3;border-radius:999px;padding:1px 8px 1px 5px;white-space:nowrap;}' +
+    '.cs-hof-an i{font-style:normal;font-size:10.5px;font-weight:800;color:#6B7B70;background:#F1EBDD;border-radius:4px;padding:0 4px;}' +
+    '.cs-hof-an b{font-weight:800;color:#5B6E62;font-size:11px;}' +
+    '.cs-hof-l3{font-size:11px;font-weight:700;color:#8A998E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.cs-hof-del{flex:0 0 auto;height:28px;padding:0 9px;border-radius:8px;border:1.5px solid #E3C2B4;background:#FFF7F2;font-size:11.5px;font-weight:800;color:#A8543A;}' +
+    '.cs-fbscore{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:5px 10px;border-radius:12px;background:#FBF8EE;border:1.5px solid #E3DCC9;}' +
+    '.cs-fbs-total{display:inline-flex;align-items:baseline;gap:5px;font-size:13px;font-weight:800;color:#5B6E62;}' +
+    '.cs-fbs-total b{font-size:22px;font-weight:800;color:#245A3F;}' +
+    '.cs-fbs-total span{font-size:11.5px;font-weight:800;color:#8A6B3A;background:#F6E3B4;border-radius:999px;padding:1px 8px;}' +
+    '.cs-fbs-animals{display:flex;align-items:center;gap:4px;flex-wrap:wrap;flex:1 1 auto;min-width:0;}' +
+    '.cs-fbs-an{display:inline-flex;align-items:center;gap:3px;font-size:11.8px;font-weight:800;color:#3D5245;background:#FFFDF7;border:1px solid #E6DCC3;border-radius:999px;padding:1px 7px 1px 3px;white-space:nowrap;}' +
+    '.cs-fbs-an em{font-style:normal;font-size:10.5px;color:#6B7B70;background:#F1EBDD;border-radius:4px;padding:0 4px;}' +
+    '.cs-fbs-an b{color:#245A3F;}' +
+    '.cs-fbs-more{display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#7B8B80;}' +
+    '.cs-fbs-more b{color:#2B4436;font-weight:800;}';
 
 })();

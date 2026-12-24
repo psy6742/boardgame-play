@@ -21,19 +21,10 @@
     gold: { bg: '#f2c230', ring: '#9a7208', soft: '#ffefba', ink: '#4a3600' }
   };
 
-  function gemSvg(c, size) {
-    var st = GEM_STYLE[c] || GEM_STYLE.white, s = size || 16, glyph = '';
-    if (c === 'white') glyph = '<polygon points="12,4.5 18.5,9.8 12,19.5 5.5,9.8" fill="#c6d2e3" stroke="#8793a5" stroke-width="1"/>';
-    else if (c === 'blue') glyph = '<ellipse cx="12" cy="12" rx="5.2" ry="6.6" fill="#8dbcff" opacity=".9"/>';
-    else if (c === 'green') glyph = '<path d="M12 5.2 L18.2 8.8 V15.2 L12 18.8 L5.8 15.2 V8.8 Z" fill="#6fe3ab" opacity=".9"/>';
-    else if (c === 'red') glyph = '<rect x="7.2" y="7.2" width="9.6" height="9.6" rx="1.8" transform="rotate(45 12 12)" fill="#ff93a0" opacity=".95"/>';
-    else if (c === 'black') glyph = '<rect x="7.4" y="7.4" width="9.2" height="9.2" rx="1.6" fill="#828b9c"/>';
-    else glyph = '<path d="M12 5 L14.4 9.7 L19.6 10.4 L15.8 14 L16.8 19.2 L12 16.6 L7.2 19.2 L8.2 14 L4.4 10.4 L9.6 9.7 Z" fill="#fff3c4"/>';
-    return '<svg class="sp-svg" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' +
-      '<circle cx="12" cy="12" r="10.4" fill="' + st.bg + '" stroke="' + st.ring + '" stroke-width="1.8"/>' + glyph + '</svg>';
-  }
+  /* v2.4: 화면 곳곳의 보석 아이콘도 유화 카드의 다면체 보석 SVG 하나로 통일한다 (구 원형 배지 아이콘 대체). */
+  function gemSvg(c, size) { return gemFacetSvg(c, size); }
 
-  /* 다면체 보석 SVG — 유화 카드 상단 띠·비용·귀족 조건용 (5색 즉시 구분 · 흰 다이아몬드는 은회색 테두리) */
+  /* 다면체 보석 SVG — 유화 카드 상단 띠·비용·귀족 조건·공급처·토큰/카드·상대 요약 공용 (5색 즉시 구분 · 흰 다이아몬드는 은회색 테두리 · 황금은 다면체 금화) */
   function gemFacetSvg(c, size) {
     var s = size || 24, g = '';
     if (c === 'white') {
@@ -97,7 +88,7 @@
         '<polygon points="11,27 11,13 20,20" fill="#f06a76"/>' +
         '<path d="M13 11L29 27M27 11L11 27M20 11V29" fill="none" stroke="#8e1522" stroke-width="1"/>' +
         '<polygon points="9,3.5 31,3.5 36.5,9 36.5,31 31,36.5 9,36.5 3.5,31 3.5,9" fill="none" stroke="#6e0c18" stroke-width="2.2" stroke-linejoin="round"/>';
-    } else {
+    } else if (c === 'black') {
       /* black — 오닉스 (은테 원형 캐보숑) */
       g = '<circle cx="20" cy="20" r="15.5" fill="#1c212b" stroke="#8e97a8" stroke-width="2.2"/>' +
         '<circle cx="20" cy="20" r="12.6" fill="#262c38" stroke="#0b0e14" stroke-width="1.1"/>' +
@@ -106,6 +97,40 @@
         '<polygon points="11,23.5 20,17 24,24 15.5,31.5" fill="#2f3644"/>' +
         '<path d="M12.2 14.2A10.4 10.4 0 0 1 21 8.2" fill="none" stroke="#c8d0dd" stroke-width="2.1" stroke-linecap="round"/>' +
         '<circle cx="26.5" cy="12.5" r="1.4" fill="#e6ecf5"/>';
+    } else {
+      /* gold — 다면체 골드 코인 (12각 금화 테두리 + 8면 브릴리언트 컷 + 반짝임) */
+      g = '<polygon points="20,2 29,4.4 35.6,11 38,20 35.6,29 29,35.6 20,38 11,35.6 4.4,29 2,20 4.4,11 11,4.4" fill="#d18f0d"/>' +
+        '<polygon points="20,2 11,4.4 13,7.9 20,6" fill="#fff0a6"/>' +
+        '<polygon points="20,2 29,4.4 27,7.9 20,6" fill="#ffdf6b"/>' +
+        '<polygon points="11,4.4 4.4,11 7.9,13 13,7.9" fill="#ffd24d"/>' +
+        '<polygon points="29,4.4 35.6,11 32.1,13 27,7.9" fill="#f0b21f"/>' +
+        '<polygon points="4.4,11 2,20 6,20 7.9,13" fill="#f2b62a"/>' +
+        '<polygon points="35.6,11 38,20 34,20 32.1,13" fill="#d99610"/>' +
+        '<polygon points="2,20 4.4,29 7.9,27 6,20" fill="#c9860c"/>' +
+        '<polygon points="38,20 35.6,29 32.1,27 34,20" fill="#b57608"/>' +
+        '<polygon points="4.4,29 11,35.6 13,32.1 7.9,27" fill="#a96c05"/>' +
+        '<polygon points="35.6,29 29,35.6 27,32.1 32.1,27" fill="#965c03"/>' +
+        '<polygon points="11,35.6 20,38 20,34 13,32.1" fill="#8a5202"/>' +
+        '<polygon points="29,35.6 20,38 20,34 27,32.1" fill="#7c4801"/>' +
+        '<polygon points="20,7 29.2,10.8 33,20 29.2,29.2 20,33 10.8,29.2 7,20 10.8,10.8" fill="#e0a114" stroke="#7a4a00" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<polygon points="20,7 29.2,10.8 20,20 10.8,10.8" fill="#fff3b8"/>' +
+        '<polygon points="29.2,10.8 33,20 20,20" fill="#ffdc66"/>' +
+        '<polygon points="33,20 29.2,29.2 20,20" fill="#f6bd2c"/>' +
+        '<polygon points="29.2,29.2 20,33 20,20" fill="#d18c0c"/>' +
+        '<polygon points="20,33 10.8,29.2 20,20" fill="#c07d08"/>' +
+        '<polygon points="10.8,29.2 7,20 20,20" fill="#e3a318"/>' +
+        '<polygon points="7,20 10.8,10.8 20,20" fill="#f7c235"/>' +
+        '<path d="M20 7L33 20M29.2 10.8L29.2 29.2M29.2 29.2L7 20M10.8 29.2L10.8 10.8" fill="none" stroke="#8a5603" stroke-width="1"/>' +
+        '<polygon points="20,14 24.2,15.8 26,20 24.2,24.2 20,26 15.8,24.2 14,20 15.8,15.8" fill="#ffd64f" stroke="#8a5603" stroke-width="1.1" stroke-linejoin="round"/>' +
+        '<polygon points="20,14 24.2,15.8 20,20 15.8,15.8" fill="#fff9dc"/>' +
+        '<polygon points="24.2,15.8 26,20 20,20" fill="#ffe784"/>' +
+        '<polygon points="26,20 24.2,24.2 20,20" fill="#f2b92a"/>' +
+        '<polygon points="24.2,24.2 20,26 20,20" fill="#dd9a14"/>' +
+        '<polygon points="20,26 15.8,24.2 20,20" fill="#c8870c"/>' +
+        '<polygon points="15.8,24.2 14,20 20,20" fill="#eab125"/>' +
+        '<polygon points="14,20 15.8,15.8 20,20" fill="#ffd966"/>' +
+        '<path d="M28 7.5 L29.3 11 L32.8 12.3 L29.3 13.6 L28 17.1 L26.7 13.6 L23.2 12.3 L26.7 11 Z" fill="#fffbe2" stroke="#b07808" stroke-width=".6"/>' +
+        '<path d="M20 2L29 4.4L35.6 11L38 20L35.6 29L29 35.6L20 38L11 35.6L4.4 29L2 20L4.4 11L11 4.4Z" fill="none" stroke="#6e4300" stroke-width="2.2" stroke-linejoin="round"/>';
     }
     return '<svg class="gemf" viewBox="0 0 40 40" width="' + s + '" height="' + s + '" aria-hidden="true">' + g + '</svg>';
   }
@@ -300,8 +325,7 @@
 /* ── 플레이 배치 ── */
 .bg-sp-main{flex:1 1 auto;min-height:0;display:flex;gap:8px;}
 .bg-sp-board{flex:0 0 604px;min-width:0;display:flex;flex-direction:column;gap:6px;min-height:0;padding-top:2px;}
-.bg-sp-nobles{flex:0 0 70px;display:flex;gap:5px;align-items:stretch;}
-.bg-sp-nobles .ntitle{flex:0 0 44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;color:#6b5a1e;background:#fff5d6;border:2px solid #e7c96a;border-radius:10px;line-height:1.15;text-align:center;}
+.bg-sp-nobles{flex:0 0 70px;display:flex;gap:6px;align-items:stretch;}
 .sp-noble{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:4px;padding:3px 4px;background:linear-gradient(180deg,#fffdf4,#fff3d0);border:2px solid #e2c266;border-radius:11px;box-shadow:0 2px 0 #d9b855;position:relative;overflow:hidden;}
 .sp-noble .nart{flex:0 0 auto;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 1px rgba(90,60,10,.25));}
 .sp-noble .ninfo{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}
@@ -595,6 +619,8 @@
 .sp-modal h3{color:#6B4522;}
 .sp-modal p{color:#5B472F;}
 .sp-rank .rk{background:#FBF4E8;border-color:#E9DCC4;}
+.sp-rank .rk{flex-wrap:nowrap;}
+.sp-rank .rk b{white-space:nowrap;}
 .sp-rank .rk .rs{color:#3b2c1c;}
 .sp-rank .rk.first{border-color:#E4BC63;background:#FFF7E0;}
 
@@ -644,7 +670,8 @@
 .sp-card.empty::before,.sp-card.empty::after{display:none;}
 /* 상단 띠: 밝은 반투명 크림(흐림) 유리 — 왼쪽 진한 세리프 점수 · 오른쪽 큼직한 다면체 보석 */
 .sp-card .ctop{position:absolute;left:0;right:0;top:0;z-index:3;height:35px;display:flex;align-items:center;justify-content:space-between;padding:1px 5px 2px 7px;background:rgba(255,250,238,.78);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-bottom:1px solid rgba(255,255,255,.62);box-shadow:0 1px 0 rgba(70,45,12,.16),inset 0 1px 0 rgba(255,255,255,.5);}
-.sp-card .cpts{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:26px;font-weight:900;line-height:1;color:#2a1f12;min-width:15px;letter-spacing:-.02em;text-shadow:0 1px 0 rgba(255,255,255,.7);}
+.sp-card .cpts{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:26px;font-weight:900;line-height:1;color:#2a1f12;min-width:15px;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;text-shadow:0 1px 0 rgba(255,255,255,.7);}
+.sp-card .cpts.d1{font-size:28px;letter-spacing:.01em;-webkit-text-stroke:.5px currentColor;}
 .sp-card .cgem-top{display:flex;align-items:center;line-height:0;filter:drop-shadow(0 1px 1.5px rgba(40,26,8,.42));}
 .sp-card .cgem-top svg{display:block;width:31px;height:31px;}
 .sp-card .cart{display:none;}
@@ -666,7 +693,8 @@
 .sp-resc .card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:0;pointer-events:none;}
 .sp-resc::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 95% at 50% 50%,rgba(0,0,0,0) 55%,rgba(16,9,3,.3) 100%);}
 .sp-resc .r-top{position:absolute;left:0;right:0;top:0;z-index:3;height:26px;display:flex;align-items:center;gap:3px;padding:1px 4px 0 5px;background:rgba(255,250,238,.78);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-bottom:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);}
-.sp-resc .r-pts{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:19px;font-weight:900;line-height:1;color:#2a1f12;min-width:11px;text-shadow:0 1px 0 rgba(255,255,255,.7);}
+.sp-resc .r-pts{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:19px;font-weight:900;line-height:1;color:#2a1f12;min-width:11px;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;text-shadow:0 1px 0 rgba(255,255,255,.7);}
+.sp-resc .r-pts.d1{font-size:20.5px;-webkit-text-stroke:.4px currentColor;}
 .sp-resc .r-pts:empty{min-width:4px;}
 .sp-resc .r-top svg{display:block;flex:none;filter:drop-shadow(0 1px 1px rgba(40,26,8,.4));}
 .sp-resc .r-lvl{margin-left:auto;font-size:8.5px;font-weight:900;color:#3d2f1c;background:rgba(255,255,255,.55);border-radius:5px;padding:0 4px;line-height:14px;}
@@ -676,17 +704,17 @@
 .sp-resc .canbuy{top:28px;z-index:6;font-size:9px;line-height:15px;height:15px;padding:0 6px;}
 .sp-resc.aff{border:3px solid #1f9d55;box-shadow:0 0 0 1.5px #86efac,0 0 10px rgba(28,190,100,.5),0 2px 0 rgba(15,80,45,.28);}
 
-/* 귀족 타일 — C안(풀블리드 초상) + 왼쪽 반투명 크림 띠 위 3점 · 보석 조건 세로 정렬 */
+/* 귀족 타일 — C안(풀블리드 초상) + 왼쪽 반투명 크림 띠(점수 좌 · 조건 보석 우) — v2.4 앞 '귀족' 네모 제거로 타일 확대 */
 .sp-noble{display:block;padding:0;border:1.5px solid #c9bba4;border-radius:10px;background:#d6cbbb;box-shadow:0 2px 0 rgba(90,66,26,.32),0 1px 3px rgba(70,50,20,.18);overflow:hidden;}
 .sp-noble .nart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 20%;z-index:0;display:block;pointer-events:none;filter:none;}
 .sp-noble::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(30,18,6,.05) 0%,rgba(30,18,6,0) 30%,rgba(30,18,6,.22) 100%);}
 .sp-noble::after{content:"";position:absolute;inset:3px;z-index:4;pointer-events:none;border-radius:7px;border:1px solid rgba(255,250,239,.55);box-shadow:0 0 0 1px rgba(70,50,25,.10);}
-.sp-noble .ninfo{position:absolute;left:0;top:0;bottom:0;z-index:3;width:49px;padding:3px 5px 3px 6px;display:flex;flex-direction:column;justify-content:center;gap:1px;background:linear-gradient(90deg,rgba(255,250,238,.92) 0%,rgba(255,250,238,.86) 72%,rgba(255,250,238,0) 100%);}
-.sp-noble .npts{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:15.5px;font-weight:900;line-height:1;color:#2a1f12;white-space:nowrap;letter-spacing:-.2px;text-shadow:0 1px 0 rgba(255,255,255,.7);}
-.sp-noble .npts small{font-family:inherit;font-size:8.5px;font-weight:800;color:#5f503d;margin-left:1px;}
-.sp-noble .nreq{display:flex;flex-direction:column;gap:0;flex-wrap:nowrap;}
-.sp-noble .nreq span{display:inline-flex;align-items:center;gap:1px;font-size:10px;font-weight:900;line-height:13px;color:#2e2418;background:transparent;padding:0;border-radius:0;text-shadow:0 1px 0 rgba(255,255,255,.55);}
-.sp-noble .nreq svg{display:block;flex:none;width:12px;height:12px;}
+.sp-noble .ninfo{position:absolute;left:0;top:0;bottom:0;z-index:3;width:80px;padding:3px 5px 3px 7px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:5px;background:linear-gradient(90deg,rgba(255,250,238,.94) 0%,rgba(255,250,238,.88) 80%,rgba(255,250,238,0) 100%);}
+.sp-noble .npts{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:25px;font-weight:900;line-height:.9;color:#2a1f12;white-space:nowrap;letter-spacing:-.4px;font-variant-numeric:lining-nums tabular-nums;text-shadow:0 1px 0 rgba(255,255,255,.7);}
+.sp-noble .npts small{font-family:inherit;font-size:10px;font-weight:800;color:#5f503d;margin:2px 0 0 0;line-height:1;letter-spacing:0;}
+.sp-noble .nreq{flex:0 1 auto;display:flex;flex-direction:column;gap:1px;flex-wrap:nowrap;border-left:1px solid rgba(70,45,12,.32);padding-left:4px;}
+.sp-noble .nreq span{display:inline-flex;align-items:center;gap:2px;font-size:12.5px;font-weight:900;line-height:15px;color:#2e2418;background:transparent;padding:0;border-radius:0;text-shadow:0 1px 0 rgba(255,255,255,.55);}
+.sp-noble .nreq svg{display:block;flex:none;width:15px;height:15px;}
 .sp-noble.qual{border-color:#f0a000;background:#2a1d0e;box-shadow:0 0 0 2px #ffd257,0 0 10px rgba(255,170,0,.55),0 2px 0 #d9b855;}
 .sp-noble .nqual{bottom:3px;left:auto;right:4px;transform:none;z-index:6;font-size:8.5px;padding:1px 6px;background:#d97400;}
 .sp-noble .nwho{z-index:6;right:4px;top:4px;font-size:8.5px;padding:0 6px;line-height:15px;}
@@ -718,6 +746,71 @@
 .own-card .oc-pts,.own-card .oc-gem,.own-card .oc-lvl{position:relative;z-index:2;color:#2a1f12;}
 .own-card .oc-gem svg{display:block;}
 .own-card .oc-lvl{background:rgba(255,250,238,.78);border-radius:5px;padding:0 3px;line-height:14px;}
+/* v2.4: 세로로 겹쳐 쌓인 미니 카드 사이 선명한 가로 구분선 (겹치는 위쪽 8px 위에 진한 갈색 선 + 밝은 하이라이트) */
+.own-card + .own-card{border-top:2px solid #5d3d17;box-shadow:0 -2px 0 1px rgba(255,247,226,.5),0 -4px 5px rgba(26,14,3,.45);}
+/* (v2.4) 내 개발 카드 5열 머리띠 — 다면체 보석이 또렷하게 보이도록 밝은 보석 톤 배경 */
+.own-col .own-col-h{color:#3b2c1c;border-bottom:1.5px solid rgba(120,80,30,.28);}
+.own-col.own-white .own-col-h{background:linear-gradient(180deg,#f4f7fc,#e2e9f4);}
+.own-col.own-blue .own-col-h{background:linear-gradient(180deg,#e9f0ff,#cfe0ff);}
+.own-col.own-green .own-col-h{background:linear-gradient(180deg,#e8f8ef,#c8ecd8);}
+.own-col.own-red .own-col-h{background:linear-gradient(180deg,#fff0f1,#ffd4d9);}
+.own-col.own-black .own-col-h{background:linear-gradient(180deg,#eceef4,#d2d6e0);}
+/* (v2.4) 황금 공급처 칸 — 금화 톤 배경 */
+.sp-pile.gold{background:linear-gradient(180deg,#FFFBEA,#FFF0BE);border-color:#E6C35A;}
+/* (v2.4) 하단 바 황금 버튼 2종 — 진한 채움(구매) vs 흰 바탕 금색 아웃라인(예약+황금) */
+.sp-btn.goldsolid{background:linear-gradient(180deg,#E4A51C 0%,#B47406 52%,#8E5702 100%);color:#fff;border:2px solid #3B2600;box-shadow:inset 0 1px 0 rgba(255,240,188,.7),0 2px 0 #2C1C00;text-shadow:0 1px 1px rgba(0,0,0,.5);}
+.sp-btn.goldoutline{background:#FFFDF8;color:#8A5D00;border:1.5px solid #C9972B;box-shadow:inset 0 0 0 1px rgba(255,255,255,.85);}
+/* (v2.4) 선 플레이어 금색 왕관 ‘선’ 배지 (설정·플레이·최종 결과 공용) */
+.sp-firstbadge{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;height:19px;padding:0 7px 0 4px;border-radius:999px;background:linear-gradient(180deg,#FFEA9E 0%,#F2C14E 100%);border:1.5px solid #A97610;color:#553400;font-size:10.5px;font-weight:900;line-height:1;letter-spacing:-.1px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 1px rgba(90,60,10,.28);}
+.sp-firstbadge .fb-crown{font-size:10.5px;line-height:1;}
+.sp-opp .sp-firstbadge{height:16px;font-size:9.5px;padding:0 5px 0 3px;}
+.sp-opp .sp-firstbadge .fb-crown{font-size:9.5px;}
+.sp-name-line .tag.sp-firsttag{background:linear-gradient(180deg,#FFEA9E 0%,#F2C14E 100%);border-color:#A97610;color:#553400;font-size:10.5px;font-weight:900;padding:1px 8px 1px 5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8);}
+.sp-rank .rk .sp-firstbadge{height:18px;}
+.sp-me-hd .sp-firstbadge{margin-left:1px;}
+/* (v2.4) 상단 헤더 — 도우미 표시 요약 배지 + 플레이어별 ON/OFF 팝오버 */
+.sp-hdr{padding:0 10px 0 8px;}
+.sp-hmid{position:relative;flex:1 1 auto;min-width:0;display:flex;justify-content:center;align-items:center;padding:0 8px;}
+.sp-helperbtn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px 0 8px;border-radius:999px;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;font-size:13px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;}
+.sp-helperbtn:active{transform:translateY(1px);box-shadow:none;}
+.sp-helperbtn .sp-hb-ic{font-size:14px;line-height:1;}
+.sp-helperbtn .sp-hb-pill{display:inline-flex;align-items:center;font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 8px;line-height:1.15;white-space:nowrap;}
+.sp-helperbtn .sp-hb-caret{font-size:10px;opacity:.65;margin-left:-1px;}
+.sp-helperbtn.all{background:#EEF7E8;border-color:#8FC49B;color:#245A33;box-shadow:0 2px 0 #B7D9BE;}
+.sp-helperbtn.all .sp-hb-pill{background:#3F9553;color:#fff;}
+.sp-helperbtn.part{background:#FFF8E8;border-color:#E0B25A;color:#6B4510;box-shadow:0 2px 0 #EBD09B;}
+.sp-helperbtn.part .sp-hb-pill{background:#E8963A;color:#fff;}
+.sp-helperbtn.off{background:#F7F1E6;border-color:#D9CDB8;color:#8B7555;box-shadow:0 2px 0 #DCCDB4;}
+.sp-helperbtn.off .sp-hb-pill{background:#B3A48B;color:#fff;}
+.sp-hpop{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);z-index:70;width:396px;max-width:calc(100vw - 24px);padding:9px 10px 10px;background:#FFFDF8;border:1.5px solid #D9C5A2;border-radius:14px;box-shadow:0 14px 32px rgba(60,40,10,.32),0 3px 0 #E3D3B8;}
+.sp-hpop::before{content:"";position:absolute;top:-7px;left:50%;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:#FFFDF8;border-left:1.5px solid #D9C5A2;border-top:1.5px solid #D9C5A2;}
+.sp-hpop-h{display:flex;align-items:center;gap:6px;min-width:0;padding:0 2px 6px;border-bottom:1px solid #EDE2CE;margin-bottom:5px;}
+.sp-hpop-h b{font-size:13.5px;font-weight:900;color:#3C2B18;white-space:nowrap;}
+.sp-hpop-h small{font-size:10px;font-weight:800;color:#9A8466;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.sp-hpop-all{margin-left:auto;flex:0 0 auto;display:flex;gap:4px;}
+.sp-hallbtn{height:24px;padding:0 8px;border-radius:8px;font-size:11px;font-weight:900;white-space:nowrap;}
+.sp-hallbtn.on{background:#3F9553;color:#fff;border:1.5px solid #2E7A40;}
+.sp-hallbtn.off{background:#EFE7D8;color:#7A6A54;border:1.5px solid #D3C5AC;}
+.sp-hpop-cols{display:flex;align-items:center;gap:5px;padding:0 2px 2px;}
+.sp-hpop-cols .hcn{flex:0 0 92px;font-size:9.5px;font-weight:900;color:#9A8466;letter-spacing:.1px;}
+.sp-hpop-cols .hcl{flex:1 1 0;text-align:center;font-size:9.5px;font-weight:900;color:#8A7A62;}
+.sp-hrow{display:flex;align-items:center;gap:5px;padding:3px 2px;}
+.sp-hrow + .sp-hrow{border-top:1px solid #F3EBDB;}
+.sp-hrow-n{flex:0 0 92px;min-width:0;display:flex;align-items:center;gap:4px;font-size:12px;font-weight:900;color:#3C2B18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-hrow-n i{flex:0 0 9px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
+.sp-hrow-chips{flex:1 1 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+.sp-hchip{height:28px;min-width:0;display:flex;align-items:center;gap:3px;padding:0 4px;border-radius:8px;border:1.5px dashed #D3C5AC;background:#FBF7EF;color:#9A8A72;}
+.sp-hchip .hc-ic{flex:0 0 15px;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#EFE7D8;border:1px dashed #C9BBA1;font-size:9.5px;font-weight:900;line-height:1;}
+.sp-hchip .hc-lb{font-size:11.5px;font-weight:900;white-space:nowrap;}
+.sp-hchip .hc-st{margin-left:auto;flex:0 0 auto;font-size:8.5px;font-weight:900;border-radius:5px;padding:1px 3px;background:#E9DFCE;color:#8B7555;line-height:1.2;}
+.sp-hchip.on{border:1.5px solid var(--oc);background:var(--os);color:#33251A;}
+.sp-hchip.on .hc-ic{background:var(--oc);border:1px solid var(--oc);color:var(--cink,#fff);}
+.sp-hchip.on .hc-st{background:var(--oc);color:var(--cink,#fff);}
+.sp-hpop-foot{margin-top:5px;padding-top:5px;border-top:1px solid #EDE2CE;font-size:9.5px;font-weight:800;color:#9A8466;display:flex;align-items:center;gap:4px;white-space:nowrap;}
+.sp-hpop-foot b{color:#7A5510;font-weight:900;}
+/* (v2.4) 설정 화면 상단 — 중복 제목 제거 후 인원 버튼 왼쪽 · 오른쪽 메타 */
+.sp-topcard .sp-cntwrap{margin-left:0;}
+.sp-topmeta{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:800;color:#8A7A62;white-space:nowrap;padding-right:2px;}
 
 `;
 
@@ -734,6 +827,7 @@
   var S = null;
   var els = null;
   var toastTimer = null;
+  var helperOpen = false; /* v2.4 — 상단 헤더 '도우미 표시' 팝오버 열림 상태(화면 전용, 저장 안 함) */
 
   /* ================= 도우미 표시 규칙 — 플레이어별 독립 3종 ================= */
   var RULE_DEFS = [
@@ -777,6 +871,7 @@
       });
     }
     if (s.paletteP === undefined) s.paletteP = null;
+    if (s.first === undefined || s.first === null) s.first = 0; /* v2.4 — 선 플레이어 인덱스 */
     return s;
   }
 
@@ -787,6 +882,7 @@
       rules: defaultRules(),
       playerRules: [defaultRules(), defaultRules(), defaultRules(), defaultRules()],
       colors: PLAYER_PALETTE.slice(0, 4), paletteP: null,
+      first: 0,
       players: [], bank: null, decks: null, open: null, nobles: [], nobleOwner: {}, cur: 0,
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
       endTrigger: null, nobleChoices: null, visit: null, visitReturn: null, viewP: null, rank: null, turn: 1, overDismissed: false,
@@ -821,6 +917,8 @@
     S.playerRules = preRules; S.colors = preColors; S.paletteP = null;
     S.screen = 'play';
     S.n = n; S.names = S.names.map(function (x, i) { return (names && names[i]) || x; });
+    S.first = 0; /* v2.4 — 선 플레이어 */
+    helperOpen = false;
     preloadNobleArt();
     preloadCardArt();
     S.seed = seed || 0;
@@ -1163,16 +1261,84 @@
     root.innerHTML = renderPlay();
   }
 
-  function headerHtml() {
-    // 껍데기(app.js)가 있으면 공통 1줄 헤더 헬퍼를 사용(버튼은 app.js 위임으로 동작)
-    if (window.BG_APP && typeof window.BG_APP.headerHTML === 'function') return window.BG_APP.headerHTML('splendor');
+  function headerHtml(showHelper) {
+    // 껍데기(app.js)가 있으면 공통 1줄 헤더와 같은 마크업을 쓰고(버튼은 app.js 위임), 가운데에 '도우미 표시' 배지를 넣는다.
+    var mid = (showHelper && S && S.screen === 'play') ? helperHeaderHtml() : '';
+    if (window.BG_APP && typeof window.BG_APP.headerHTML === 'function') {
+      return '<header class="bg-hdr sp-hdr">' +
+        '<div class="bg-hdr-l">' +
+          '<button type="button" class="bg-hbtn bg-hhome" data-bg-hdr="home" aria-label="홈으로">← 홈</button>' +
+          '<span class="bg-hico" aria-hidden="true">💎</span>' +
+          '<span class="bg-htitle">스플렌더</span>' +
+        '</div>' +
+        mid +
+        '<div class="bg-hdr-r">' +
+          '<button type="button" class="bg-hbtn" data-bg-hdr="manual">📖 설명서</button>' +
+          '<button type="button" class="bg-hbtn" data-bg-hdr="new">🔄 새 게임</button>' +
+        '</div>' +
+      '</header>';
+    }
     return '<header class="sp-top">' +
       '<button class="sp-hbtn" data-act="home">← 홈</button>' +
       '<div class="sp-brand">' + gemLogo(25) + '<b>스플렌더</b><small>Splendor</small></div>' +
-      '<span class="sp-spacer"></span>' +
+      '<span class="sp-spacer"></span>' + mid + '<span class="sp-spacer"></span>' +
       '<button class="sp-hbtn" data-act="manual">📖 설명서</button>' +
       '<button class="sp-hbtn" data-act="newgame">🔄 새 게임</button>' +
       '</header>';
+  }
+
+  /* v2.4 — 도우미 표시 요약 배지 + 플레이어별 ON/OFF 팝오버 (플레이 중 즉시 전환) */
+  function playPlayerRules(i) {
+    if (S && S.players && S.players[i]) {
+      if (!S.players[i].rules) S.players[i].rules = normRules(S.rules);
+      return normRules(S.players[i].rules);
+    }
+    return normRules(S.playerRules && S.playerRules[i]);
+  }
+  function helperCounts() {
+    var n = (S && S.n) ? Math.min(S.n, (S.players && S.players.length) ? S.players.length : S.n) : 3;
+    var on = 0, total = n * RULE_KEYS.length;
+    for (var i = 0; i < n; i++) {
+      var r = playPlayerRules(i);
+      for (var k = 0; k < RULE_KEYS.length; k++) if (r[RULE_KEYS[k]] !== false) on++;
+    }
+    return { n: n, on: on, total: total, off: total - on };
+  }
+  function helperHeaderHtml() {
+    var c = helperCounts();
+    var cls = c.off === 0 ? 'all' : (c.on === 0 ? 'off' : 'part');
+    var pill = c.off === 0 ? '전체 ON' : (c.on === 0 ? '전체 OFF' : '일부 ' + c.on + '/' + c.total);
+    var h = '<div class="sp-hmid">' +
+      '<button type="button" class="sp-helperbtn ' + cls + '" data-act="helperPop" aria-expanded="' + (helperOpen ? 'true' : 'false') + '" aria-haspopup="dialog" title="플레이어별 도우미 표시(구매 · 황금 · 귀족)를 플레이 중에도 바로 켜고 끄기">' +
+        '<span class="sp-hb-ic" aria-hidden="true">🧭</span><span class="sp-hb-lab">도우미 표시</span><span class="sp-hb-pill">' + pill + '</span><span class="sp-hb-caret" aria-hidden="true">▾</span>' +
+      '</button>';
+    if (helperOpen) h += helperPopoverHtml();
+    h += '</div>';
+    return h;
+  }
+  function helperPopoverHtml() {
+    var n = (S && S.n) ? Math.min(S.n, S.players.length) : S.players.length;
+    var cols = RULE_DEFS.map(function (o) { return '<span class="hcl">' + o.label + '</span>'; }).join('');
+    var rows = '';
+    for (var i = 0; i < n; i++) {
+      var pl = S.players[i], r = playPlayerRules(i), col = playerColor(i);
+      var chips = RULE_DEFS.map(function (o) {
+        var on = r[o.k] !== false;
+        return '<button type="button" class="sp-hchip' + (on ? ' on' : '') + '" data-act="hpop" data-p="' + i + '" data-k="' + o.k + '" aria-pressed="' + on + '" ' +
+          'style="--oc:' + o.accent + ';--os:' + o.soft + ';--cink:' + o.ink + '" title="' + esc(pl.name + ' — ' + o.full + ' ' + (on ? 'ON' : 'OFF')) + '">' +
+          '<span class="hc-ic" aria-hidden="true">' + (on ? '✓' : '–') + '</span><span class="hc-lb">' + o.label + '</span><span class="hc-st">' + (on ? 'ON' : 'OFF') + '</span></button>';
+      }).join('');
+      rows += '<div class="sp-hrow" data-hrow="' + i + '">' +
+        '<span class="sp-hrow-n" title="' + esc(pl.name) + '"><i style="background:' + col + '"></i>' + esc(pl.name) + '</span>' +
+        '<span class="sp-hrow-chips">' + chips + '</span></div>';
+    }
+    return '<div class="sp-hpop" role="dialog" aria-label="도우미 표시 플레이어별 설정">' +
+      '<div class="sp-hpop-h"><b>🧭 도우미 표시</b><small>플레이 중에도 바로 켜고 꺼요</small>' +
+        '<span class="sp-hpop-all"><button type="button" class="sp-hallbtn on" data-act="hall" data-v="1">전체 ON</button><button type="button" class="sp-hallbtn off" data-act="hall" data-v="0">전체 OFF</button></span></div>' +
+      '<div class="sp-hpop-cols"><span class="hcn">플레이어</span>' + cols + '</div>' +
+      rows +
+      '<div class="sp-hpop-foot">💡 칸을 누르면 <b>그 플레이어만</b> 즉시 바뀌고, 바깥을 누르면 닫혀요.</div>' +
+    '</div>';
   }
 
   function legendCardHtml() {
@@ -1219,7 +1385,7 @@
         '<div class="sp-name-line">' +
           '<button type="button" class="ndot" data-act="palette" data-p="' + i + '" aria-label="플레이어 ' + (i + 1) + ' 색 고르기" aria-expanded="' + (S.paletteP === i ? 'true' : 'false') + '" style="background:' + hue + '"></button>' +
           '<input data-name="' + i + '" maxlength="12" value="' + esc(S.names[i] || '') + '" placeholder="플레이어 ' + (i + 1) + '" aria-label="플레이어 ' + (i + 1) + ' 이름">' +
-          '<span class="tag">' + (i === 0 ? '시작' : '차례 ' + (i + 1)) + '</span>' +
+          '<span class="tag' + (i === (S.first == null ? 0 : S.first) ? ' sp-firsttag' : '') + '" title="' + (i === (S.first == null ? 0 : S.first) ? '선 플레이어 — 가장 먼저 시작해요' : '차례 순서') + '">' + (i === (S.first == null ? 0 : S.first) ? '👑 선' : '차례 ' + (i + 1)) + '</span>' +
           (S.paletteP === i ? paletteHtml(i) : '') +
         '</div>' +
         '<div class="sp-status ' + stCls + '">' + stTxt + '</div>' +
@@ -1265,17 +1431,15 @@
     var nprev = NOBLES.map(function (nn, k) {
       return '<div class="sp-nprev">' + nobleMedallion(k, 32) +
         '<div class="nreq">' + GEMS.filter(function (c) { return nn.req[c] > 0; }).map(function (c) {
-          return '<span>' + nn.req[c] + gemSvg(c, 12) + '</span>';
+          return '<span>' + nn.req[c] + gemFacetSvg(c, 14) + '</span>';
         }).join('') + '</div></div>';
     }).join('');
 
-    var h = headerHtml() +
+    var h = headerHtml(false) +
       '<div class="sp-setup">' +
         '<div class="sp-topcard">' +
-          '<div class="sp-hero">' + gemLogo(34) +
-            '<div class="sp-hero-tx"><b>스플렌더</b><small>Splendor · 2~4명 · 15점 · 약 30분</small></div>' +
-          '</div>' +
           '<div class="sp-cntwrap"><span class="sp-cntlab"><i>1</i>인원</span><div class="sp-cntbtns">' + cntBtns + '</div></div>' +
+          '<span class="sp-topmeta">Splendor · 2~4명 · 15점 · 약 30분</span>' +
         '</div>' +
         '<div class="sp-mainrow">' +
           '<section class="sp-maincard">' +
@@ -1320,7 +1484,7 @@
       '<img class="card-art" src="' + cardArtUrl(card) + '" alt="" decoding="sync" draggable="false">' +
       (aff ? '<span class="canbuy">구매 가능</span>' : '') +
       '<div class="ctop">' +
-      '<span class="cpts">' + (card.pv > 0 ? card.pv : '') + '</span>' +
+      '<span class="cpts' + (card.pv === 1 ? ' d1' : '') + '">' + (card.pv > 0 ? card.pv : '') + '</span>' +
       '<span class="cgem-top">' + gemFacetSvg(card.bonus, 30) + '</span></div>' +
       '<div class="ccost">' + costChips(card.cost) + '</div>' +
       '<span class="clvl">' + card.lvl + '단계</span>' +
@@ -1337,7 +1501,7 @@
     var inner = '<img class="nart" src="' + nobleArtUrl(idx) + '" alt="" decoding="sync" draggable="false">' +
       '<div class="ninfo"><div class="npts">3<small>점</small></div><div class="nreq">' +
       GEMS.filter(function (c) { return n.req[c] > 0; }).map(function (c) {
-        return '<span>' + n.req[c] + gemFacetSvg(c, 13) + '</span>';
+        return '<span>' + n.req[c] + gemFacetSvg(c, 16) + '</span>';
       }).join('') + '</div></div>';
     if (owner != null) {
       return '<div class="sp-noble visited" data-noble="' + nid + '" data-noble-owner="' + owner + '" title="' + esc(S.players[owner].name) + ' 방문 완료">' + inner +
@@ -1358,11 +1522,12 @@
   function renderPlay() {
     var p = curPlayer();
     var pr = normRules(p.rules);
-    var h = headerHtml() + '<div class="bg-sp-main">';
+    var h = headerHtml(true) + '<div class="bg-sp-main">';
 
     /* ---- 왼쪽: 귀족 + 카드 3줄 ---- */
     h += '<div class="bg-sp-board">';
-    h += '<div class="bg-sp-nobles"><div class="ntitle">👑<br>귀족</div>';
+    /* v2.4: 앞의 '귀족' 네모 제거 — 그 폭만큼 귀족 타일이 넓어짐 */
+    h += '<div class="bg-sp-nobles">';
     S.nobles.forEach(function (nid) { h += nobleTileHtml(nid, p, 46); });
     h += '</div>';
 
@@ -1396,7 +1561,7 @@
       var dis = (S.stage !== 'action') || S.bank[c] <= 0;
       h += '<button class="sp-pile' + (pk ? ' on' : '') + (c === 'gold' ? ' gold' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + '>' +
         (pk ? '<span class="pick">' + pk + '</span>' : '') +
-        gemSvg(c, 30) + '<span class="pname">' + GEM_KO[c] + '</span><span class="pcnt">' + S.bank[c] + '</span></button>';
+        gemFacetSvg(c, 30) + '<span class="pname">' + GEM_KO[c] + '</span><span class="pcnt">' + S.bank[c] + '</span></button>';
     });
     h += '</div>';
 
@@ -1412,16 +1577,18 @@
       var tokRow = '', bonRow = '';
       ['white', 'blue', 'green', 'red', 'black', 'gold'].forEach(function (c) {
         var n = pl.tokens[c] || 0;
-        tokRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 토큰 ' + n + '개">' + gemSvg(c, 13) + n + '</span>';
+        tokRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 토큰 ' + n + '개">' + gemFacetSvg(c, 14) + n + '</span>';
       });
       GEMS.forEach(function (c) {
         var n = bns[c] || 0;
-        bonRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 카드 ' + n + '장">' + gemSvg(c, 13) + n + '</span>';
+        bonRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 카드 ' + n + '장">' + gemFacetSvg(c, 14) + n + '</span>';
       });
       var viewing = (isOver && viewIdx === pi);
       h += '<div class="sp-opp' + (isOver ? ' clickable' : '') + (viewing ? ' viewing' : '') + '" data-opp="' + pi + '"' + (isOver ? ' data-act="viewPlayer" data-pi="' + pi + '" title="눌러서 ' + esc(pl.name) + '의 카드 상황 보기"' : '') + ' style="--pcol:' + playerColor(pi) + '">' +
         '<div class="ol1"><span class="pdot" style="background:' + playerColor(pi) + '"></span>' +
-        '<span class="oname">' + esc(pl.name) + '</span><span class="onoble">👑' + pl.nobles.length + (pl.reserved.length ? ' 📌' + pl.reserved.length : '') + '</span><span class="oscore" data-oscore="' + pi + '" style="' + (sc >= 15 ? 'background:#d18100;' : '') + '">' + sc + '점</span></div>' +
+        '<span class="oname">' + esc(pl.name) + '</span>' +
+        (S.first === pi ? '<span class="sp-firstbadge" title="선 플레이어"><span class="fb-crown" aria-hidden="true">👑</span>선</span>' : '') +
+        '<span class="onoble">👑' + pl.nobles.length + (pl.reserved.length ? ' 📌' + pl.reserved.length : '') + '</span><span class="oscore" data-oscore="' + pi + '" style="' + (sc >= 15 ? 'background:#d18100;' : '') + '">' + sc + '점</span></div>' +
         '<div class="opp-line" title="보유 토큰(황금 포함)"><span class="opp-lb">토큰</span>' + tokRow + '</div>' +
         '<div class="opp-line" title="개발 카드 보너스(보석별)"><span class="opp-lb">카드</span>' + bonRow + '</div>' +
         '</div>';
@@ -1434,7 +1601,9 @@
     var vcol = playerColor(viewIdx);
     h += '<div class="sp-me" data-me="' + viewIdx + '" style="--pcol:' + vcol + ';--pcold:' + shadeHex(vcol, -0.18) + ';--pcolsoft:' + hexToRgba(vcol, .18) + ';">';
     h += '<div class="sp-me-hd"><span class="pdot" style="background:' + vcol + '"></span>' +
-      '<span class="mname">' + esc(vp.name) + '</span><span class="mturn">' + (viewIdx === S.cur ? '현재 차례' : '보는 중') + '</span>' +
+      '<span class="mname">' + esc(vp.name) + '</span>' +
+      (S.first === viewIdx ? '<span class="sp-firstbadge" title="선 플레이어"><span class="fb-crown" aria-hidden="true">👑</span>선</span>' : '') +
+      '<span class="mturn">' + (viewIdx === S.cur ? '현재 차례' : '보는 중') + '</span>' +
       '<span class="mscore' + (sc >= 15 ? ' win' : '') + '" data-score="' + viewIdx + '">' + sc + '점</span></div>';
 
     /* 토큰 (둥근 원형 칩) */
@@ -1443,7 +1612,7 @@
       var n = vp.tokens[c];
       var canRet = S.stage === 'discard' && viewIdx === S.cur && n > 0;
       var stc = GEM_STYLE[c];
-      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + '" style="border-color:' + stc.ring + ';background:linear-gradient(180deg,#fff 0%,' + stc.soft + ' 100%)"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' ' + n + '개">' + gemSvg(c, 22) + '<b>' + n + '</b></span>';
+      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + '" style="border-color:' + stc.ring + ';background:linear-gradient(180deg,#fff 0%,' + stc.soft + ' 100%)"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' ' + n + '개">' + gemFacetSvg(c, 26) + '<b>' + n + '</b></span>';
     });
     h += '</div><div class="me-tot">' + tt + '<span style="opacity:.6">/10</span></div></div>';
 
@@ -1451,7 +1620,7 @@
     h += '<div class="sp-me-box bon"><div class="me-lab card">카드</div><div class="me-chips">';
     GEMS.forEach(function (c) {
       var n = bn[c];
-      h += '<span class="bonc' + (n ? '' : ' zero') + '" data-bonus="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' 보너스 ' + n + '">' + gemSvg(c, 22) + '<b>' + n + '</b></span>';
+      h += '<span class="bonc' + (n ? '' : ' zero') + '" data-bonus="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' 보너스 ' + n + '">' + gemFacetSvg(c, 26) + '<b>' + n + '</b></span>';
     });
     h += '</div><div class="me-tot">👑 ' + vp.nobles.length + '</div></div>';
 
@@ -1468,7 +1637,7 @@
           '<img class="oc-art" src="' + cardArtUrl(cd) + '" alt="" decoding="sync" draggable="false"><span class="oc-shade"></span>' +
           '<span class="oc-pts">' + (cd.pv > 0 ? cd.pv : '·') + '</span><span class="oc-gem">' + gemFacetSvg(c, 15) + '</span><span class="oc-lvl">' + cd.lvl + '단계</span></span>';
       });
-      h += '<div class="own-col own-' + c + '"><div class="own-col-h">' + gemSvg(c, 13) + '<b>' + list.length + '</b></div><div class="own-col-c">' + cardsH + '</div></div>';
+      h += '<div class="own-col own-' + c + '"><div class="own-col-h">' + gemFacetSvg(c, 15) + '<b>' + list.length + '</b></div><div class="own-col-c">' + cardsH + '</div></div>';
     });
     h += '</div></div>';
 
@@ -1486,7 +1655,7 @@
       h += '<button class="sp-resc' + (isSel ? ' sel' : '') + rcls + '" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '">' +
         '<img class="card-art" src="' + cardArtUrl(cd) + '" alt="" decoding="sync" draggable="false">' +
         (canBuy ? '<span class="canbuy">구매 가능</span>' : '') +
-        '<div class="r-top"><span class="r-pts">' + (cd.pv > 0 ? cd.pv : '') + '</span>' + gemFacetSvg(cd.bonus, 22) +
+        '<div class="r-top"><span class="r-pts' + (cd.pv === 1 ? ' d1' : '') + '">' + (cd.pv > 0 ? cd.pv : '') + '</span>' + gemFacetSvg(cd.bonus, 24) +
         '<span class="r-lvl">' + cd.lvl + '단계</span></div>' +
         '<div class="r-cost">' + costChips(cd.cost) + '</div></button>';
     }
@@ -1545,10 +1714,11 @@
             GEMS.filter(function (c) { return card.cost[c] > 0; }).map(function (c) { return GEM_KO[c] + card.cost[c]; }).join(' ') +
             (pay.ok ? ' → 지불: 토큰 ' + paidTok
               : (pRule.showGold !== false ? ' (부족: 황금 ' + pay.short + '개 부족)' : ' (토큰이 부족해요)'));
-          /* 황금 강조는 오직 카드를 선택했을 때 하단 바에서만 — 알약 + 구매 버튼 금색 */
+          /* v2.4: 황금 구매 버튼은 꽉 찬 진한 골드(goldsolid), 예약+황금은 흰 바탕 금색 아웃라인(goldoutline)으로 강약 분리.
+             황금 강조는 오직 카드를 선택했을 때 하단 바에서만 — 알약 + 구매 버튼. 카드 위에는 절대 표시하지 않는다. */
           if (goldHint) btns += '<span class="sp-gold-pill">황금 ' + pay.gold + '개 사용</span>';
-          btns += '<button class="sp-btn ' + (goldHint ? 'gold' : 'primary') + '" data-act="buy"' + (pay.ok ? '' : ' disabled') + '>구매</button>';
-          if (sel.where === 'open') btns += '<button class="sp-btn' + (pRule.showGold !== false ? ' gold' : '') + '" data-act="reserve"' + (p.reserved.length >= 3 ? ' disabled' : '') + '>예약+황금</button>';
+          btns += '<button class="sp-btn ' + (goldHint ? 'goldsolid' : 'primary') + '" data-act="buy"' + (pay.ok ? '' : ' disabled') + '>구매</button>';
+          if (sel.where === 'open') btns += '<button class="sp-btn' + (pRule.showGold !== false ? ' goldoutline' : '') + '" data-act="reserve"' + (p.reserved.length >= 3 ? ' disabled' : '') + '>예약+황금</button>';
           btns += '<button class="sp-btn" data-act="selNone">취소</button>';
         }
       } else {
@@ -1583,7 +1753,7 @@
       var n = nobleById(nid), idx = parseInt(nid.slice(1), 10);
       h += '<button class="sp-np-opt" data-act="chooseNoble" data-noble="' + nid + '">' + nobleMedallion(idx, 52) +
         '<div style="display:flex;flex-direction:column;gap:2px;align-items:flex-start"><div class="nreq" style="display:flex;gap:3px">' +
-        GEMS.filter(function (c) { return n.req[c] > 0; }).map(function (c) { return '<span style="display:inline-flex;align-items:center;font-size:12px;font-weight:900">' + n.req[c] + gemSvg(c, 14) + '</span>'; }).join('') +
+        GEMS.filter(function (c) { return n.req[c] > 0; }).map(function (c) { return '<span style="display:inline-flex;align-items:center;font-size:12px;font-weight:900">' + n.req[c] + gemFacetSvg(c, 16) + '</span>'; }).join('') +
         '</div><b>3점 · 방문 받기</b></div></button>';
     });
     h += '</div><div class="sp-modal-actions"><button class="sp-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button></div></div></div>';
@@ -1606,9 +1776,11 @@
     var h = '<div class="sp-overlay"><div class="sp-modal"><h3>🏆 게임 종료!</h3>' +
       '<p>15점 이상 달성 후 라운드가 모두 끝났어요. 점수가 가장 높은 사람이 승리! (동점이면 개발 카드가 적은 사람 승리)</p><div class="sp-rank">';
     S.rank.forEach(function (r, i) {
-      h += '<div class="rk' + (r.win ? ' first' : '') + '"><span style="width:24px;font-size:17px">' + (r.win ? '🏆' : (i + 1) + '위') + '</span>' +
+      h += '<div class="rk' + (r.win ? ' first' : '') + '"><span style="flex:0 0 auto;min-width:34px;text-align:center;white-space:nowrap;font-size:17px">' + (r.win ? '🏆' : (i + 1) + '위') + '</span>' +
         '<span class="pdot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + playerColor(r.i) + '"></span>' +
-        '<b>' + esc(r.name) + '</b><span style="font-size:12px;color:#6b7a94">개발 카드 ' + r.cards + '장 · 귀족 ' + r.nobles + '</span>' +
+        '<b>' + esc(r.name) + '</b>' +
+        (S.first === r.i ? '<span class="sp-firstbadge" title="선 플레이어"><span class="fb-crown" aria-hidden="true">👑</span>선</span>' : '') +
+        '<span style="font-size:12px;color:#6b7a94">개발 카드 ' + r.cards + '장 ·  귀족 ' + r.nobles + '</span>' +
         '<span class="rs">' + r.score + '점</span></div>';
     });
     h += '</div><div class="sp-modal-actions"><button class="sp-btn primary" data-act="closeOver">보드 보기</button></div></div></div>';
@@ -1616,8 +1788,21 @@
   }
 
   /* ================= 이벤트 ================= */
+  function closeHelperPop() {
+    helperOpen = false;
+    var pop = els && els.root && els.root.querySelector('.sp-hpop');
+    if (pop) pop.remove();
+    var hb = els && els.root && els.root.querySelector('.sp-helperbtn');
+    if (hb) { hb.setAttribute('aria-expanded', 'false'); if (hb.focus) { try { hb.focus(); } catch (e) { } } }
+  }
   function onClick(e) {
     var el = e.target.closest('[data-act]');
+    var act = (el && !el.disabled) ? el.getAttribute('data-act') : null;
+    /* v2.4: 도우미 팝오버 바깥을 누르면 닫는다 (다른 버튼 동작은 그대로 진행) */
+    if (helperOpen && act !== 'helperPop' && act !== 'hpop' && act !== 'hall') {
+      var inPop = e.target.closest && (e.target.closest('.sp-hpop') || e.target.closest('.sp-helperbtn'));
+      if (!inPop) closeHelperPop();
+    }
     if (!el || el.disabled) {
       /* 팔레트 바깥을 누르면 색 팔레트만 닫는다(재렌더 없이 — 이름 입력 포커스 유지) */
       if (S && S.screen === 'setup' && S.paletteP != null && !(e.target.closest && e.target.closest('.sp-palette'))) {
@@ -1627,10 +1812,32 @@
       }
       return;
     }
-    var act = el.getAttribute('data-act');
-    if (act === 'home') { if (els.opts && typeof els.opts.onHome === 'function') els.opts.onHome(); return; }
+    if (act === 'helperPop') { helperOpen = !helperOpen; render(); return; }
+    if (act === 'hpop') {
+      if (!S || S.screen !== 'play') return;
+      var hp = parseInt(el.getAttribute('data-p'), 10), hk = el.getAttribute('data-k');
+      var hpl = S.players[hp]; if (!hpl || RULE_KEYS.indexOf(hk) < 0) return;
+      var hr = playPlayerRules(hp);
+      hr[hk] = !(hr[hk] !== false);
+      hpl.rules = hr; S.playerRules[hp] = hr; S.rules = playPlayerRules(0);
+      save(); render(); return;
+    }
+    if (act === 'hall') {
+      if (!S || S.screen !== 'play') return;
+      var hv = el.getAttribute('data-v') === '1';
+      var hn = (S.n && S.players) ? Math.min(S.n, S.players.length) : S.players.length;
+      S.players.forEach(function (pl, hi) {
+        if (hi >= hn) return;
+        var hr2 = playPlayerRules(hi);
+        RULE_KEYS.forEach(function (k) { hr2[k] = hv; });
+        pl.rules = hr2; S.playerRules[hi] = hr2;
+      });
+      S.rules = playPlayerRules(0);
+      save(); render(); return;
+    }
+    if (act === 'home') { helperOpen = false; if (els.opts && typeof els.opts.onHome === 'function') els.opts.onHome(); return; }
     if (act === 'manual') { if (els.opts && typeof els.opts.openManual === 'function') els.opts.openManual(); return; }
-    if (act === 'newgame') { newGame(); return; }
+    if (act === 'newgame') { helperOpen = false; newGame(); return; }
     if (S && S.screen === 'setup' && S.paletteP != null && act !== 'palette' && act !== 'pickColor') S.paletteP = null;
     if (act === 'setN') { S.n = parseInt(el.getAttribute('data-n'), 10); render(); return; }
     if (act === 'palette') {
@@ -1737,6 +1944,7 @@
     root.className = 'bg-sp-root';
     container.appendChild(root);
     els = { root: root, opts: opts || {} };
+    helperOpen = false;
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     /* 진행 중인 게임은 홈 → 재진입 · 새로고침 후에도 설정 화면 없이 바로 복원한다.
@@ -1759,6 +1967,7 @@
     };
   }
   function newGame() {
+    helperOpen = false;
     clearSaved();
     S = blankState();
     if (els && els.root) render();

@@ -94,12 +94,12 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
 }
 .home-grid{
   position:relative; z-index:2; flex:1 1 auto; min-height:0;
-  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px;
-  align-items:center; padding:0 2px 4px;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:14px 18px;
+  align-items:stretch; padding:0 4px 2px;
 }
 .home-grid .card{
-  position:relative; display:flex; flex-direction:column; height:100%; max-height:494px; min-width:0; min-height:0;
-  padding:12px 12px 0; text-align:center; overflow:hidden;
+  position:relative; display:flex; flex-direction:column; height:100%; max-height:none; min-width:0; min-height:0;
+  padding:10px 12px 0; text-align:center; overflow:hidden;
   background:linear-gradient(180deg, #FFFDF9 0%, #FBF3E4 100%);
   border:1.5px solid #E3D1B2; border-radius:22px;
   box-shadow:0 14px 26px rgba(92,64,30,.16), inset 0 2px 0 rgba(255,255,255,.95), inset 0 -2px 0 rgba(160,120,70,.08);
@@ -108,33 +108,31 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
 .home-grid .card:hover{transform:translateY(-4px); box-shadow:0 20px 34px rgba(92,64,30,.23), inset 0 2px 0 rgba(255,255,255,.95);}
 .home-grid .card:active{transform:translateY(-1px) scale(.985);}
 .home-grid .card .cover{
-  flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; padding:8px 4px 10px;
+  flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; padding:4px 4px 4px;
   border-radius:15px;
   background:radial-gradient(120% 90% at 50% 18%, #FFF9EE 0%, #F4E8D3 60%, #E9D8BA 100%);
   box-shadow:inset 0 2px 7px rgba(120,84,40,.13), inset 0 -1px 0 rgba(255,255,255,.9);
 }
+/* v2.4 — 홈 3×2(6종): 새 박스 사진을 비율 그대로(왜곡 0) 두고, 박스가 차지하는 시각 면적을 비슷하게 맞춤.
+   --bh = 커버 영역 높이에 대한 박스 그림 높이 비율(%). 정사각형 상자(cascadia·ttr-europe)만 85~86%로 조금 낮춰
+   세로 박스(≈0.78)와 면적을 균형 맞춘다(면적 차이 ≈ 최대 +13% / −6%). */
 .home-grid .card .cover img{
-  max-width:100%; max-height:100%; object-fit:contain; display:block;
+  max-width:100%; max-height:100%; height:var(--bh,100%); width:auto; object-fit:contain; display:block;
   border-radius:10px; background:#fff;
   box-shadow:0 10px 18px rgba(58,36,10,.3), 0 2px 0 rgba(255,255,255,.6);
 }
-/* v2.3 — 박스 사진을 딱 박스 본체만 크롭한 뒤, 5종 박스가 화면에서 차지하는 시각 면적을 ≈32,000px²(178×180 기준)로 맞춤.
-   상자마다 원래 가로:세로 비율이 달라 억지로 늘이지 않고 max-height만 조절해 비율은 원본 그대로 보존(카드 안 폭 178px 한도). */
-.home-grid .card[data-game="cascadia"]         .cover img{ max-height:181px; }
-.home-grid .card[data-game="coffee-rush"]      .cover img{ max-height:202px; }
-.home-grid .card[data-game="splendor"]         .cover img{ max-height:203px; }
-.home-grid .card[data-game="pokemon-splendor"] .cover img{ max-height:212px; }
-.home-grid .card[data-game="carcassonne"]      .cover img{ max-height:217px; }
-.home-grid .card .cname{flex:0 0 auto; padding:9px 2px 2px; font-size:17px; font-weight:900; letter-spacing:-.45px; color:#3A2A17; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.home-grid .card .cname small{display:block; font-size:11px; font-weight:700; color:#A08A6B; letter-spacing:.1px; margin-top:1px;}
+.home-grid .card[data-game="cascadia"]         .cover img{ --bh:88%; }
+.home-grid .card[data-game="ttr-europe"]       .cover img{ --bh:88%; }
+.home-grid .card .cname{flex:0 0 auto; padding:8px 2px 0; font-size:19px; font-weight:900; letter-spacing:-.45px; color:#3A2A17; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.home-grid .card .cname small{display:block; font-size:11.5px; font-weight:700; color:#A08A6B; letter-spacing:.1px; margin-top:1px;}
 .home-grid .card .cta{
   flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:5px; align-self:center;
-  margin:6px 0 11px; height:30px; padding:0 15px; border-radius:999px;
+  margin:5px 0 9px; height:30px; padding:0 15px; border-radius:999px;
   font-size:12.5px; font-weight:800; letter-spacing:-.2px; color:#FFF9EE;
   background:linear-gradient(180deg, #8E5D31, #6B4522); box-shadow:0 2px 0 #4A2E12;
 }
 .home-grid .card .badge{
-  position:absolute; top:20px; right:20px; z-index:3; font-size:10.5px; font-weight:900; padding:4px 8px; border-radius:999px;
+  position:absolute; top:18px; right:18px; z-index:3; font-size:10.5px; font-weight:900; padding:4px 8px; border-radius:999px;
   background:#F2B640; color:#4A2C00; box-shadow:0 2px 6px rgba(0,0,0,.18);
 }
 
@@ -278,9 +276,10 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
   .home{padding:10px 12px 12px; overflow-y:auto;}
   .home-top{padding-bottom:8px;}
   .home-title h1{font-size:22px;}
-  .home-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:start; overflow:visible; padding-bottom:8px;}
+  .home-grid{grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; gap:10px; align-items:start; overflow:visible; padding-bottom:8px;}
   .home-grid .card{height:auto; max-height:none;}
   .home-grid .card .cover{aspect-ratio:4/5;}
+  .home-grid .card .cover img{height:auto; max-height:100%;}
   .pv-thumbs{display:none;}
   .pv-hint{display:none;}
   .bg-htitle{font-size:16px;}

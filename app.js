@@ -18,7 +18,8 @@
     { id:'coffee-rush',      title:'커피 러시 : 겨울', sub:'Coffee Rush: Winter', icon:'☕', img:'assets/box-coffee-rush.jpg' },
     { id:'carcassonne',      title:'카르카손',        sub:'Carcassonne',         icon:'🏰', img:'assets/box-carcassonne.jpg' },
     { id:'splendor',         title:'스플렌더',        sub:'Splendor',            icon:'💎', img:'assets/box-splendor.jpg' },
-    { id:'pokemon-splendor', title:'포켓몬 스플렌더',  sub:'Splendor Pokémon',    icon:'⚡', img:'assets/box-pokemon-splendor.jpg' }
+    { id:'pokemon-splendor', title:'포켓몬 스플렌더',  sub:'Splendor Pokémon',    icon:'⚡', img:'assets/box-pokemon-splendor.jpg' },
+    { id:'ttr-europe',       title:'티켓 투 라이드: 유럽', sub:'Ticket to Ride: Europe', icon:'🚂', img:'assets/box-ttr-europe.jpg' }
   ];
 
   /* 실제 규칙서 PDF 페이지 이미지 (assets/manuals/{gameId}/p01.jpg …) */
@@ -26,7 +27,8 @@
     'cascadia':          { title:'캐스캐디아 규칙서',        sub:'원본 규칙서 · 16쪽 · 한국어판',  pages:16, dir:'assets/manuals/cascadia' },
     'coffee-rush':       { title:'커피 러시 : 겨울 규칙서',   sub:'원본 규칙서 · 12쪽 · 한국어판',  pages:12, dir:'assets/manuals/coffee-rush' },
     'splendor':          { title:'스플렌더 규칙서',          sub:'원본 규칙서 · 4쪽 · 한국어판',   pages:4,  dir:'assets/manuals/splendor' },
-    'pokemon-splendor':  { title:'포켓몬 스플렌더 규칙서',    sub:'원본 규칙서 · 4쪽 · 한국어판',   pages:4,  dir:'assets/manuals/pokemon-splendor' }
+    'pokemon-splendor':  { title:'포켓몬 스플렌더 규칙서',    sub:'원본 규칙서 · 4쪽 · 한국어판',   pages:4,  dir:'assets/manuals/pokemon-splendor' },
+    'ttr-europe':        { title:'티켓 투 라이드: 유럽 규칙서', sub:'원본 규칙서 · 8쪽 · 한국어판',   pages:8,  dir:'assets/ttr/manual' }
   };
 
   var view = document.getElementById('view');

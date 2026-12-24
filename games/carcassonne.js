@@ -388,6 +388,367 @@ function ghostSVG(){
 }
 
 /* =========================================================
+   3b. 들판·도시 영역 모양 (v2.4: 종료 후 농부 땅 테두리 · 맞닿은 완성 성 강조)
+   - 타일 그림(CITY_ART · ROAD_ART · RIVER_ART)과 같은 도형 정의로 타일마다 격자(48×48)를 만들어
+     '들판(풀)인 칸'을 판정한다. 도시 · 길 띠 · 강 띠 · 연못은 막힌 칸.
+   - 농부가 속한 들판 칸에서 칸 채우기(BFS) → 연결된 들판 구역 → 바깥 윤곽선 → SVG 패스
+   ========================================================= */
+var FX_N = 48;
+function fxCubic(p0, p1, p2, p3, n){
+  var out = [];
+  for (var i=0; i<=n; i++){
+    var t = i / n, u = 1 - t;
+    var a = u*u*u, b = 3*u*u*t, c = 3*u*t*t, d = t*t*t;
+    out.push([a*p0[0] + b*p1[0] + c*p2[0] + d*p3[0], a*p0[1] + b*p1[1] + c*p2[1] + d*p3[1]]);
+  }
+  return out;
+}
+/* 타일 회전과 같은 방식(중심 50,50 기준 시계방향 90°×turns)으로 점을 돌린다 */
+function fxRot(pts, turns){
+  var n = ((turns % 4) + 4) % 4;
+  if (!n) return pts;
+  return pts.map(function(p){
+    var x = p[0], y = p[1];
+    for (var i=0; i<n; i++){ var nx = 100 - y, ny = x; x = nx; y = ny; }
+    return [x, y];
+  });
+}
+
+/* 도시 영역 다각형 — CITY_ART 와 같은 도형(타일 정식 방향, 0..100) */
+var FX_CITY_POLY = {};
+function fxCityPolys(typeId){
+  if (FX_CITY_POLY[typeId]) return FX_CITY_POLY[typeId];
+  function cap(depth, turns){
+    var dp = depth || 58;
+    var pts = [[0,0],[100,0]].concat(fxCubic([100,0],[76,dp],[24,dp*0.82],[0,0],16).slice(1, -1));
+    return turns ? fxRot(pts, turns) : pts;
+  }
+  function corner(tight, turns){
+    var c1 = tight ? [46,18] : [90,52], c2 = tight ? [18,46] : [48,90];
+    var pts = [[0,0],[100,0]].concat(fxCubic([100,0],c1,c2,[0,100],16).slice(1));
+    return turns ? fxRot(pts, turns) : pts;
+  }
+  function band(){
+    var top = fxCubic([0,0],[26,42],[74,42],[100,0],12);
+    var bot = fxCubic([100,100],[74,58],[26,58],[0,100],12);
+    return top.concat([[100,100]], bot.slice(1));
+  }
+  function three(){
+    return [[0,0],[100,0],[100,100]].concat(fxCubic([100,100],[70,62],[30,62],[0,100],16).slice(1));
+  }
+  function full(){ return [[0,0],[100,0],[100,100],[0,100]]; }
+  var out = [];
+  switch (typeId){
+    case 'B01': case 'B17': case 'B18': case 'B19': case 'B23': out = [cap(58,0)]; break;
+    case 'B02': out = [cap(58,0), cap(58,2)]; break;
+    case 'B03': out = [cap(38,0), cap(38,1)]; break;
+    case 'B04': case 'B05': out = [band()]; break;
+    case 'B06': case 'B07': case 'B20': case 'B21': out = [corner(false,0)]; break;
+    case 'B08': case 'B09': case 'B13': case 'B14': out = [three()]; break;
+    case 'B10': out = [full()]; break;
+    case 'R26': out = [cap(42,0)]; break;
+    case 'R29': out = [cap(42,0), cap(42,2)]; break;
+    case 'R30': out = [corner(true,1)]; break;
+    default: out = [];
+  }
+  FX_CITY_POLY[typeId] = out;
+  return out;
+}
+
+/* 길 · 강 중심선 샘플 (ROAD_ART · RIVER_ART 의 실제 곡선 d 문자열에서 뽑는다) */
+var FX_STROKE = {};
+function fxPathPts(d, n){
+  var toks = d.match(/[MLCZz]|-?\d*\.?\d+/g) || [];
+  var pts = [], cur = null, i = 0, cmd = null;
+  while (i < toks.length){
+    var tk = toks[i];
+    if (/^[MLCZz]$/.test(tk)){ cmd = tk; i++; continue; }
+    if (cmd === 'M'){
+      cur = [parseFloat(toks[i]), parseFloat(toks[i+1])]; i += 2; pts.push(cur); cmd = 'L';
+    } else if (cmd === 'L'){
+      cur = [parseFloat(toks[i]), parseFloat(toks[i+1])]; i += 2; pts.push(cur);
+    } else if (cmd === 'C'){
+      var c1 = [parseFloat(toks[i]), parseFloat(toks[i+1])];
+      var c2 = [parseFloat(toks[i+2]), parseFloat(toks[i+3])];
+      var p = [parseFloat(toks[i+4]), parseFloat(toks[i+5])];
+      i += 6;
+      var seg = fxCubic(cur, c1, c2, p, n);
+      for (var k=1; k<seg.length; k++) pts.push(seg[k]);
+      cur = p;
+    } else { i++; }
+  }
+  return pts;
+}
+function fxStrokeSamples(typeId){
+  if (FX_STROKE[typeId]) return FX_STROKE[typeId];
+  var roads = [], rivers = [], ponds = [];
+  function grab(html, arr){
+    var re = /\sd="([^"]+)"/g, m, seen = {};
+    while ((m = re.exec(html))){
+      if (seen[m[1]]) continue;      // 바깥/안쪽 같은 d 문자열 중복
+      if (/[^MLCZ0-9.,\-\s]/.test(m[1])) continue;   // 다리(V) · 연못 장식(q) 같은 다른 도형은 건너뜀
+      seen[m[1]] = 1;
+      arr.push(fxPathPts(m[1], 12));
+    }
+  }
+  if (ROAD_ART[typeId]) grab(ROAD_ART[typeId](), roads);
+  if (RIVER_ART[typeId]) grab(RIVER_ART[typeId](), rivers);
+  if (typeId === 'RSRC') ponds.push({ cx:50, cy:41, rx:16.5, ry:13.5 });
+  if (typeId === 'RLAK') ponds.push({ cx:50, cy:42, rx:20.5, ry:16 });
+  if (typeId === 'B22' || typeId === 'B23' || typeId === 'B24') ponds.push({ cx:50, cy:50, rx:10.5, ry:10.5 });
+  FX_STROKE[typeId] = { roads:roads, rivers:rivers, ponds:ponds };
+  return FX_STROKE[typeId];
+}
+
+function fxPointInPoly(x, y, poly){
+  var inside = false;
+  for (var i=0, j=poly.length-1; i<poly.length; j=i++){
+    var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function fxNearLine(x, y, pts, r){
+  var r2 = r * r;
+  for (var i=0; i<pts.length-1; i++){
+    var ax = pts[i][0], ay = pts[i][1], bx = pts[i+1][0], by = pts[i+1][1];
+    var dx = bx - ax, dy = by - ay, L2 = dx*dx + dy*dy;
+    var t = L2 ? ((x - ax) * dx + (y - ay) * dy) / L2 : 0;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    var qx = ax + t * dx - x, qy = ay + t * dy - y;
+    if (qx*qx + qy*qy <= r2) return true;
+  }
+  return false;
+}
+
+/* 타일 격자 — 1 = 들판(풀), 0 = 도시 · 길 · 강 · 연못 */
+var FX_RASTER = {};
+function fxGrassGrid(typeId, rot){
+  var k = typeId + '|' + rot;
+  if (FX_RASTER[k]) return FX_RASTER[k];
+  var N = FX_N, grid = new Uint8Array(N * N), step = 100 / N;
+  var polys = fxCityPolys(typeId).map(function(p){ return fxRot(p, rot); });
+  var st = fxStrokeSamples(typeId);
+  var roads = st.roads.map(function(s){ return fxRot(s, rot); });
+  var rivers = st.rivers.map(function(s){ return fxRot(s, rot); });
+  var odd = ((rot % 2) + 2) % 2 === 1;
+  var ponds = st.ponds.map(function(q){
+    if (!rot) return q;
+    var c = fxRot([[q.cx, q.cy]], rot)[0];
+    return { cx:c[0], cy:c[1], rx: odd ? q.ry : q.rx, ry: odd ? q.rx : q.ry };
+  });
+  for (var j=0; j<N; j++){
+    for (var i=0; i<N; i++){
+      var x = (i + 0.5) * step, y = (j + 0.5) * step, blocked = false;
+      for (var a=0; a<polys.length && !blocked; a++) if (fxPointInPoly(x, y, polys[a])) blocked = true;
+      for (var b=0; b<roads.length && !blocked; b++) if (fxNearLine(x, y, roads[b], 7.5)) blocked = true;
+      for (var c2=0; c2<rivers.length && !blocked; c2++) if (fxNearLine(x, y, rivers[c2], 10.5)) blocked = true;
+      for (var d2=0; d2<ponds.length && !blocked; d2++){
+        var q = ponds[d2], ex = (x - q.cx) / q.rx, ey = (y - q.cy) / q.ry;
+        if (ex*ex + ey*ey <= 1) blocked = true;
+      }
+      if (!blocked) grid[j * N + i] = 1;
+    }
+  }
+  FX_RASTER[k] = grid;
+  return grid;
+}
+
+/* 한 타일 안의 들판 칸(필드 인덱스) 하나가 차지하는 칸.
+   씨앗: 앵커 + 이 들판이 닿는 타일 변(attach)의 풀 칸 전부 →규칙의 들판 정의(attach 목록)를 기준으로 한다.
+   (도시 벽과 길이 거의 맞닿아 1~2px 틈만 남는 타일도 같은 들판으로 이어지게) */
+var FX_FMASK = {};
+function fxFieldMask(typeId, rot, fi, a){
+  var k = typeId + '|' + rot + '|' + fi;
+  if (FX_FMASK[k]) return FX_FMASK[k];
+  var N = FX_N, grid = fxGrassGrid(typeId, rot), mask = new Uint8Array(N * N);
+  var stack = [];
+  function seedCell(ci, cj){
+    if (ci < 0 || cj < 0 || ci >= N || cj >= N) return;
+    var idx = cj * N + ci;
+    if (grid[idx] && !mask[idx]){ mask[idx] = 1; stack.push(idx); }
+  }
+  var ax = a[0] * N, ay = a[1] * N;
+  var sx = Math.max(0, Math.min(N - 1, Math.floor(ax))), sy = Math.max(0, Math.min(N - 1, Math.floor(ay)));
+  if (!grid[sy * N + sx]){
+    var best = -1, bd = 1e9;
+    for (var j=0; j<N; j++) for (var i=0; i<N; i++){
+      if (!grid[j * N + i]) continue;
+      var dd = (i + 0.5 - ax) * (i + 0.5 - ax) + (j + 0.5 - ay) * (j + 0.5 - ay);
+      if (dd < bd){ bd = dd; best = j * N + i; }
+    }
+    if (best >= 0){ sx = best % N; sy = (best / N) | 0; }
+  }
+  if (grid[sy * N + sx]) seedCell(sx, sy);
+  var g = geom(typeId, rot), f = g.fields[fi];
+  (f ? f.attach : []).forEach(function(at){
+    var dir = at[1], half = at[2];
+    var t0 = at[0] === 'F' ? 0 : (half === 0 ? 0 : 50);
+    var t1 = at[0] === 'F' ? 100 : (half === 0 ? 50 : 100);
+    var c0 = Math.round(t0 / 100 * N), c1 = Math.round(t1 / 100 * N);
+    for (var c = c0; c < c1; c++){
+      if (dir === 0) seedCell(c, 0);
+      else if (dir === 1) seedCell(N - 1, c);
+      else if (dir === 2) seedCell(N - 1 - c, N - 1);
+      else seedCell(0, N - 1 - c);
+    }
+  });
+  while (stack.length){
+    var cur = stack.pop(), ci = cur % N, cj = (cur / N) | 0;
+    if (ci > 0 && grid[cur - 1] && !mask[cur - 1]){ mask[cur - 1] = 1; stack.push(cur - 1); }
+    if (ci < N - 1 && grid[cur + 1] && !mask[cur + 1]){ mask[cur + 1] = 1; stack.push(cur + 1); }
+    if (cj > 0 && grid[cur - N] && !mask[cur - N]){ mask[cur - N] = 1; stack.push(cur - N); }
+    if (cj < N - 1 && grid[cur + N] && !mask[cur + N]){ mask[cur + N] = 1; stack.push(cur + N); }
+  }
+  FX_FMASK[k] = mask;
+  return mask;
+}
+
+/* 연결된 들판 구역(여러 타일) → 전역 격자 */
+function fxRegionMask(nodes){
+  var N = FX_N, items = [], minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  (nodes || []).forEach(function(nid){
+    var p = String(nid).slice(1).split(',');
+    var x = +p[0], y = +p[1], fi = +p[2];
+    var t = S.board.get(key(x, y)); if (!t) return;
+    var g = geom(t.typeId, t.rot), f = g.fields[fi]; if (!f) return;
+    items.push({ x:x, y:y, fi:fi, typeId:t.typeId, rot:t.rot, a:f.a });
+    if (x < minx) minx = x; if (x > maxx) maxx = x;
+    if (y < miny) miny = y; if (y > maxy) maxy = y;
+  });
+  if (!items.length) return null;
+  var gw = (maxx - minx + 1) * N, gh = (maxy - miny + 1) * N;
+  var fill = new Uint8Array(gw * gh);
+  items.forEach(function(it){
+    var m = fxFieldMask(it.typeId, it.rot, it.fi, it.a);
+    var ox = (it.x - minx) * N, oy = (it.y - miny) * N;
+    for (var j=0; j<N; j++){
+      var dst = (oy + j) * gw + ox, src = j * N;
+      for (var i=0; i<N; i++) if (m[src + i]) fill[dst + i] = 1;
+    }
+  });
+  return { fill:fill, gw:gw, gh:gh, minx:minx, miny:miny };
+}
+
+/* 칸 테두리(모서리 격자) → 닫힌 윤곽선 고리들 */
+function fxRegionLoops(R){
+  var gw = R.gw, gh = R.gh, f = R.fill, VW = gw + 1;
+  function F(i, j){ return (i >= 0 && j >= 0 && i < gw && j < gh) ? f[j * gw + i] : 0; }
+  var edges = new Map();
+  function add(ax, ay, bx, by){
+    var a = ay * VW + ax, b = by * VW + bx;
+    var arr = edges.get(a); if (!arr){ arr = []; edges.set(a, arr); }
+    arr.push(b);
+  }
+  for (var j=0; j<gh; j++) for (var i=0; i<gw; i++){
+    if (!F(i, j)) continue;
+    if (!F(i, j - 1)) add(i, j, i + 1, j);
+    if (!F(i + 1, j)) add(i + 1, j, i + 1, j + 1);
+    if (!F(i, j + 1)) add(i + 1, j + 1, i, j + 1);
+    if (!F(i - 1, j)) add(i, j + 1, i, j);
+  }
+  var loops = [], keys = Array.from(edges.keys());
+  for (var ki=0; ki<keys.length; ki++){
+    var start = keys[ki], list0 = edges.get(start);
+    if (!list0 || !list0.length) continue;
+    var loop = [start], cur = list0.pop(), guard = 0;
+    while (cur !== start && guard++ < 400000){
+      loop.push(cur);
+      var arr = edges.get(cur);
+      if (!arr || !arr.length) break;
+      cur = arr.pop();
+    }
+    if (loop.length > 3) loops.push(loop);
+  }
+  return loops.map(function(lp){
+    return lp.map(function(v){ return [v % VW, (v / VW) | 0]; });
+  });
+}
+
+function fxChaikin(pts, iters){
+  var p = pts;
+  for (var it=0; it<iters; it++){
+    var out = [], n = p.length;
+    for (var i=0; i<n; i++){
+      var a = p[i], b = p[(i + 1) % n];
+      out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+      out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    p = out;
+  }
+  return p;
+}
+function fxRDP(pts, eps){
+  if (pts.length < 3) return pts;
+  function distSeg(p, a, b){
+    var dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx*dx + dy*dy;
+    var t = L2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2 : 0;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    var x = a[0] + t * dx - p[0], y = a[1] + t * dy - p[1];
+    return Math.sqrt(x*x + y*y);
+  }
+  var keep = new Uint8Array(pts.length); keep[0] = 1; keep[pts.length - 1] = 1;
+  var stack = [[0, pts.length - 1]];
+  while (stack.length){
+    var seg = stack.pop(), a = seg[0], b = seg[1];
+    if (b - a < 2) continue;
+    var md = 0, mi = -1;
+    for (var i=a+1; i<b; i++){ var dd = distSeg(pts[i], pts[a], pts[b]); if (dd > md){ md = dd; mi = i; } }
+    if (md > eps && mi > 0){ keep[mi] = 1; stack.push([a, mi]); stack.push([mi, b]); }
+  }
+  var out = [];
+  for (var k=0; k<pts.length; k++) if (keep[k]) out.push(pts[k]);
+  return out;
+}
+function fxPathStr(pts){
+  var s = '';
+  for (var i=0; i<pts.length; i++) s += (i ? 'L' : 'M') + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+  return s + 'Z';
+}
+function fxFieldPath(nodes){
+  var R = fxRegionMask(nodes);
+  if (!R) return '';
+  var loops = fxRegionLoops(R), d = '';
+  for (var i=0; i<loops.length; i++){
+    var pts = loops[i].map(function(v){ return [(R.minx + v[0] / FX_N) * CELL, (R.miny + v[1] / FX_N) * CELL]; });
+    pts = fxChaikin(pts, 2);
+    pts = fxRDP(pts, 0.38);
+    d += fxPathStr(pts);
+  }
+  return d;
+}
+function fxPolyCentroid(pts){
+  var a = 0, cx = 0, cy = 0;
+  for (var i=0; i<pts.length; i++){
+    var p = pts[i], q = pts[(i + 1) % pts.length];
+    var cr = p[0] * q[1] - q[0] * p[1];
+    a += cr; cx += (p[0] + q[0]) * cr; cy += (p[1] + q[1]) * cr;
+  }
+  if (!a) return null;
+  return { a: Math.abs(a) / 2, cx: cx / (3 * a), cy: cy / (3 * a) };
+}
+/* 맞닿은 완성된 성(도시) 하나의 모양 — 타일별 도시 영역 다각형을 합친 패스 + 무게중심 */
+function fxCityShapePath(cityNodes){
+  var d = '', tx = 0, ty = 0, ta = 0;
+  (cityNodes || []).forEach(function(nid){
+    var p = String(nid).slice(1).split(',');
+    var x = +p[0], y = +p[1], ci = +p[2];
+    var t = S.board.get(key(x, y)); if (!t) return;
+    var poly = fxCityPolys(t.typeId)[ci]; if (!poly) return;
+    var rp = fxRot(poly, t.rot);
+    var pts = [];
+    for (var k=0; k<rp.length; k++){
+      var px = (x + rp[k][0] / 100) * CELL, py = (y + rp[k][1] / 100) * CELL;
+      pts.push([px, py]);
+    }
+    d += fxPathStr(pts);
+    var c = fxPolyCentroid(pts);
+    if (c && c.a > 0){ tx += c.cx * c.a; ty += c.cy * c.a; ta += c.a; }
+  });
+  return { d:d, cx: ta ? tx / ta : 0, cy: ta ? ty / ta : 0 };
+}
+
+/* =========================================================
    4. 게임 상태 · 엔진
    ========================================================= */
 var prefs = { n:2, colors:['red','blue','yellow','green','black'], river:false, farmers:true, names:[] };
@@ -424,6 +785,8 @@ function makeBoard(){
   S.step = 'place';
   S.current = null;
   S.finalEvents = [];
+  S.finalMeeples = null;   // v2.4: 종료 직전 보드에 남아 있던 미완성 미플 + 농부
+  S.finalFarmers = null;   // v2.4: 종료 후 농부 들판별 점수 요약
   S.over = null;
   S.view = { tx:0, ty:0, scale:1 };
   S.dragMoved = false;
@@ -747,7 +1110,8 @@ function snapshotState(){
     players: S.players, cur: S.cur, meeples: S.meeples,
     closedRoots: Array.from(S.closedRoots), log: S.log,
     lastPlaced: S.lastPlaced, placed: S.placed, step: S.step,
-    current: S.current, rot: S.rot, riverOn: S.riverOn, farmersOn: S.farmersOn
+    current: S.current, rot: S.rot, riverOn: S.riverOn, farmersOn: S.farmersOn,
+    finalMeeples: S.finalMeeples || null, finalFarmers: S.finalFarmers || null
   });
 }
 function pushHistory(){
@@ -773,6 +1137,8 @@ function restoreState(sn){
   S.current = sn.current ? Object.assign({}, sn.current) : null;
   S.rot = sn.rot;
   S.riverOn = sn.riverOn; S.farmersOn = sn.farmersOn;
+  S.finalMeeples = sn.finalMeeples ? cloneData(sn.finalMeeples) : null;
+  S.finalFarmers = Array.isArray(sn.finalFarmers) ? cloneData(sn.finalFarmers) : null;
   S.screen = 'game'; S.over = null; S.finalEvents = [];
   S.dragMoved = false;
   S.opts = (S.step === 'meeple' && S.placed) ? meepleOptions() : [];
@@ -948,8 +1314,52 @@ function keepView(){
 }
 
 /* ---------- 게임 종료 · 최종 점수 ---------- */
+/* v2.4: 농부가 있는 들판별 점수 요약 (종료 화면 '농부 점수 확인'용)
+   { root, nodes[필드 칸 id], winners[다수결], farmers[{p,node}], cities[{root,nodes}], pts } */
+function buildFinalFarmers(F, completeCities){
+  var out = [];
+  F.comps.field.forEach(function(f){
+    if (!f.meeples.length) return;
+    var cities = [];
+    f.cityRoots.forEach(function(r){
+      if (!completeCities.has(r)) return;
+      var cc = F.comps.city.get(r);
+      if (cc) cities.push({ root: r, nodes: cc.nodes.slice() });
+    });
+    out.push({
+      root: f.root,
+      nodes: f.nodes.slice(),
+      winners: majority(f.meeples),
+      farmers: f.meeples.map(function(m){ return { p: m.p, node: m.node }; }),
+      cities: cities,
+      pts: cities.length * 3
+    });
+  });
+  return out;
+}
+function ensureFinalFarmers(){
+  if (!S || !S.farmersOn) return [];
+  if (Array.isArray(S.finalFarmers)) return S.finalFarmers;
+  /* 이전 저장에 농부 데이터가 없을 때: 보드 + 종료 시점 미플로 다시 계산 */
+  var fm = S.finalMeeples || [];
+  if (!fm.length){ S.finalFarmers = []; return S.finalFarmers; }
+  var keep = S.meeples;
+  try {
+    S.meeples = cloneData(fm);
+    var F = computeFeatures(S.board);
+    var complete = new Set();
+    F.comps.city.forEach(function(c){ if (!c.open) complete.add(c.root); });
+    S.finalFarmers = buildFinalFarmers(F, complete);
+  } catch (e) { S.finalFarmers = []; }
+  S.meeples = keep;
+  return S.finalFarmers;
+}
+
 function endGame(){
   var F = computeFeatures(S.board);
+  /* v2.4: 종료 시점 보드에 남아 있던 미완성 미플(강도·기사·수도승)과 농부를 그대로 보존.
+     플레이 중 완성되어 이미 치워진 미플은 S.meeples에 없으므로 여기에도 없다. */
+  S.finalMeeples = cloneData(S.meeples);
   var events = [];
   var scored = [];   // 각 플레이어 추가 점수
   for (var i=0;i<S.players.length;i++) scored.push({ city:0, road:0, cloister:0, field:0, cities:[] });
@@ -971,12 +1381,13 @@ function endGame(){
   });
   var completeCities = new Set();
   F.comps.city.forEach(function(c){ if (!c.open) completeCities.add(c.root); });
+  S.finalFarmers = S.farmersOn ? buildFinalFarmers(F, completeCities) : [];
   if (S.farmersOn) F.comps.field.forEach(function(f){
     if (!f.meeples.length) return;
-    var names = [];
-    f.cityRoots.forEach(function(r){ if (completeCities.has(r)) names.push(r); });
-    if (!names.length) return;
-    settleFinal('field', f, names.length * 3, '완성된 성 ' + names.length + '개 × 3');
+    var cnt = 0;
+    f.cityRoots.forEach(function(r){ if (completeCities.has(r)) cnt++; });
+    if (!cnt) return;
+    settleFinal('field', f, cnt * 3, '완성된 성 ' + cnt + '개 × 3');
   });
   S.finalEvents = events;
   var ranking = S.players.map(function(pl, idx){
@@ -1167,7 +1578,46 @@ function injectStyle(){
     '.cg-rrow .rt{font-size:24px;font-weight:900;color:#3A2A17;font-variant-numeric:tabular-nums;}',
     '.cg-over-btns{display:flex;justify-content:center;gap:10px;margin-top:2px;flex-wrap:wrap;}',
     '.cg-overbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:41;display:flex;align-items:center;gap:10px;background:rgba(255,253,248,.96);border:1.5px solid #E3D1B2;border-radius:999px;padding:6px 14px 6px 6px;box-shadow:0 8px 24px rgba(40,24,6,.3);white-space:nowrap;}',
-    '.cg-overbar span{font-size:12.5px;font-weight:800;color:#6B5334;}'
+    '.cg-overbar span{font-size:12.5px;font-weight:800;color:#6B5334;}',
+    '.cg-overbar .pill-btn{height:36px;padding:0 14px;font-size:13px;}',
+    '.cg-overbar.with-panel{left:calc(50% - 150px);}',
+    /* v2.4: 종료 후 '마지막 플레이 상황 보기' — 농부 들판 테두리 · 맞닿은 완성 성 강조 (애니메이션 없음) */
+    '.cg-game-over.with-panel{grid-template-columns:minmax(0,1fr) 292px;}',
+    '.cg-farm-panel{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden;padding:9px 10px 10px;border-radius:18px;background:linear-gradient(180deg,rgba(255,253,249,.98),rgba(251,243,229,.98));border:1.5px solid #E6D6BC;box-shadow:0 8px 22px rgba(60,40,20,.22);}',
+    '.cg-farm-head{flex:0 0 auto;display:flex;align-items:center;gap:8px;}',
+    '.cg-farm-title{font-size:15.5px;font-weight:900;color:#3A2A17;letter-spacing:-.2px;}',
+    '.cg-farm-clear{margin-left:auto;flex:0 0 auto;height:30px;padding:0 11px;border-radius:10px;font-size:12.5px;font-weight:900;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;white-space:nowrap;}',
+    '.cg-farm-clear:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-farm-clear:disabled{opacity:.42;}',
+    '.cg-farm-sub{flex:0 0 auto;font-size:11px;font-weight:800;color:#8A7354;line-height:1.35;}',
+    '.cg-farm-tot{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:5px;}',
+    '.cg-farm-chip{display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 9px 0 6px;border-radius:999px;background:#FFF4DC;border:1.5px solid #E2CFAF;font-size:11.5px;font-weight:900;color:#5A4327;white-space:nowrap;}',
+    '.cg-farm-chip i{width:10px;height:10px;border-radius:50%;display:block;}',
+    '.cg-farm-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:5px;overflow-y:auto;padding-right:1px;}',
+    '.cg-fitem{display:flex;align-items:center;gap:8px;width:100%;flex:0 0 auto;text-align:left;padding:5px 8px;border-radius:12px;background:#FFF9EF;border:1.5px solid #E6D6BC;color:#3A2A17;font-family:inherit;}',
+    '.cg-fitem:active{transform:translateY(1px);}',
+    '.cg-fitem .cg-fdots{display:flex;gap:2px;flex:0 0 auto;}',
+    '.cg-fitem .cg-dot{width:13px;height:13px;}',
+    '.cg-fitem .fi-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.22;}',
+    '.cg-fitem .fi-main b{font-size:12.5px;font-weight:900;color:#3A2A17;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cg-fitem .fi-main small{font-size:10.8px;font-weight:800;color:#7A6444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cg-fitem .fi-pts{flex:0 0 auto;font-size:15.5px;font-weight:900;color:#9C4424;font-variant-numeric:tabular-nums;}',
+    '.cg-fitem.on{background:#FFF3D2;border-color:#E0A52A;box-shadow:0 0 0 2px rgba(242,161,0,.28);}',
+    '.cg-farm-empty{font-size:12px;font-weight:800;color:#95805F;padding:4px 2px;}',
+    /* 보드 위 강조 오버레이(평면 좌표) — 들판: 금색 점선 테두리 + 은은한 채움 / 맞닿은 완성 성: 파란 테두리 + 금색 +3점 배지 */
+    '.cg-fx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:5;}',
+    '.cg-fx path{stroke-linejoin:round;stroke-linecap:round;}',
+    '.cg-fx .cg-fx-field-fill{fill:rgba(255,214,64,.24);stroke:none;}',
+    '.cg-fx .cg-fx-field-under{fill:none;stroke:rgba(255,255,255,.93);stroke-width:5.4;}',
+    '.cg-fx .cg-fx-field-line{fill:none;stroke:#f2a100;stroke-width:2.9;stroke-dasharray:6.5 4.5;}',
+    '.cg-fx .cg-fx-cfill{fill:rgba(47,112,217,.30);stroke:none;}',
+    '.cg-fx .cg-fx-cunder{fill:none;stroke:rgba(255,255,255,.95);stroke-width:5.8;}',
+    '.cg-fx .cg-fx-cline{fill:none;stroke:#1f63d0;stroke-width:3;}',
+    '.cg-fx .cg-fx-badge rect{fill:#ffd23f;stroke:#7a4a00;stroke-width:1.6;}',
+    '.cg-fx .cg-fx-badge text{font-size:12px;font-weight:900;fill:#3a2500;font-family:inherit;}',
+    '.cg-meeple.cg-pick{pointer-events:auto;cursor:pointer;}',
+    '.cg-meeple.cg-pick::after{content:"";position:absolute;inset:-7px;border-radius:10px;}',
+    '.cg-meeple.sel{filter:drop-shadow(0 0 2.4px #fff) drop-shadow(0 0 4.4px #f2a100);}'
   ].join('\n');
   document.head.appendChild(style);
 }
@@ -1307,13 +1757,17 @@ var KIND_META = {
   cloister: { terrain:'수도원', label:'수도승', ic:'⛪', color:'#7A47B8' },
   field:    { terrain:'들판',   label:'농부',   ic:'🌾', color:'#2F8A45' }
 };
-function meepleHTML(m){
+function meepleHTML(m, extra){
   var col = S.players[m.p].color;
   var left = (m.x + m.a[0]) * CELL, top = (m.y + m.a[1]) * CELL;
   var farmer = m.kind === 'field';
   var sz = 27, h = 29;
   var meta = KIND_META[m.kind] || KIND_META.field;
-  return '<div class="cg-meeple k-' + m.kind + (farmer ? ' farmer' : '') + '" style="left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + sz + 'px;height:' + h + 'px;margin-left:' + (-sz / 2) + 'px;margin-top:' + (-h + 7) + 'px;--kc:' + meta.color + '" title="' + COLORS[col].name + ' ' + meta.label + '">' +
+  var attrs = '';
+  if (extra && extra.attr){
+    for (var k in extra.attr) attrs += ' ' + k + '="' + htmlEsc(extra.attr[k]) + '"';
+  }
+  return '<div class="cg-meeple k-' + m.kind + (farmer ? ' farmer' : '') + (extra && extra.cls ? ' ' + extra.cls : '') + '"' + attrs + ' style="left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + sz + 'px;height:' + h + 'px;margin-left:' + (-sz / 2) + 'px;margin-top:' + (-h + 7) + 'px;--kc:' + meta.color + '" title="' + COLORS[col].name + ' ' + meta.label + '">' +
     '<div class="cg-mbody">' + svgMeeple(col) + '</div>' +
     '<span class="cg-mbadge" aria-hidden="true">' + meta.ic + '</span></div>';
 }
@@ -1822,8 +2276,129 @@ function attachBoardPanZoom(wrap){
 }
 
 /* =========================================================
-   8. 종료 화면
+   8. 종료 화면 — 최종 점수 · 마지막 플레이 상황(+ 농부 들판 확인)
    ========================================================= */
+var FX = { sel:null, byRoot:{}, byNode:{}, list:[] };
+
+function fxSelect(rk){
+  FX.sel = (rk && FX.byRoot[rk]) ? rk : null;
+  fxDraw();
+}
+function fxBuildSvg(){
+  if (!FX.sel || !FX.byRoot[FX.sel]) return '';
+  var item = FX.byRoot[FX.sel], html = '';
+  var d = fxFieldPath(item.nodes);
+  if (d){
+    html += '<path class="cg-fx-field-fill" d="' + d + '" fill-rule="evenodd"/>' +
+            '<path class="cg-fx-field-under" d="' + d + '" fill-rule="evenodd"/>' +
+            '<path class="cg-fx-field-line" d="' + d + '" fill-rule="evenodd"/>';
+  }
+  var cd = '', badges = '';
+  (item.cities || []).forEach(function(city){
+    var cp = fxCityShapePath(city.nodes);
+    if (!cp.d) return;
+    cd += cp.d;
+    badges += '<g class="cg-fx-badge" transform="translate(' + cp.cx.toFixed(1) + ',' + cp.cy.toFixed(1) + ')">' +
+      '<rect x="-20" y="-10.5" width="40" height="21" rx="10.5"/>' +
+      '<text x="0" y="4.4" text-anchor="middle">+3점</text></g>';
+  });
+  if (cd){
+    html += '<path class="cg-fx-cfill" d="' + cd + '" fill-rule="evenodd"/>' +
+            '<path class="cg-fx-cunder" d="' + cd + '" fill-rule="evenodd"/>' +
+            '<path class="cg-fx-cline" d="' + cd + '" fill-rule="evenodd"/>' + badges;
+  }
+  return html;
+}
+function fxDraw(){
+  if (!ui || !ui.plane) return;
+  var fx = ui.plane.querySelector('#cgFx');
+  if (fx) fx.innerHTML = fxBuildSvg();
+  var ms = ui.plane.querySelectorAll('.cg-meeple.cg-pick');
+  for (var i=0; i<ms.length; i++) ms[i].classList.toggle('sel', ms[i].getAttribute('data-fx-field') === FX.sel);
+  if (root){
+    var its = root.querySelectorAll('.cg-fitem');
+    for (var j=0; j<its.length; j++){
+      var on = its[j].getAttribute('data-fx-field') === FX.sel;
+      its[j].classList.toggle('on', on);
+      its[j].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var c1 = root.querySelector('#cgFarmClear'); if (c1) c1.disabled = !FX.sel;
+    var c2 = root.querySelector('#cgOverClear'); if (c2) c2.hidden = !FX.sel;
+  }
+}
+function farmerNames(list){
+  var names = [];
+  (list || []).forEach(function(p){
+    var nm = (S.players[p] && S.players[p].name) ? S.players[p].name : ('플레이어 ' + (p + 1));
+    if (names.indexOf(nm) < 0) names.push(nm);
+  });
+  return names.join(' · ');
+}
+function renderFarmPanel(){
+  var panel = root ? root.querySelector('#cgFarmPanel') : null;
+  if (!panel) return;
+  var list = FX.list || [];
+  var h = '<div class="cg-farm-head"><span class="cg-farm-title">🌾 농부 점수</span>' +
+    '<button type="button" class="cg-farm-clear" id="cgFarmClear" disabled>전체 보기</button></div>' +
+    '<div class="cg-farm-sub">들판 항목이나 보드의 농부 미플을 누르면 그 땅의 테두리와 맞닿은 완성된 성(+3점)이 강조돼요.</div>';
+  var totals = [];
+  S.players.forEach(function(p, i){
+    var pts = 0;
+    list.forEach(function(f){ if (f.winners.indexOf(i) >= 0) pts += f.pts; });
+    if (pts > 0) totals.push('<span class="cg-farm-chip"><i style="background:' + COLORS[p.color].main + '"></i>' + htmlEsc(p.name) + ' +' + pts + '</span>');
+  });
+  if (totals.length) h += '<div class="cg-farm-tot">' + totals.join('') + '</div>';
+  h += '<div class="cg-farm-list">';
+  if (!list.length) h += '<div class="cg-farm-empty">보드에 남은 농부가 없어요.</div>';
+  list.forEach(function(f){
+    var wins = f.winners.map(function(p){ return S.players[p]; }).filter(Boolean);
+    var dots = wins.map(function(p){ return '<span class="cg-dot" style="background:' + COLORS[p.color].main + '"></span>'; }).join('');
+    var title = farmerNames(f.winners) + ' 농부' + (wins.length > 1 ? ' (동수)' : '');
+    var otherPs = [];
+    (f.farmers || []).forEach(function(m){ if (f.winners.indexOf(m.p) < 0 && otherPs.indexOf(m.p) < 0) otherPs.push(m.p); });
+    var extra = otherPs.length ? ' · ' + farmerNames(otherPs) + ' 농부 있음' : '';
+    var sub = (f.cities && f.cities.length)
+      ? '완성된 성 ' + f.cities.length + '개 = ' + f.pts + '점' + extra
+      : '맞닿은 완성된 성 없음 = 0점' + extra;
+    h += '<button type="button" class="cg-fitem" data-fx-field="' + htmlEsc(f.root) + '" aria-pressed="false">' +
+      '<span class="cg-fdots">' + dots + '</span>' +
+      '<span class="fi-main"><b>' + htmlEsc(title) + '</b><small>' + htmlEsc(sub) + '</small></span>' +
+      '<span class="fi-pts">+' + f.pts + '</span></button>';
+  });
+  h += '</div>';
+  panel.innerHTML = h;
+  var clr = panel.querySelector('#cgFarmClear');
+  if (clr) clr.addEventListener('click', function(){ fxSelect(null); });
+  fxDraw();
+}
+function openOverView(){
+  var ovBox = root.querySelector('.cg-over'), bar = root.querySelector('#cgOverBar');
+  if (ovBox) ovBox.hidden = true;
+  if (bar) bar.hidden = false;
+  var panel = root.querySelector('#cgFarmPanel'), game = root.querySelector('#cgGameOver');
+  if (panel && FX.list && FX.list.length){
+    renderFarmPanel();
+    panel.hidden = false;
+    if (game) game.classList.add('with-panel');
+    if (bar) bar.classList.add('with-panel');
+    if (ui.overHint) ui.overHint.textContent = '농부를 누르면 들판과 완성된 성이 강조돼요 · 끌어서 이동';
+  } else if (ui.overHint){
+    ui.overHint.textContent = '게임판을 끌어서 이동 · 두 손가락/＋－로 확대할 수 있어요';
+  }
+  autoFit();
+  fxDraw();
+}
+function closeOverView(){
+  var ovBox = root.querySelector('.cg-over'), bar = root.querySelector('#cgOverBar');
+  if (ovBox) ovBox.hidden = false;
+  if (bar){ bar.hidden = true; bar.classList.remove('with-panel'); }
+  var panel = root.querySelector('#cgFarmPanel'), game = root.querySelector('#cgGameOver');
+  if (panel) panel.hidden = true;
+  if (game) game.classList.remove('with-panel');
+  fxSelect(null);
+  autoFit();
+}
+
 function renderOver(){
   injectStyle();
   var ov = S.over;
@@ -1848,12 +2423,28 @@ function renderOver(){
   });
   var winNames = ov.winners.map(function(idx){ return (S.players[idx] && S.players[idx].name) ? S.players[idx].name : colorName(idx); }).join(', ');
 
+  /* v2.4: 종료 시점 보드에 남아 있던 미완성 미플 + 농부(finalMeeples)를 그대로 그리고,
+     농부 옵션이면 들판별 농부 점수 목록 · 클릭 강조를 준비한다 */
+  var finalMeeples = Array.isArray(S.finalMeeples) ? S.finalMeeples : (S.meeples || []);
+  var farmers = ensureFinalFarmers();
+  FX = { sel:null, byRoot:{}, byNode:{}, list:[] };
+  farmers.forEach(function(f){
+    FX.byRoot[f.root] = f;
+    (f.nodes || []).forEach(function(n){ FX.byNode[n] = f.root; });
+    (f.farmers || []).forEach(function(m){ FX.byNode[m.node] = f.root; });
+  });
+  FX.list = farmers.slice().sort(function(a, b){
+    if (b.pts !== a.pts) return b.pts - a.pts;
+    return String(a.root) < String(b.root) ? -1 : 1;
+  });
+
   root.innerHTML = '' +
   '<div class="cg-root">' +
     cgHeader() +
     '<div class="cg-body">' +
-      '<div class="cg-game cg-game-over">' +
+      '<div class="cg-game cg-game-over" id="cgGameOver">' +
         '<div class="cg-board-wrap" id="cgBoardWrap"><div class="cg-plane" id="cgPlane"></div></div>' +
+        '<aside class="cg-farm-panel" id="cgFarmPanel" hidden></aside>' +
       '</div>' +
       '<div class="cg-over"><div class="cg-over-card">' +
         '<div class="cg-over-badge" aria-hidden="true">🏁</div>' +
@@ -1868,20 +2459,43 @@ function renderOver(){
           '<button type="button" class="pill-btn ghost" id="cgOverHome">🏠 홈으로</button>' +
         '</div>' +
       '</div></div>' +
-      '<div class="cg-overbar" id="cgOverBar" hidden><button type="button" class="pill-btn primary" id="cgOverBack">🏁 점수판으로 돌아가기</button><span>게임판을 끌어서 이동 · 두 손가락/＋－로 확대할 수 있어요</span></div>' +
+      '<div class="cg-overbar" id="cgOverBar" hidden>' +
+        '<button type="button" class="pill-btn primary" id="cgOverBack">🏁 점수판으로 돌아가기</button>' +
+        '<button type="button" class="pill-btn ghost" id="cgOverClear" hidden>전체 보기</button>' +
+        '<span id="cgOverHint">게임판을 끌어서 이동 · 두 손가락/＋－로 확대할 수 있어요</span>' +
+      '</div>' +
     '</div>' +
   '</div>';
-  ui = { boardWrap: root.querySelector('#cgBoardWrap'), plane: root.querySelector('#cgPlane') };
+  ui = {
+    boardWrap: root.querySelector('#cgBoardWrap'),
+    plane: root.querySelector('#cgPlane'),
+    gameOver: root.querySelector('#cgGameOver'),
+    farmPanel: root.querySelector('#cgFarmPanel'),
+    overBar: root.querySelector('#cgOverBar'),
+    overClear: root.querySelector('#cgOverClear'),
+    overHint: root.querySelector('#cgOverHint'),
+    ovBox: root.querySelector('.cg-over')
+  };
   var html = '';
   S.board.forEach(function(t, k){
     var p = k.split(','), x = +p[0], y = +p[1];
     html += '<div class="cg-tile" style="left:' + (x * CELL) + 'px;top:' + (y * CELL) + 'px">' + tileSVG(t.typeId, t.rot) + '</div>';
   });
-  S.meeples.forEach(function(m){ html += meepleHTML(m); });
+  finalMeeples.forEach(function(m){
+    var opt = null;
+    if (m.kind === 'field'){
+      var rk = FX.byNode[m.node];
+      if (rk) opt = { cls:'cg-pick', attr:{ 'data-fx-field': rk, 'role':'button', 'aria-label': playerName(m.p) + ' 농부 — 이 들판 보기' } };
+    }
+    html += meepleHTML(m, opt);
+  });
+  html += '<svg class="cg-fx" id="cgFx" xmlns="http://www.w3.org/2000/svg" width="1" height="1" aria-hidden="true"></svg>';
   ui.plane.innerHTML = html;
   attachBoardPanZoom(ui.boardWrap);
   S.view = { tx:0, ty:0, scale:1 };
   requestAnimationFrame(function(){ autoFit(); });
+  fxDraw();
+
   var again = root.querySelector('#cgOverAgain');
   if (again) again.addEventListener('click', function(){ newGame(); });
   var home = root.querySelector('#cgOverHome');
@@ -1889,16 +2503,24 @@ function renderOver(){
   var back = root.querySelector('#cgOverUndo');
   if (back) back.addEventListener('click', function(){ undo(); });
   var viewBtn = root.querySelector('#cgOverView');
-  var backBar = root.querySelector('#cgOverBar');
   var backBtn = root.querySelector('#cgOverBack');
-  var ovBox = root.querySelector('.cg-over');
-  if (viewBtn) viewBtn.addEventListener('click', function(){
-    if (ovBox) ovBox.hidden = true;
-    if (backBar) backBar.hidden = false;
-  });
-  if (backBtn) backBtn.addEventListener('click', function(){
-    if (ovBox) ovBox.hidden = false;
-    if (backBar) backBar.hidden = true;
+  if (viewBtn) viewBtn.addEventListener('click', openOverView);
+  if (backBtn) backBtn.addEventListener('click', closeOverView);
+  if (ui.overClear) ui.overClear.addEventListener('click', function(){ fxSelect(null); });
+  if (ui.farmPanel){
+    ui.farmPanel.addEventListener('click', function(e){
+      var it = e.target.closest ? e.target.closest('.cg-fitem') : null;
+      if (!it) return;
+      var rk2 = it.getAttribute('data-fx-field');
+      fxSelect(FX.sel === rk2 ? null : rk2);
+    });
+  }
+  ui.plane.addEventListener('click', function(e){
+    if (S && S.dragMoved) return;
+    var mp = e.target.closest ? e.target.closest('.cg-meeple.cg-pick') : null;
+    if (!mp) return;
+    var rk3 = mp.getAttribute('data-fx-field');
+    fxSelect(FX.sel === rk3 ? null : rk3);
   });
 }
 
@@ -1988,7 +2610,7 @@ var MANUAL_HTML = '' +
 '<li><b>이어서 하기</b>: 진행 중인 게임은 이 기기에 자동으로 저장돼요. 홈으로 갔다가 다시 들어오거나 페이지를 새로고침해도 하던 게임이 그대로 이어져요. 새로 시작하려면 오른쪽 위 「🔄 새 게임」을 누르세요.</li>' +
 '<li><b>강 확장 · 농부 규칙</b>: 설정 화면의 확장 규칙에서 각각 켜고 끌 수 있어요. 농부 규칙을 끄면 들판에 미플을 놓지 않아요.</li>' +
 '<li><b>점수</b>: 오른쪽 점수판에 항상 실시간 점수가 보여요. 완성된 길·성·수도원은 즉시 점수가 오르고 미플이 돌아와요.</li>' +
-'<li><b>농부 점수</b>: 들판의 농부 점수는 게임이 끝난 뒤 마지막 종료 화면에서 합산해요.</li></ul>';
+'<li><b>농부 점수</b>: 들판의 농부 점수는 게임이 끝난 뒤 마지막 종료 화면에서 합산해요. 🏁 게임 종료 화면에서 <b>👁 마지막 플레이 상황 보기</b>를 누르면 플레이 중 완성되어 치워진 강도·기사·수도승은 빼고 <b>미완성 미플과 모든 농부가 마지막 자리 그대로</b> 남아 있어요. 농부 규칙을 켰다면 오른쪽 <b>🌾 농부 점수</b> 목록에 들판별 점수(예: 빨강 농부 · 완성된 성 2개 = 6점)가 보이고, 목록 항목이나 보드의 농부 미플을 누르면 그 농부의 들판 전체가 <b>금색 점선 테두리</b>로, 그 들판과 맞닿은 완성된 성이 <b>파란 테두리와 +3점 배지</b>로 강조돼요. 「전체 보기」를 누르면 강조가 풀려요.</li></ul>';
 
 /* =========================================================
    10. 등록
@@ -2052,7 +2674,14 @@ window.BG_GAMES.carcassonne = {
     meepleOutline: MEEPLE_OUTLINE,
     saveGame: saveGame,
     clearSavedGame: clearSavedGame,
-    SAVE_KEY: SAVE_KEY
+    SAVE_KEY: SAVE_KEY,
+    /* v2.4: 종료 후 농부 들판 강조 검증용 */
+    _fxGrassGrid: fxGrassGrid,
+    _fxFieldMask: fxFieldMask,
+    _fxFieldPath: fxFieldPath,
+    _fxCityShapePath: fxCityShapePath,
+    _fxSelect: fxSelect,
+    _fxState: function(){ return FX; }
   }
 };
 })();

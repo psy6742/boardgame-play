@@ -1,0 +1,2149 @@
+/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.4 (Ticket to Ride: Europe) — 독립 게임 모듈
+ * window.BG_GAMES['ttr-europe'] = { id, title, icon, manual, mount(container,{onHome,openManual,onNewGame}), newGame(), _debug }
+ * 실물 게임판 사진(2026-12-25) 그대로: 47개 도시 · 101개 노선(도시 쌍 90 + 이중 노선 11쌍) · 목적지 46장(장거리 6 + 일반 40).
+ * 아이패드 가로 1180×690(자체 1줄 헤더 포함, 스크롤 0). 진행 자동 저장 키: ttr_europe_save_v1
+ */
+(function () {
+  'use strict';
+  window.BG_GAMES = window.BG_GAMES || {};
+
+  var SAVE_KEY = 'ttr_europe_save_v1';
+  var TITLE = '티켓 투 라이드: 유럽';
+
+  /* ================= 1. 도시 47개 (지도 좌표는 2888×1998 기준) ================= */
+  var CITIES = [
+    {ko:'암스테르담', x:895, y:652, dx:0, dy:-34, a:'middle'},
+    {ko:'앙카라', x:2535, y:1873, dx:0, dy:42, a:'middle'},
+    {ko:'바르셀로나', x:571, y:1745, dx:0, dy:46, a:'middle'},
+    {ko:'베를린', x:1424, y:732, dx:-24, dy:-30, a:'end'},
+    {ko:'브레스트', x:317, y:983, dx:-28, dy:8, a:'end'},
+    {ko:'브린디시', x:1574, y:1626, dx:18, dy:34, a:'start'},
+    {ko:'브뤼셀', x:829, y:789, dx:22, dy:-18, a:'start'},
+    {ko:'부쿠레슈티', x:2164, y:1353, dx:0, dy:-32, a:'middle'},
+    {ko:'부다페스트', x:1728, y:1141, dx:0, dy:44, a:'middle'},
+    {ko:'이스탄불', x:2310, y:1710, dx:16, dy:46, a:'start'},
+    {ko:'그단스크', x:1759, y:502, dx:0, dy:-32, a:'middle'},
+    {ko:'디에프', x:586, y:903, dx:-2, dy:42, a:'middle'},
+    {ko:'에든버러', x:419, y:194, dx:0, dy:-34, a:'middle'},
+    {ko:'에르주룸', x:2773, y:1807, dx:0, dy:40, a:'middle'},
+    {ko:'에센', x:1133, y:683, dx:-26, dy:-20, a:'end'},
+    {ko:'프랑크푸르트', x:1084, y:881, dx:-20, dy:38, a:'end'},
+    {ko:'하르키우', x:2738, y:1018, dx:0, dy:-32, a:'middle'},
+    {ko:'코펜하겐', x:1349, y:379, dx:0, dy:-32, a:'middle'},
+    {ko:'키이우', x:2336, y:868, dx:0, dy:46, a:'middle'},
+    {ko:'리스본', x:48, y:1782, dx:16, dy:-24, a:'start'},
+    {ko:'런던', x:617, y:639, dx:-28, dy:4, a:'end'},
+    {ko:'마드리드', x:247, y:1711, dx:-28, dy:4, a:'end'},
+    {ko:'마르세유', x:983, y:1468, dx:0, dy:44, a:'middle'},
+    {ko:'모스크바', x:2783, y:581, dx:18, dy:6, a:'start'},
+    {ko:'팔레르모', x:1428, y:1939, dx:0, dy:42, a:'middle'},
+    {ko:'팜플로나', x:537, y:1479, dx:-26, dy:6, a:'end'},
+    {ko:'파리', x:723, y:1036, dx:-4, dy:46, a:'middle'},
+    {ko:'상트페테르부르크', x:2504, y:229, dx:16, dy:-24, a:'start'},
+    {ko:'리가', x:2001, y:238, dx:22, dy:-20, a:'start'},
+    {ko:'로마', x:1327, y:1556, dx:0, dy:44, a:'middle'},
+    {ko:'로스토프나도누', x:2857, y:1177, dx:-24, dy:-14, a:'end'},
+    {ko:'사라예보', x:1785, y:1503, dx:0, dy:42, a:'middle'},
+    {ko:'세바스토폴', x:2570, y:1393, dx:-4, dy:-32, a:'middle'},
+    {ko:'스몰렌스크', x:2526, y:652, dx:22, dy:-10, a:'start'},
+    {ko:'이즈미르', x:2173, y:1935, dx:0, dy:42, a:'middle'},
+    {ko:'소치', x:2830, y:1441, dx:-4, dy:-34, a:'middle'},
+    {ko:'소피아', x:1984, y:1529, dx:-24, dy:20, a:'end'},
+    {ko:'스톡홀름', x:1653, y:150, dx:-8, dy:-32, a:'middle'},
+    {ko:'베네치아', x:1305, y:1291, dx:22, dy:10, a:'start'},
+    {ko:'바르샤바', x:1896, y:710, dx:0, dy:46, a:'middle'},
+    {ko:'빈', x:1587, y:1067, dx:-16, dy:-24, a:'end'},
+    {ko:'빌뉴스', x:2226, y:639, dx:-6, dy:-30, a:'middle'},
+    {ko:'아테네', x:1926, y:1851, dx:0, dy:42, a:'middle'},
+    {ko:'카디스', x:242, y:1931, dx:0, dy:42, a:'middle'},
+    {ko:'뮌헨', x:1256, y:1014, dx:22, dy:28, a:'start'},
+    {ko:'자그레브', x:1552, y:1331, dx:24, dy:28, a:'start'},
+    {ko:'취리히', x:1067, y:1199, dx:-26, dy:26, a:'end'}
+  ];
+  var CITY_IX = {};
+  CITIES.forEach(function (c, i) { CITY_IX[c.ko] = i; });
+
+  /* ================= 2. 노선 101개 — 실물 게임판 사진 1:1 대조 =================
+     [출발, 도착, 칸수, 색, 옵션]
+     dbl: 이중 노선의 두 번째 길 색 / tunnel: 1 → 터널 / ferry: N → 기관차 N장 필수 */
+  var RD = [
+    /* 스코틀랜드 · 잉글랜드 · 프랑스 */
+    ['에든버러', '런던', 4, 'black', { dbl: 'orange' }],
+    ['런던', '암스테르담', 2, 'grey', { ferry: 2 }],
+    ['런던', '디에프', 2, 'grey', { dbl: 'grey', ferry: 1 }],
+    ['디에프', '브레스트', 2, 'orange'],
+    ['디에프', '브뤼셀', 3, 'green'],
+    ['디에프', '파리', 1, 'purple'],
+    ['브레스트', '파리', 3, 'black'],
+    ['브레스트', '팜플로나', 4, 'purple'],
+    /* 저지대 · 독일 */
+    ['파리', '브뤼셀', 2, 'yellow', { dbl: 'red' }],
+    ['파리', '프랑크푸르트', 3, 'white', { dbl: 'orange' }],
+    ['파리', '팜플로나', 4, 'blue', { dbl: 'green' }],
+    ['파리', '마르세유', 4, 'grey'],
+    ['파리', '취리히', 3, 'grey', { tunnel: 1 }],
+    ['브뤼셀', '암스테르담', 1, 'black'],
+    ['브뤼셀', '프랑크푸르트', 2, 'blue'],
+    ['암스테르담', '에센', 3, 'yellow'],
+    ['암스테르담', '프랑크푸르트', 2, 'white'],
+    ['에센', '프랑크푸르트', 2, 'green'],
+    ['에센', '베를린', 2, 'blue'],
+    ['에센', '코펜하겐', 3, 'grey', { dbl: 'grey', ferry: 1 }],
+    ['프랑크푸르트', '베를린', 3, 'black', { dbl: 'red' }],
+    ['프랑크푸르트', '뮌헨', 2, 'purple'],
+    /* 북해 · 스칸디나비아 · 발트 */
+    ['코펜하겐', '스톡홀름', 3, 'yellow', { dbl: 'white' }],
+    ['스톡홀름', '상트페테르부르크', 8, 'grey', { tunnel: 1 }],
+    ['베를린', '그단스크', 4, 'grey'],
+    ['그단스크', '바르샤바', 2, 'grey'],
+    ['그단스크', '리가', 4, 'black'],
+    /* 중부 유럽 */
+    ['베를린', '바르샤바', 4, 'purple', { dbl: 'yellow' }],
+    ['베를린', '빈', 3, 'green'],
+    ['바르샤바', '빈', 4, 'blue'],
+    ['바르샤바', '빌뉴스', 3, 'red'],
+    ['바르샤바', '키이우', 4, 'grey'],
+    ['빈', '뮌헨', 3, 'orange'],
+    ['빈', '부다페스트', 1, 'red', { dbl: 'white' }],
+    ['빈', '자그레브', 2, 'grey'],
+    ['뮌헨', '취리히', 2, 'yellow', { tunnel: 1 }],
+    ['뮌헨', '베네치아', 2, 'blue', { tunnel: 1 }],
+    ['취리히', '베네치아', 2, 'green', { tunnel: 1 }],
+    ['취리히', '마르세유', 2, 'purple', { tunnel: 1 }],
+    /* 이베리아 */
+    ['마르세유', '팜플로나', 4, 'red'],
+    ['마르세유', '바르셀로나', 4, 'grey', { tunnel: 1 }],
+    ['마르세유', '로마', 4, 'grey', { tunnel: 1 }],
+    ['팜플로나', '바르셀로나', 2, 'grey', { tunnel: 1 }],
+    ['팜플로나', '마드리드', 3, 'black', { dbl: 'white', tunnel: 1 }],
+    ['바르셀로나', '마드리드', 2, 'yellow'],
+    ['마드리드', '리스본', 3, 'purple'],
+    ['마드리드', '카디스', 3, 'orange'],
+    ['리스본', '카디스', 2, 'blue'],
+    /* 이탈리아 */
+    ['베네치아', '로마', 2, 'black'],
+    ['베네치아', '자그레브', 2, 'grey'],
+    ['로마', '브린디시', 2, 'white'],
+    ['로마', '팔레르모', 4, 'grey', { ferry: 1 }],
+    ['브린디시', '팔레르모', 3, 'grey', { ferry: 1 }],
+    ['브린디시', '아테네', 4, 'grey', { ferry: 1 }],
+    ['팔레르모', '이즈미르', 6, 'grey', { ferry: 2 }],
+    /* 발칸 */
+    ['자그레브', '부다페스트', 2, 'orange'],
+    ['자그레브', '사라예보', 3, 'red'],
+    ['부다페스트', '사라예보', 3, 'purple'],
+    ['부다페스트', '부쿠레슈티', 4, 'grey', { tunnel: 1 }],
+    ['부다페스트', '키이우', 6, 'grey', { tunnel: 1 }],
+    ['사라예보', '소피아', 2, 'grey', { tunnel: 1 }],
+    ['사라예보', '아테네', 4, 'green'],
+    ['소피아', '부쿠레슈티', 2, 'grey', { tunnel: 1 }],
+    ['소피아', '이스탄불', 3, 'blue'],
+    ['소피아', '아테네', 3, 'purple'],
+    /* 튀르키예 · 흑해 */
+    ['아테네', '이즈미르', 2, 'grey', { ferry: 1 }],
+    ['이스탄불', '앙카라', 2, 'grey', { tunnel: 1 }],
+    ['이스탄불', '이즈미르', 2, 'grey', { tunnel: 1 }],
+    ['이스탄불', '세바스토폴', 4, 'grey', { ferry: 2 }],
+    ['부쿠레슈티', '키이우', 4, 'grey'],
+    ['부쿠레슈티', '세바스토폴', 4, 'white'],
+    ['부쿠레슈티', '이스탄불', 3, 'yellow'],
+    ['세바스토폴', '로스토프나도누', 4, 'grey'],
+    ['세바스토폴', '소치', 2, 'grey', { ferry: 1 }],
+    ['세바스토폴', '에르주룸', 4, 'grey', { ferry: 2 }],
+    ['로스토프나도누', '하르키우', 2, 'green'],
+    ['로스토프나도누', '소치', 2, 'grey'],
+    ['소치', '에르주룸', 3, 'red', { tunnel: 1 }],
+    ['앙카라', '이즈미르', 3, 'orange', { tunnel: 1 }],
+    ['앙카라', '에르주룸', 3, 'black'],
+    /* 우크라이나 · 러시아 */
+    ['키이우', '하르키우', 4, 'grey'],
+    ['키이우', '스몰렌스크', 3, 'red'],
+    ['키이우', '빌뉴스', 2, 'grey'],
+    ['하르키우', '모스크바', 4, 'grey'],
+    ['모스크바', '스몰렌스크', 2, 'orange'],
+    ['모스크바', '상트페테르부르크', 4, 'white'],
+    ['스몰렌스크', '빌뉴스', 3, 'yellow'],
+    ['빌뉴스', '리가', 4, 'green'],
+    ['빌뉴스', '상트페테르부르크', 4, 'blue'],
+    ['리가', '상트페테르부르크', 4, 'grey']
+  ];
+
+  var ROUTES = [];
+  (function buildRoutes() {
+    var pairId = 0;
+    RD.forEach(function (d) {
+      var a = CITY_IX[d[0]], b = CITY_IX[d[1]], o = d[4] || {};
+      if (a === undefined || b === undefined) { console.error('unknown city', d[0], d[1]); return; }
+      var base = { ai: a, bi: b, n: d[2], tunnel: !!o.tunnel, ferry: o.ferry || 0 };
+      if (o.dbl) {
+        var i0 = ROUTES.length;
+        var r0 = { ai: a, bi: b, n: d[2], color: d[3], tunnel: !!o.tunnel, ferry: o.ferry || 0, pair: pairId, side: 0, mate: i0 + 1 };
+        var r1 = { ai: a, bi: b, n: d[2], color: o.dbl, tunnel: !!o.tunnel, ferry: o.ferry || 0, pair: pairId, side: 1, mate: i0 };
+        ROUTES.push(r0, r1);
+        pairId++;
+      } else {
+        base.color = d[3]; base.pair = -1; base.side = 0; base.mate = -1;
+        ROUTES.push(base);
+      }
+    });
+  })();
+  var N_ROUTES = ROUTES.length;
+
+  /* ================= 3. 목적지 카드 46장 (장거리 6 + 일반 40) — 실물 사진 대조 ================= */
+  var TICKETS = [
+    /* 장거리 6장 */
+    { a: '코펜하겐', b: '에르주룸', pts: 21, long: 1 },
+    { a: '카디스', b: '스톡홀름', pts: 21, long: 1 },
+    { a: '에든버러', b: '아테네', pts: 21, long: 1 },
+    { a: '팔레르모', b: '모스크바', pts: 20, long: 1 },
+    { a: '브레스트', b: '상트페테르부르크', pts: 20, long: 1 },
+    { a: '리스본', b: '그단스크', pts: 20, long: 1 },
+    /* 일반 40장 */
+    { a: '베를린', b: '모스크바', pts: 12 },
+    { a: '키이우', b: '상트페테르부르크', pts: 6 },
+    { a: '베를린', b: '부쿠레슈티', pts: 8 },
+    { a: '리가', b: '부쿠레슈티', pts: 10 },
+    { a: '런던', b: '빈', pts: 10 },
+    { a: '에센', b: '키이우', pts: 10 },
+    { a: '암스테르담', b: '빌뉴스', pts: 12 },
+    { a: '브레스트', b: '베네치아', pts: 8 },
+    { a: '브뤼셀', b: '그단스크', pts: 9 },
+    { a: '키이우', b: '소치', pts: 8 },
+    { a: '바르샤바', b: '스몰렌스크', pts: 6 },
+    { a: '취리히', b: '부다페스트', pts: 6 },
+    { a: '프랑크푸르트', b: '스몰렌스크', pts: 13 },
+    { a: '에든버러', b: '파리', pts: 7 },
+    { a: '소피아', b: '이즈미르', pts: 5 },
+    { a: '프랑크푸르트', b: '코펜하겐', pts: 3 },
+    { a: '스몰렌스크', b: '로스토프나도누', pts: 8 },
+    { a: '아테네', b: '빌뉴스', pts: 11 },
+    { a: '취리히', b: '브린디시', pts: 6 },
+    { a: '파리', b: '자그레브', pts: 7 },
+    { a: '에르주룸', b: '로스토프나도누', pts: 5 },
+    { a: '마드리드', b: '취리히', pts: 8 },
+    { a: '마르세유', b: '에센', pts: 8 },
+    { a: '스톡홀름', b: '빈', pts: 11 },
+    { a: '자그레브', b: '브린디시', pts: 6 },
+    { a: '바르셀로나', b: '뮌헨', pts: 8 },
+    { a: '아테네', b: '앙카라', pts: 5 },
+    { a: '로마', b: '이즈미르', pts: 8 },
+    { a: '사라예보', b: '세바스토폴', pts: 8 },
+    { a: '마드리드', b: '디에프', pts: 8 },
+    { a: '런던', b: '베를린', pts: 7 },
+    { a: '부다페스트', b: '소피아', pts: 5 },
+    { a: '브레스트', b: '마르세유', pts: 7 },
+    { a: '팔레르모', b: '이스탄불', pts: 8 },
+    { a: '바르셀로나', b: '브뤼셀', pts: 8 },
+    { a: '베네치아', b: '이스탄불', pts: 10 },
+    { a: '앙카라', b: '하르키우', pts: 10 },
+    { a: '베를린', b: '로마', pts: 9 },
+    { a: '파리', b: '빈', pts: 8 },
+    { a: '암스테르담', b: '팜플로나', pts: 7 }
+  ];
+  var N_TICKETS = TICKETS.length; /* 46 */
+  TICKETS.forEach(function (t, i) {
+    t.id = i; t.ai = CITY_IX[t.a]; t.bi = CITY_IX[t.b];
+    if (t.ai === undefined || t.bi === undefined) console.error('unknown ticket city', t.a, t.b);
+    t.long = t.long ? 1 : 0;
+  });
+
+  /* ================= 4. 육지 실루엣 · 바다 이름 (지도 배경) ================= */
+  var LAND = "M66,1452 80,1492 78,1526 86,1560 86,1610 66,1632 78,1652 78,1672 64,1704 64,1794 88,1816 118,1886 176,1894 200,1908 204,1930 190,1948 190,1956 228,1994 270,1982 306,1952 324,1948 346,1934 372,1936 406,1922 474,1920 508,1878 552,1868 578,1816 588,1806 620,1792 622,1728 600,1706 604,1686 676,1610 720,1572 748,1568 754,1550 800,1518 798,1486 808,1470 834,1448 864,1438 884,1442 938,1476 940,1510 946,1520 992,1526 1014,1510 1038,1476 1022,1454 1026,1434 1068,1400 1096,1392 1112,1368 1148,1342 1162,1338 1178,1342 1192,1360 1204,1364 1228,1396 1224,1416 1200,1428 1196,1444 1212,1468 1212,1482 1264,1536 1272,1554 1272,1578 1312,1600 1340,1606 1386,1626 1396,1636 1400,1654 1436,1672 1450,1694 1472,1714 1508,1718 1520,1728 1524,1790 1504,1824 1516,1836 1524,1836 1530,1820 1578,1770 1578,1762 1556,1732 1556,1706 1574,1678 1600,1672 1604,1646 1624,1632 1622,1590 1582,1572 1554,1572 1538,1584 1516,1584 1488,1566 1468,1562 1424,1528 1422,1502 1402,1468 1396,1440 1376,1432 1348,1404 1328,1410 1314,1406 1300,1384 1296,1366 1300,1344 1312,1334 1332,1334 1352,1318 1368,1314 1394,1326 1414,1346 1448,1348 1466,1366 1482,1414 1500,1432 1516,1436 1534,1458 1556,1472 1570,1492 1636,1538 1652,1536 1674,1544 1716,1600 1712,1672 1706,1688 1728,1724 1726,1750 1756,1782 1754,1830 1766,1848 1792,1850 1818,1878 1814,1904 1830,1914 1858,1908 1932,1914 1946,1902 1972,1892 1978,1870 1962,1852 1962,1840 1970,1828 1966,1816 1942,1798 1932,1772 1900,1780 1886,1776 1874,1760 1874,1746 1898,1716 1920,1716 1940,1734 1958,1724 1978,1722 1984,1718 1988,1694 1998,1684 2036,1668 2080,1676 2100,1696 2100,1720 2086,1738 2088,1776 2076,1796 2092,1804 2104,1820 2100,1846 2118,1856 2140,1858 2152,1874 2148,1894 2124,1908 2140,1932 2136,1962 2146,1974 2172,1974 2208,1998 2228,1992 2314,1998 2360,1990 2422,1998 2458,1988 2502,1988 2524,1998 2876,1998 2888,1986 2888,1716 2870,1696 2828,1692 2816,1676 2816,1648 2826,1628 2820,1574 2834,1508 2856,1482 2888,1474 2888,122 2882,118 2088,118 2074,132 2074,148 2062,164 2016,178 1960,174 1948,164 1942,140 1920,136 1914,140 1912,168 1890,184 1892,226 1864,258 1876,278 1874,306 1858,330 1854,360 1838,394 1842,410 1838,430 1826,440 1804,442 1782,462 1762,462 1748,450 1738,450 1730,458 1726,484 1694,500 1692,538 1742,560 1798,556 1794,526 1814,506 1818,470 1842,454 1842,444 1854,428 1868,424 1920,452 1936,476 1938,498 1930,526 1932,562 1928,570 1892,596 1878,600 1864,596 1838,566 1830,564 1824,568 1822,596 1788,614 1756,612 1746,618 1726,618 1704,636 1686,642 1640,642 1572,652 1544,644 1530,654 1504,660 1490,672 1460,674 1440,682 1426,678 1410,662 1404,644 1372,640 1366,648 1386,656 1402,680 1398,700 1376,712 1312,708 1210,692 1196,680 1190,660 1158,656 1130,628 1130,614 1170,558 1188,552 1186,532 1224,472 1246,456 1250,424 1270,408 1286,382 1300,378 1314,382 1340,404 1344,428 1350,432 1378,416 1402,410 1460,406 1474,384 1474,352 1488,334 1510,326 1558,328 1578,310 1604,304 1624,264 1628,230 1644,208 1664,206 1680,190 1694,186 1708,190 1730,214 1794,162 1800,150 1780,136 1758,140 1738,156 1716,156 1686,118 1340,118 1334,122 1340,174 1364,226 1390,260 1390,276 1354,316 1308,328 1288,322 1278,312 1274,292 1280,272 1258,262 1246,246 1248,218 1266,192 1266,144 1256,140 1228,150 1204,192 1140,208 1124,242 1118,380 1144,422 1140,458 1154,476 1154,524 1128,554 1114,558 1094,552 1042,556 904,522 896,530 882,586 858,602 852,620 854,648 844,662 840,686 804,732 766,746 752,746 732,758 714,810 694,830 658,850 644,852 624,844 606,866 592,870 558,866 540,852 512,858 494,874 444,876 418,884 342,926 296,928 266,956 254,986 272,1018 286,1030 304,1038 334,1038 368,1024 382,1028 398,1044 416,1038 436,1040 462,1058 480,1086 480,1100 472,1114 478,1126 504,1130 516,1140 526,1160 528,1188 506,1216 526,1232 530,1246 550,1268 542,1306 520,1318 518,1326 536,1340 542,1362 566,1366 578,1382 578,1394 544,1440 528,1444 514,1440 498,1426 458,1426 398,1416 368,1422 278,1404 208,1408 184,1398 158,1398 134,1412 78,1430Z M288,120 280,140 286,166 304,186 304,200 292,216 276,222 274,238 292,262 308,258 330,264 342,280 342,292 326,316 312,320 298,316 272,284 250,286 210,270 184,288 156,290 116,314 132,340 132,354 120,370 94,374 70,368 64,372 64,486 74,500 64,532 64,620 78,636 100,638 126,628 142,610 162,606 186,590 254,578 288,506 286,464 302,440 302,400 320,350 342,338 366,350 388,342 402,346 420,378 446,398 450,458 480,462 498,448 518,448 542,480 542,498 530,514 508,518 502,534 476,556 462,560 448,556 424,526 424,482 382,468 368,472 372,496 360,516 388,532 392,558 372,582 352,592 326,592 318,604 328,618 380,638 392,654 392,666 372,690 358,698 344,724 328,738 322,756 298,772 298,782 328,792 352,768 370,760 406,764 430,732 448,726 462,730 486,750 520,734 550,742 558,734 562,684 574,668 588,664 618,668 630,678 634,714 668,710 694,684 714,676 722,666 722,660 706,648 702,628 732,598 726,534 708,516 670,514 658,504 626,428 626,404 594,366 570,352 558,330 546,294 546,274 528,226 512,206 490,202 478,192 474,166 496,134 498,122 492,118Z M1232,1932 1224,1926 1196,1924 1178,1904 1152,1896 1110,1906 1094,1918 1054,1926 1008,1914 984,1920 960,1916 938,1928 898,1938 876,1928 814,1924 732,1942 662,1942 606,1976 596,1992 622,1998 666,1982 696,1978 710,1982 726,1996 764,1990 786,1998 824,1998 858,1990 884,1998 934,1998 986,1982 1004,1984 1022,1998 1054,1990 1084,1998 1122,1998 1146,1988 1182,1998 1204,1992 1226,1996 1232,1988 1218,1970 1218,1956Z M1150,1480 1128,1504 1108,1516 1098,1538 1096,1556 1114,1596 1114,1608 1102,1624 1080,1634 1076,1648 1080,1680 1076,1702 1082,1728 1072,1744 1074,1774 1108,1798 1132,1772 1156,1760 1162,1738 1160,1692 1170,1678 1162,1630 1142,1606 1142,1594 1150,1582 1148,1554 1162,1524 1158,1488Z M1268,1876 1272,1888 1310,1910 1328,1928 1372,1944 1418,1994 1452,1986 1482,1948 1482,1940 1438,1904 1434,1882 1442,1864 1436,1860 1366,1872 1330,1856 1302,1858Z M754,436 756,446 780,466 806,468 850,486 858,482 858,472 872,446 872,438 854,420 804,388 792,394 792,406 778,424Z";
+  var SEA = [
+    {ko:'대서양', x:160, y:760, rot:-70},
+    {ko:'북해', x:760, y:470, rot:0},
+    {ko:'발트해', x:1660, y:430, rot:-12},
+    {ko:'지중해', x:1010, y:1900, rot:-4},
+    {ko:'흑해', x:2380, y:1430, rot:-4}
+  ];
+
+  /* ================= 5. 색 팔레트 ================= */
+  /* 노선·기차 카드 색 8종 + 기관차 */
+  var RC = {
+    red:    { ko: '빨강', bg: '#F3CBC5', ln: '#B4564B', solid: '#C8453B', dk: '#8A2823', ink: '#ffffff' },
+    orange: { ko: '주황', bg: '#F9DEC0', ln: '#C27A33', solid: '#DE8536', dk: '#9E5A1B', ink: '#ffffff' },
+    yellow: { ko: '노랑', bg: '#F8EBB4', ln: '#C7A02B', solid: '#E6BC3C', dk: '#9C7412', ink: '#4A3600' },
+    green:  { ko: '초록', bg: '#CAE3C8', ln: '#558F5B', solid: '#4E9A58', dk: '#2E6839', ink: '#ffffff' },
+    blue:   { ko: '파랑', bg: '#C9DCF4', ln: '#4C7FBE', solid: '#3F7EC6', dk: '#244C87', ink: '#ffffff' },
+    white:  { ko: '흰색', bg: '#FBF5E7', ln: '#B7A47E', solid: '#FCF7EC', dk: '#BBA984', ink: '#4A3B22' },
+    black:  { ko: '검정', bg: '#CFC8BE', ln: '#5A524A', solid: '#453E38', dk: '#221D19', ink: '#ffffff' },
+    purple: { ko: '보라', bg: '#E0D0EC', ln: '#8A63A4', solid: '#9468AE', dk: '#5F3F7A', ink: '#ffffff' },
+    grey:   { ko: '회색', bg: '#DCD2BF', ln: '#A0906F', solid: '#B3A68F', dk: '#7A6E5B', ink: '#3B2C1C' },
+    loco:   { ko: '기관차', bg: '#F1E3C4', ln: '#8A6A3A', solid: '#C9853B', dk: '#6B4A1E', ink: '#ffffff' }
+  };
+  var CARD_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white', 'black', 'purple', 'loco'];
+  var ROUTE_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white', 'black', 'purple'];
+  var PLAYER_COLORS = [
+    { key: 'blue',   ko: '파란 기차', c: '#3F78C8', d: '#244C87', soft: '#DCE8F8' },
+    { key: 'red',    ko: '빨간 기차', c: '#C9453E', d: '#8A2823', soft: '#F8DEDB' },
+    { key: 'green',  ko: '초록 기차', c: '#4D9A5A', d: '#2E6839', soft: '#DBEEDD' },
+    { key: 'yellow', ko: '노란 기차', c: '#E2B33A', d: '#9C7412', soft: '#FBEFC6' },
+    { key: 'black',  ko: '검은 기차', c: '#3E3934', d: '#1F1C19', soft: '#E0DAD2' }
+  ];
+  var ROUTE_PTS = { 1: 1, 2: 2, 3: 4, 4: 7, 6: 15, 8: 21 };
+  var TRAINS_PER_PLAYER = 45, STATIONS_PER_PLAYER = 3;
+
+  /* ================= 6. 스타일 (한 번만 주입) ================= */
+  var CSS = [
+    /* ---- 껍데기 ---- */
+    '.tt-root{position:absolute; inset:0; overflow:hidden; color:#3B2C1C; font-size:13px; background:radial-gradient(900px 460px at 8% -8%,#FFFAF0 0%,rgba(255,250,240,0) 60%),radial-gradient(820px 480px at 106% 112%,#F1DBBB 0%,rgba(241,219,187,0) 60%),linear-gradient(180deg,#FBF2E2 0%,#F4E5CE 100%);}',
+    '.tt-root.has-hdr{padding-top:var(--hdr-h,48px);}',
+    '.tt-root *{box-sizing:border-box;}',
+    '.tt-root :where(button){font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; padding:0;}',
+    '.tt-root .bg-hbtn{padding:0 12px; border-radius:11px; display:inline-flex; align-items:center; gap:5px;}',
+    '.tt-root svg text{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif; -webkit-user-select:none; user-select:none;}',
+    '.tt-card{background:#FFFDF7; border:1.5px solid #E3D3B8; border-radius:14px; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
+
+    /* ---- 설정 화면 ---- */
+    '.tt-setup{height:100%; display:flex; flex-direction:column; padding:8px 14px 10px; gap:8px; overflow:hidden;}',
+    '.tt-setup-main{flex:1 1 auto; min-height:0; display:flex; gap:12px;}',
+    '.tt-setup-left{flex:1.12 1 0; min-width:0; display:flex; flex-direction:column; padding:12px 14px; gap:8px; min-height:0; overflow:hidden;}',
+    '.tt-setup-right{flex:0.88 1 0; min-width:0; display:flex; flex-direction:column; gap:8px; min-height:0;}',
+    '.tt-sc-head{display:flex; align-items:center; gap:8px;}',
+    '.tt-step{width:26px; height:26px; border-radius:50%; background:linear-gradient(180deg,#C98643,#A66125); color:#fff; font-weight:900; font-size:14px; display:inline-flex; align-items:center; justify-content:center; flex:none; box-shadow:0 2px 0 #8A4E1C;}',
+    '.tt-sc-title{font-size:17px; font-weight:900; letter-spacing:-.4px; color:#4A331C;}',
+    '.tt-sc-hint{margin-left:auto; font-size:12px; font-weight:700; color:#9B8463;}',
+    '.tt-count-row{display:flex; gap:8px;}',
+    '.tt-count-btn{flex:1 1 0; height:58px; border-radius:12px; border:2px solid #E4D5BC; background:#FFFDF8; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; box-shadow:0 2px 0 #E4D5BC;}',
+    '.tt-count-btn b{font-size:18px; font-weight:900; color:#5B4326; line-height:1.1;}',
+    '.tt-count-btn small{font-size:10.5px; font-weight:800; color:#9C8562;}',
+    '.tt-count-btn.on{border-color:#C98643; background:linear-gradient(180deg,#FFF4DA,#FBE6BC); box-shadow:0 2px 0 #C08A4C, inset 0 0 0 1.5px #E9C88E;}',
+    '.tt-count-btn.on b{color:#8A4E1C;}',
+    '.tt-dash{height:1.5px; background:repeating-linear-gradient(90deg,#E2D2B6 0 7px,transparent 7px 13px); margin:2px 0;}',
+    '.tt-sub-title{font-size:14.5px; font-weight:900; color:#5B4326; display:flex; align-items:baseline; gap:6px;}',
+    '.tt-sub-title small{font-size:11px; font-weight:700; color:#9B8463;}',
+    '.tt-plist{display:flex; flex-direction:column; gap:6px;}',
+    '.tt-prow{display:flex; align-items:center; gap:8px; height:46px; padding:0 10px; border-radius:12px; border:1.5px solid #EADCC5; background:#FFFCF5; position:relative;}',
+    '.tt-prow.off{opacity:.45;}',
+    '.tt-phue{width:26px; height:26px; border-radius:50%; background:var(--pc); box-shadow:inset 0 0 0 3px #fff, 0 0 0 1.5px var(--pc); flex:none;}',
+    '.tt-pname-in{width:120px; height:32px; border-radius:9px; border:1.5px solid #E2D2B8; background:#fff; font-family:inherit; font-size:14px; font-weight:800; color:#3B2C1C; padding:0 8px; outline:none; -webkit-user-select:text; user-select:text;}',
+    '.tt-pname-in:focus{border-color:#C98643; box-shadow:0 0 0 2px rgba(201,134,67,.18);}',
+    '.tt-pcol{font-size:12px; font-weight:800; color:#6E563A; background:var(--psoft); border:1.5px solid #E6D6BC; border-radius:999px; padding:0 9px; height:24px; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;}',
+    '.tt-pcol i{width:9px; height:9px; border-radius:50%; background:var(--pc); display:inline-block;}',
+    '.tt-pright{margin-left:auto; display:flex; align-items:center; gap:6px;}',
+    '.tt-seat-btn{height:26px; padding:0 10px; border-radius:999px; font-size:11.5px; font-weight:900; border:1.5px solid #E0CDB0; background:#FFF8EA; color:#8A6A3F; white-space:nowrap;}',
+    '.tt-seat-btn.on{background:linear-gradient(180deg,#E8A84C,#D0812E); color:#fff; border-color:#B36A20; box-shadow:0 2px 0 #9C5A19;}',
+    '.tt-prow.off .tt-seat-btn{pointer-events:none;}',
+    '.tt-palette{display:flex; gap:5px; align-items:center;}',
+    '.tt-sw{width:22px; height:22px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1.5px #DCCBAE;}',
+    '.tt-sw.on{box-shadow:0 0 0 2.5px #C98643, 0 0 0 4px #F5E2BC;}',
+    '.tt-sw:disabled{opacity:.25;}',
+    '.tt-setup-note{font-size:11.5px; font-weight:800; color:#9B8463; line-height:1.45;}',
+    '.tt-hero{position:relative; border-radius:14px; padding:12px 14px; background:linear-gradient(160deg,#FFF6E0 0%,#F6E4C0 100%); border:1.5px solid #E2C892; box-shadow:inset 0 0 0 4px rgba(255,255,255,.45); overflow:hidden;}',
+    '.tt-hero-top{display:flex; justify-content:space-between; font-size:10.5px; font-weight:900; letter-spacing:1.2px; color:#A97A3A;}',
+    '.tt-hero-route{display:flex; align-items:center; gap:10px; margin:6px 0 8px;}',
+    '.tt-hero-city b{font-size:21px; font-weight:900; color:#5B3A16; display:block; line-height:1.1;}',
+    '.tt-hero-city small{font-size:10px; font-weight:800; color:#A97A3A; letter-spacing:.6px;}',
+    '.tt-hero-city.r{text-align:right;}',
+    '.tt-hero-line{flex:1 1 auto; height:2px; border-top:2.5px dashed #C79C5C; position:relative; text-align:center;}',
+    '.tt-hero-line i{position:absolute; left:50%; top:-15px; transform:translateX(-50%); font-style:normal; font-size:22px;}',
+    '.tt-hero-meta{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}',
+    '.tt-hero-chip{font-size:11px; font-weight:800; color:#7A5A2E; background:rgba(255,255,255,.66); border:1.5px solid #E4CFA4; border-radius:999px; padding:2px 9px;}',
+    '.tt-rules{flex:1 1 auto; min-height:0; padding:10px 13px 9px; display:flex; flex-direction:column; gap:6px; overflow:hidden;}',
+    '.tt-tiles{display:flex; gap:6px;}',
+    '.tt-tile{flex:1 1 0; background:#FFF8EC; border:1.5px solid #EADCC5; border-radius:11px; padding:5px 4px 4px; text-align:center;}',
+    '.tt-tile b{display:block; font-size:16px; font-weight:900; color:#5B3A16; line-height:1.15;}',
+    '.tt-tile small{font-size:10px; font-weight:800; color:#9B8463;}',
+    '.tt-rlist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px;}',
+    '.tt-rlist li{font-size:11.8px; line-height:1.42; color:#5A462D; font-weight:700; display:flex; gap:6px;}',
+    '.tt-rlist li .ic{flex:none; width:16px; text-align:center;}',
+    '.tt-rlist b{color:#8A4E1C;}',
+    '.tt-palrow{display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; font-size:10.5px; font-weight:800; color:#7A6446; border-top:1px dashed #E6D6BC; padding-top:6px;}',
+    '.tt-palrow i{width:11px; height:11px; border-radius:50%; display:inline-block; vertical-align:-1px; margin-right:3px; border:1px solid rgba(0,0,0,.18);}',
+    '.tt-tip{font-size:11px; font-weight:800; color:#8A5A1E; background:#FFF4DC; border:1.5px solid #EBD09B; border-radius:9px; padding:4px 8px;}',
+    '.tt-setup-foot{display:flex; align-items:center; gap:12px; height:48px; padding:0 4px;}',
+    '.tt-foot-hint{font-size:12px; font-weight:800; color:#8D7553;}',
+    '.tt-start-btn{margin-left:auto; height:46px; padding:0 30px; border-radius:13px; font-size:18px; font-weight:900; letter-spacing:-.3px; color:#FFF8EC; background:linear-gradient(180deg,#D0703F,#AC4B23); box-shadow:0 3px 0 #7E3517, 0 6px 14px rgba(120,60,20,.28);}',
+    '.tt-start-btn:active{transform:translateY(2px); box-shadow:0 1px 0 #7E3517;}',
+
+    /* ---- 플레이 화면 ---- */
+    '.tt-play{height:100%; display:flex; flex-direction:column; padding:7px 10px 7px; gap:6px; overflow:hidden;}',
+    '.tt-main{flex:1 1 auto; min-height:0; display:flex; gap:8px;}',
+    '.tt-mapwrap{flex:1 1 auto; min-width:0; min-height:0; position:relative; display:flex; flex-direction:column; overflow:hidden; background:linear-gradient(180deg,#FFFDF7,#FBF4E6); border:1.5px solid #E3D3B8; border-radius:14px; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
+    '.tt-mapbox{position:relative; flex:1 1 auto; min-height:0; overflow:hidden; display:flex; align-items:center; justify-content:center; padding:3px 4px 0;}',
+    '.tt-map-svg{width:100%; height:100%; display:block;}',
+    '.tt-legend{flex:0 0 30px; display:flex; align-items:center; gap:10px; padding:0 12px; font-size:11.5px; font-weight:800; color:#6E563A; border-top:1px dashed #E6D6BC; background:#FFFCF4; white-space:nowrap; overflow:hidden;}',
+    '.tt-legend .sp{margin-left:auto; color:#9B8463; font-weight:800;}',
+    '.tt-lg-train{display:inline-block; width:18px; height:10px; border-radius:4px; margin-right:4px; vertical-align:-1px; box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);}',
+    '.tt-legend .sep{width:1px; height:14px; background:#E2D2B6;}',
+
+    /* 지도 안 요소 */
+    '.tt-map-svg .land{filter:drop-shadow(0 1px 0 rgba(120,90,40,.18));}',
+    '.tt-map-svg .map-sea-lbl{font-size:40px; font-weight:800; fill:#B9A480; letter-spacing:5px; opacity:.55; pointer-events:none;}',
+    '.tt-map-svg .map-city-lbl{font-size:31px; font-weight:900; fill:#3F2C19; letter-spacing:-.8px; paint-order:stroke; stroke:#FFF7E4; stroke-width:8.5px; stroke-linejoin:round; pointer-events:none;}',
+    '.tt-map-svg .rt{cursor:default;}',
+    '.tt-map-svg .rt-hit{fill:transparent; pointer-events:all;}',
+    '.tt-map-svg .rt.clickable{cursor:pointer;}',
+    '.tt-map-svg .rt.clickable:hover .rt-hl, .tt-map-svg .rt.sel .rt-hl{opacity:1;}',
+    '.tt-map-svg .rt-hl{fill:#FFE9A8; opacity:0; transition:opacity .12s; pointer-events:none;}',
+    '.tt-map-svg .route-dim{opacity:.22;}',
+    '.tt-map-svg .city-dot{pointer-events:none;}',
+    '.tt-map-svg .city-ring{fill:none; stroke:#F2B23A; stroke-width:12; opacity:0; pointer-events:none;}',
+    '.tt-map-svg .city-pick .city-ring{opacity:.85;}',
+    '.tt-map-svg .city-pick{cursor:pointer;}',
+    '.tt-map-svg .city-pick:hover .city-ring{opacity:1; stroke:#E08A1E;}',
+    '.tt-map-svg .claimed{pointer-events:none;}',
+    '.tt-map-svg .claimed.dim{opacity:.16;}',
+    '.tt-map-svg .claim-glow{fill:none; stroke:#FFD34E; stroke-width:14; opacity:.85; pointer-events:none;}',
+    '.tt-map-svg .station{pointer-events:none;}',
+    '.tt-map-svg .map-compass-lbl{font-size:30px; font-weight:900; fill:#8B6A42;}',
+
+    /* 오른쪽 패널 */
+    '.tt-side{flex:0 0 398px; width:398px; display:flex; flex-direction:column; gap:6px; min-height:0;}',
+    '.tt-pub{padding:7px 9px 6px; display:flex; flex-direction:column; gap:4px;}',
+    '.tt-pub-hd{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:900; color:#5B4326;}',
+    '.tt-pub-hd .pill{margin-left:auto; font-size:10.5px; font-weight:800; color:#8A6A3F; background:#FFF3DC; border:1px solid #EAD2A4; border-radius:999px; padding:1px 7px; white-space:nowrap;}',
+    '.tt-pub-row{display:flex; align-items:flex-start; gap:6px;}',
+    '.tt-deck{display:flex; flex-direction:column; align-items:center; gap:2px; flex:none; width:62px;}',
+    '.tt-deck-card{position:relative; width:54px; height:76px; border-radius:7px; background-size:cover; background-position:center; border:1.5px solid #6B4C2A; box-shadow:0 2px 0 rgba(60,35,10,.35), 0 4px 8px rgba(60,35,10,.18); cursor:pointer;}',
+    '.tt-deck-card.dest{width:62px; height:40px; margin-top:4px; border-color:#5B3B1E; background-color:#7A5333;}',
+    '.tt-deck-card:active{transform:translateY(1px);}',
+    '.tt-deck-card b{position:absolute; right:-5px; bottom:-5px; min-width:24px; height:24px; border-radius:999px; background:#FFFDF5; border:2px solid #6B4C2A; font-size:11.5px; font-weight:900; color:#4A331C; display:flex; align-items:center; justify-content:center; padding:0 4px; box-shadow:0 1px 2px rgba(0,0,0,.25);}',
+    '.tt-deck-lab{font-size:10.5px; font-weight:900; color:#6E563A; white-space:nowrap;}',
+    '.tt-discard-chip{font-size:10px; font-weight:900; color:#7A6446; background:#F4EAD6; border:1px solid #E0CDAF; border-radius:999px; padding:0 7px; line-height:16px; white-space:nowrap;}',
+    '.tt-open{display:flex; gap:5px; flex:1 1 auto; justify-content:center; padding-top:8px;}',
+    '.tt-ocard{position:relative; width:44px; height:62px; border-radius:7px; border:1.5px solid #C9B48E; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; cursor:pointer; box-shadow:0 2px 0 rgba(80,50,20,.25); overflow:hidden;}',
+    '.tt-ocard:active{transform:translateY(1px);}',
+    '.tt-ocard.empty{background:#F1E8D6; border-style:dashed; cursor:default; opacity:.55;}',
+    '.tt-ocard .oc-ic{width:24px; height:18px; display:block;}',
+    '.tt-ocard .oc-ic svg{width:100%; height:100%; display:block;}',
+    '.tt-ocard .oc-nm{font-size:9.5px; font-weight:900; line-height:1; opacity:.92;}',
+    '.tt-ocard.loco{background:linear-gradient(120deg,#D2473E 0%,#E59B36 30%,#E7C744 50%,#5BA866 68%,#4E88D2 85%,#8A5DA5 100%);}',
+    '.tt-ocard.loco .oc-nm{color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.45);}',
+    '.tt-ocard .oc-cnt{position:absolute; right:2px; top:2px; font-size:9.5px; font-weight:900; background:#FFFDF5; border-radius:999px; padding:0 4px; color:#4A331C; display:none;}',
+    '.tt-open.asked .tt-ocard:not(.empty) .oc-cnt{display:block;}',
+
+    '.tt-opps{padding:4px 10px; display:flex; flex-direction:column; gap:2px; flex:none;}',
+    '.tt-opp{display:flex; align-items:center; gap:6px; height:23px; font-size:12px; font-weight:800; color:#5B4326;}',
+    '.tt-opp .dot{width:10px; height:10px; border-radius:50%; flex:none;}',
+    '.tt-opp .nm{font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:110px;}',
+    '.tt-opp .seat{font-size:10px; font-weight:900; color:#fff; background:#D0812E; border-radius:999px; padding:0 6px; line-height:16px;}',
+    '.tt-opp .st{margin-left:auto; font-size:11.5px; color:#7A6446; white-space:nowrap;}',
+    '.tt-opp .st b{color:#4A331C; font-weight:900;}',
+    '.tt-opp .sc{margin-left:6px; min-width:46px; text-align:center; font-size:11.5px; font-weight:900; color:#fff; background:#8E5D31; border-radius:999px; padding:1px 7px;}',
+    '.tt-opp.turn{background:#FFF3DC; border-radius:8px; box-shadow:inset 0 0 0 1.5px #EBCB8E;}',
+
+    '.tt-mine{padding:6px 9px 7px; display:flex; flex-direction:column; gap:4px; flex:none; border-color:#D9BE8B; background:linear-gradient(180deg,#FFFDF7,#FCF5E6);}',
+    '.tt-mine-hd{display:flex; align-items:center; gap:6px; font-size:13px; font-weight:900; color:#4A331C;}',
+    '.tt-mine-hd .dot{width:12px; height:12px; border-radius:50%; box-shadow:0 0 0 1.5px #fff;}',
+    '.tt-turn-pill{font-size:10.5px; font-weight:900; color:#fff; background:linear-gradient(180deg,#E08A2E,#C46A1C); border-radius:999px; padding:1px 7px;}',
+    '.tt-score-pill{margin-left:auto; font-size:12px; font-weight:900; color:#fff; background:#8E5D31; border-radius:999px; padding:2px 10px;}',
+    '.tt-hand-meta{font-size:10.5px; font-weight:800; color:#8A7355; display:flex; justify-content:space-between;}',
+    '.tt-hand{display:flex; gap:4px;}',
+    '.tt-htile{flex:1 1 0; height:46px; border-radius:8px; border:1.5px solid #C9B48E; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; position:relative; box-shadow:0 2px 0 rgba(80,50,20,.22);}',
+    '.tt-htile.zero{opacity:.34; box-shadow:none;}',
+    '.tt-htile.loco{background:linear-gradient(120deg,#D2473E 0%,#E59B36 30%,#E7C744 50%,#5BA866 68%,#4E88D2 85%,#8A5DA5 100%);}',
+    '.tt-htile .hc{font-size:14px; font-weight:900; line-height:1; color:inherit;}',
+    '.tt-htile.loco .hc{color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.45);}',
+    '.tt-htile .hn{font-size:9px; font-weight:900; line-height:1.1; opacity:.9;}',
+    '.tt-htile.loco .hn{color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.45);}',
+    '.tt-htile .hico{position:absolute; left:3px; top:3px; width:14px; height:10px; opacity:.55;}',
+    '.tt-htile .hico svg{width:100%; height:100%; display:block;}',
+
+    '.tt-tix{flex:1 1 auto; min-height:0; padding:6px 9px 6px; display:flex; flex-direction:column; gap:4px; overflow:hidden;}',
+    '.tt-tix-hd{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:900; color:#5B4326; flex:none;}',
+    '.tt-tix-hd .cnt{margin-left:auto; font-size:11px; font-weight:900; color:#3E7A46; background:#E6F3E4; border:1px solid #BFDCAE; border-radius:999px; padding:1px 8px; white-space:nowrap;}',
+    '.tt-tix-scroll{flex:1 1 auto; min-height:0; display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; padding:2px 2px 4px; scrollbar-width:thin;}',
+    '.tt-tix-scroll::-webkit-scrollbar{height:6px;}',
+    '.tt-tix-scroll::-webkit-scrollbar-thumb{background:#D9C7A8; border-radius:3px;}',
+    '.tt-tcard{flex:0 0 108px; width:108px; height:100%; max-height:158px; min-height:118px; border-radius:10px; border:1.5px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F6EBDA); padding:5px 6px 5px; display:flex; flex-direction:column; gap:3px; position:relative; box-shadow:0 2px 0 rgba(90,60,20,.12);}',
+    '.tt-tcard.long{border-color:#6D8FC2; background:linear-gradient(180deg,#F4F8FF,#E4EEFA);}',
+    '.tt-tcard.done{border-color:#7FB07A; background:linear-gradient(180deg,#F7FCF3,#E6F3E0);}',
+    '.tt-tcard .tc-top{display:flex; justify-content:space-between; align-items:center; font-size:9.5px; font-weight:900; color:#8A7355;}',
+    '.tt-tcard.long .tc-top{color:#3F6296;}',
+    '.tt-tcard .tc-pts{font-size:17px; font-weight:900; color:#8A4E1C; line-height:1.05;}',
+    '.tt-tcard.long .tc-pts{color:#2E5488;}',
+    '.tt-tcard .tc-pts small{font-size:9px; margin-left:1px;}',
+    '.tt-tcard .tc-route{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; font-size:12.5px; font-weight:900; color:#4A331C; line-height:1.25; text-align:center;}',
+    '.tt-tcard .tc-route .tc-arrow{font-size:11px; color:#B08A52;}',
+    '.tt-tcard .tc-st{font-size:10.5px; font-weight:900; text-align:center; border-radius:7px; padding:2px 0; background:#F1E7D5; color:#8A7355;}',
+    '.tt-tcard.done .tc-st{background:#DCEFD6; color:#2E6B37;}',
+    '.tt-tix-note{flex:none; font-size:10px; font-weight:800; color:#9B8463; text-align:center;}',
+
+    /* 하단 상태 바 */
+    '.tt-bar{flex:0 0 42px; display:flex; align-items:center; gap:8px; padding:0 10px; background:#FFFDF7; border:1.5px solid #E3D3B8; border-radius:13px; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
+    '.tt-bar .bdot{width:12px; height:12px; border-radius:50%; flex:none; box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px rgba(90,60,20,.15);}',
+    '.tt-bar .bmain{font-size:13px; font-weight:900; color:#4A331C; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}',
+    '.tt-bar .bhint{font-size:11.5px; font-weight:700; color:#8A7355; margin-left:5px;}',
+    '.tt-bchip{flex:none; display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 11px; border-radius:999px; font-size:12px; font-weight:900; white-space:nowrap; border:1.5px solid; box-shadow:0 2px 0 rgba(90,60,20,.12);}',
+    '.tt-bchip.train{background:linear-gradient(180deg,#FFF4DC,#FBE6BC); border-color:#DFBF84; color:#7A4E15;}',
+    '.tt-bchip.station{background:linear-gradient(180deg,#EAF2FD,#D6E4F8); border-color:#A9C2E4; color:#2F5488;}',
+    '.tt-bchip b{font-size:14px;}',
+    '.tt-bbtn{flex:none; height:30px; padding:0 11px; border-radius:10px; font-size:12px; font-weight:900; color:#5A4327; background:#FFFDF8; border:1.5px solid #DECDB1; box-shadow:0 2px 0 #D8C5A5; white-space:nowrap;}',
+    '.tt-bbtn:active{transform:translateY(1px); box-shadow:none;}',
+    '.tt-bbtn.on{background:linear-gradient(180deg,#FFF0C9,#F8DD9E); border-color:#D9AE5C;}',
+    '.tt-bbtn[disabled]{opacity:.42; pointer-events:none;}',
+    '.tt-bbtn.pri{background:linear-gradient(180deg,#D0703F,#AC4B23); color:#FFF8EC; border-color:#8C3D1C; box-shadow:0 2px 0 #7E3517;}',
+
+    /* 지도 위 팝업 (오른쪽 상황판은 가리지 않는다) */
+    '.tt-pop{position:absolute; z-index:20; left:50%; top:50%; transform:translate(-50%,-50%); width:452px; max-width:94%; background:#FFFDF7; border:2px solid #C98643; border-radius:16px; box-shadow:0 14px 34px rgba(70,40,10,.34); padding:12px 14px 12px; display:flex; flex-direction:column; gap:8px;}',
+    '.tt-pop.small{width:392px;}',
+    '.tt-pop-hd{display:flex; align-items:center; gap:7px; font-size:15px; font-weight:900; color:#4A331C; line-height:1.25;}',
+    '.tt-pop-hd .x{margin-left:auto; width:28px; height:28px; border-radius:9px; border:1.5px solid #E0CDB0; background:#FFF8EA; font-size:13px; font-weight:900; color:#7A6446; flex:none;}',
+    '.tt-pop-sub{font-size:12px; font-weight:800; color:#7A6446; line-height:1.4;}',
+    '.tt-pop-sub b{color:#8A4E1C;}',
+    '.tt-route-line{display:flex; align-items:center; gap:6px; font-size:14px; font-weight:900; color:#4A331C; flex-wrap:wrap;}',
+    '.tt-badge{display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:900; border-radius:999px; padding:1px 7px; border:1px solid; white-space:nowrap;}',
+    '.tt-badge.tunnel{background:#F2E7D2; border-color:#C9B48E; color:#6B4A1E;}',
+    '.tt-badge.ferry{background:#E3EEF9; border-color:#A9C2E4; color:#2F5488;}',
+    '.tt-badge.dbl{background:#F3E4F7; border-color:#CDB2DA; color:#654384;}',
+    '.tt-opts{display:flex; flex-direction:column; gap:5px;}',
+    '.tt-optlab{font-size:11px; font-weight:900; color:#8A7355;}',
+    '.tt-optrow{display:flex; flex-wrap:wrap; gap:5px;}',
+    '.tt-opt{display:inline-flex; align-items:center; gap:5px; height:32px; padding:0 9px; border-radius:10px; border:1.5px solid #DFCFB4; background:#FFFCF5; font-size:12px; font-weight:900; color:#4A331C; box-shadow:0 2px 0 rgba(120,90,40,.14);}',
+    '.tt-opt .cc{display:inline-flex; align-items:center; gap:3px; padding:1px 6px; border-radius:7px; border:1px solid rgba(0,0,0,.16); font-size:11.5px;}',
+    '.tt-opt.on{border-color:#C98643; background:linear-gradient(180deg,#FFF3D4,#F9E1AB); box-shadow:0 2px 0 #C08A4C;}',
+    '.tt-opt:disabled{opacity:.35; pointer-events:none;}',
+    '.tt-pop .cc{display:inline-flex; align-items:center; gap:3px; padding:1px 6px; border-radius:7px; border:1px solid rgba(0,0,0,.16); font-size:11.5px; font-weight:900; vertical-align:1px; margin:0 2px;}',
+    '.tt-pop .tt-t-res .cc{margin:0; padding:2px 7px; font-size:12px;}',
+    '.tt-pop-foot{display:flex; gap:8px; justify-content:flex-end; align-items:center;}',
+    '.tt-pop-foot .note{margin-right:auto; flex:1 1 auto; min-width:0; font-size:11px; font-weight:800; color:#9B8463; line-height:1.35;}',
+    '.tt-pbtn{flex:none; white-space:nowrap; height:36px; padding:0 16px; border-radius:11px; font-size:13.5px; font-weight:900; border:1.5px solid #D8C5A5; background:#FFFDF8; color:#5A4327; box-shadow:0 2px 0 #D8C5A5;}',
+    '.tt-pbtn:active{transform:translateY(1px); box-shadow:none;}',
+    '.tt-pbtn.pri{background:linear-gradient(180deg,#D0703F,#AC4B23); color:#FFF8EC; border-color:#8C3D1C; box-shadow:0 2px 0 #7E3517;}',
+    '.tt-pbtn.give{background:linear-gradient(180deg,#F3EADB,#E7D9C2); border-color:#D0BC9B; box-shadow:0 2px 0 #C0AB88;}',
+    '.tt-pbtn[disabled]{opacity:.4; pointer-events:none; box-shadow:none;}',
+
+    /* 터널 팝업 */
+    '.tt-tunnel{width:470px;}',
+    '.tt-tcards{display:flex; gap:10px; justify-content:center; padding:2px 0;}',
+    '.tt-tcard-flip{position:relative; width:76px; height:106px; border-radius:9px; border:1.5px solid #6B4C2A; background-size:cover; background-position:center; box-shadow:0 3px 0 rgba(60,35,10,.32), 0 6px 12px rgba(60,35,10,.2); cursor:pointer; transition:transform .12s; padding:0; overflow:hidden;}',
+    '.tt-tcard-flip.revealed{cursor:default; border-color:#C9B48E; box-shadow:0 3px 0 rgba(60,35,10,.22);}',
+    '.tt-tcard-flip:not(.revealed):hover{transform:translateY(-3px);}',
+    '.tt-tcard-flip .fc{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:12px; font-weight:900;}',
+    '.tt-tcard-flip .fc .ic{width:34px; height:26px;}',
+    '.tt-tcard-flip .fc .ic svg{width:100%; height:100%;}',
+    '.tt-tcard-flip.match{outline:3px solid #E08A2E; outline-offset:1px;}',
+    '.tt-t-flip-tip{text-align:center; font-size:12px; font-weight:800; color:#7A6446; min-height:18px;}',
+    '.tt-t-flip-tip b{color:#B3561E;}',
+    '.tt-t-res{display:flex; align-items:center; justify-content:center; gap:8px; font-size:13.5px; font-weight:900; color:#4A331C; flex-wrap:wrap;}',
+    '.tt-t-res.bad{color:#A63A2C;}',
+    '.tt-t-res.ok{color:#2E6B37;}',
+
+    /* 목적지 고르기 · 초기 목적지 선택 */
+    '.tt-pick{display:flex; gap:10px; justify-content:center;}',
+    '.tt-pkcard{width:128px; height:172px; border-radius:11px; border:2px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F4E9D6); padding:7px 8px; display:flex; flex-direction:column; gap:4px; box-shadow:0 2px 0 rgba(90,60,20,.14); text-align:left;}',
+    '.tt-pkcard.long{border-color:#6D8FC2; background:linear-gradient(180deg,#F4F8FF,#E3EDFA);}',
+    '.tt-pkcard.on{border-color:#C98643; box-shadow:0 0 0 3px #F3D9A6, 0 3px 0 #C08A4C; transform:translateY(-3px);}',
+    '.tt-pkcard .pkt{display:flex; justify-content:space-between; align-items:baseline; font-size:10px; font-weight:900; color:#8A7355;}',
+    '.tt-pkcard.long .pkt{color:#3F6296;}',
+    '.tt-pkcard .pkp{font-size:20px; font-weight:900; color:#8A4E1C; line-height:1;}',
+    '.tt-pkcard.long .pkp{color:#2E5488;}',
+    '.tt-pkcard .pkr{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:14px; font-weight:900; color:#4A331C;}',
+    '.tt-pkcard .pks{font-size:11px; font-weight:900; text-align:center; border-radius:7px; padding:3px 0; background:#F1E7D5; color:#8A7355;}',
+    '.tt-pkcard.on .pks{background:#FCE7BC; color:#8A4E1C;}',
+
+    /* 초기 목적지 선택 화면 */
+    '.tt-init{height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:14px;}',
+    '.tt-init-card{width:100%; max-width:960px; padding:16px 20px 18px; display:flex; flex-direction:column; align-items:center; gap:12px;}',
+    '.tt-init-title{font-size:21px; font-weight:900; color:#4A331C; text-align:center; line-height:1.3;}',
+    '.tt-init-title small{display:block; font-size:13px; font-weight:800; color:#8A7355; margin-top:4px;}',
+    '.tt-init-prog{display:flex; gap:6px; align-items:center; font-size:12px; font-weight:900; color:#8A7355;}',
+    '.tt-init-prog i{width:22px; height:22px; border-radius:50%; background:#EDE2CE; color:#9B8463; font-style:normal; display:inline-flex; align-items:center; justify-content:center; font-size:11px;}',
+    '.tt-init-prog i.done{background:#DCEFD6; color:#2E6B37;}',
+    '.tt-init-prog i.cur{background:linear-gradient(180deg,#E08A2E,#C46A1C); color:#fff;}',
+    '.tt-init-foot{display:flex; gap:10px; align-items:center;}',
+    '.tt-init-note{font-size:12px; font-weight:800; color:#8A7355;}',
+
+    /* 점수보기 화면 */
+    '.tt-score{height:100%; display:flex; flex-direction:column; padding:8px 14px 10px; gap:8px; overflow:hidden;}',
+    '.tt-win{display:flex; align-items:center; gap:12px; padding:9px 16px; border-radius:14px; background:linear-gradient(90deg,#FFF6DC,#FBE7B4); border:2px solid #D9AE5C; box-shadow:0 2px 0 #C9994A;}',
+    '.tt-win .medal{font-size:30px;}',
+    '.tt-win b{font-size:21px; font-weight:900; color:#6B3E0E;}',
+    '.tt-win b em{font-style:normal; color:#B3561E;}',
+    '.tt-win small{display:block; font-size:12px; font-weight:800; color:#8A6A3F; margin-top:1px;}',
+    '.tt-win .rp{margin-left:auto; display:flex; gap:6px;}',
+    '.tt-win .rp span{font-size:11px; font-weight:900; color:#7A5A2E; background:rgba(255,255,255,.6); border:1.5px solid #E4CFA4; border-radius:999px; padding:2px 10px; white-space:nowrap;}',
+    '.tt-ranks{flex:1 1 auto; min-height:0; display:flex; gap:8px;}',
+    '.tt-rk{flex:1 1 0; min-width:0; display:flex; flex-direction:column; padding:9px 10px; border-radius:14px; border:1.5px solid #E3D3B8; background:#FFFDF7; box-shadow:0 2px 0 rgba(90,60,20,.06); position:relative; overflow:hidden; cursor:pointer;}',
+    '.tt-rk.sel{border-color:#C98643; box-shadow:0 0 0 3px #F3D9A6, 0 2px 0 #C08A4C;}',
+    '.tt-rk.win{border-color:#D9AE5C; background:linear-gradient(180deg,#FFFDF5,#FFF6DF);}',
+    '.tt-rk-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}',
+    '.tt-rk-medal{width:24px; height:24px; border-radius:50%; background:#8E5D31; color:#fff; font-weight:900; font-size:13px; display:inline-flex; align-items:center; justify-content:center; flex:none;}',
+    '.tt-rk.win .tt-rk-medal{background:linear-gradient(180deg,#E8A84C,#C4761F);}',
+    '.tt-tag{font-size:10px; font-weight:900; border-radius:999px; padding:1px 7px; border:1px solid #E0CDB0; background:#FFF8EA; color:#8A6A3F; white-space:nowrap;}',
+    '.tt-tag.win{background:#FBE3AC; border-color:#D9AE5C; color:#7A4A10;}',
+    '.tt-tag.seat{background:#FCE9D2; border-color:#E7B77D; color:#A3541A;}',
+    '.tt-rk-name{display:flex; align-items:center; gap:6px; font-size:16px; font-weight:900; color:#4A331C; margin-top:4px;}',
+    '.tt-rk-name i{width:13px; height:13px; border-radius:50%; flex:none;}',
+    '.tt-rk-total{display:flex; align-items:baseline; gap:3px; margin-top:2px;}',
+    '.tt-rk-total b{font-size:34px; font-weight:900; color:#6B3E0E; line-height:1;}',
+    '.tt-rk-total span{font-size:12px; font-weight:900; color:#8A6A3F;}',
+    '.tt-rk-total small{margin-left:auto; font-size:10.5px; font-weight:800; color:#A08A6A;}',
+    '.tt-rk-list{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:3px; margin-top:6px; border-top:1px dashed #E6D6BC; padding-top:5px; overflow:hidden;}',
+    '.tt-rk-item{display:flex; align-items:baseline; gap:4px; font-size:11.5px; font-weight:900; color:#5B4326;}',
+    '.tt-rk-item .k{flex:none;}',
+    '.tt-rk-item .v{margin-left:auto; font-size:12.5px; font-weight:900; white-space:nowrap;}',
+    '.tt-rk-item .v.plus{color:#2E7A3E;}',
+    '.tt-rk-item .v.minus{color:#B03A2C;}',
+    '.tt-rk-item .v.zero{color:#A08A6A;}',
+    '.tt-rk-sub{font-size:9.8px; font-weight:700; color:#93805F; line-height:1.25; margin:-1px 0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}',
+    '.tt-rk-foot{display:flex; align-items:baseline; gap:4px; border-top:1.5px solid #EADCC5; margin-top:4px; padding-top:4px;}',
+    '.tt-rk-foot span{font-size:11px; font-weight:900; color:#8A6A3F;}',
+    '.tt-rk-foot b{margin-left:auto; font-size:22px; font-weight:900; color:#6B3E0E;}',
+    '.tt-score-foot{display:flex; align-items:center; gap:10px;}',
+    '.tt-sf-hint{font-size:11.5px; font-weight:800; color:#8A7355;}',
+    '.tt-final-btn{height:40px; padding:0 18px; border-radius:12px; font-size:14px; font-weight:900; background:#FFFDF8; border:1.5px solid #DECDB1; color:#5A4327; box-shadow:0 2px 0 #D8C5A5;}',
+    '.tt-final-btn.pri{background:linear-gradient(180deg,#D0703F,#AC4B23); color:#FFF8EC; border-color:#8C3D1C; box-shadow:0 2px 0 #7E3517;}',
+
+    /* 최종 보드 보기 오버레이 */
+    '.tt-final{position:absolute; inset:0; z-index:40; background:rgba(58,40,18,.55); display:flex; align-items:center; justify-content:center; padding:14px;}',
+    '.tt-final-in{width:100%; height:100%; display:flex; flex-direction:column; gap:6px; padding:10px 12px; background:#FFFDF7; border:2px solid #C98643; border-radius:16px; box-shadow:0 18px 40px rgba(40,20,0,.4); overflow:hidden;}',
+    '.tt-final-hd{display:flex; align-items:center; gap:8px; font-size:16px; font-weight:900; color:#4A331C; flex:none;}',
+    '.tt-final-hd .x{margin-left:auto; height:32px; padding:0 14px; border-radius:10px; border:1.5px solid #DECDB1; background:#FFF8EA; font-size:13px; font-weight:900; color:#5A4327;}',
+    '.tt-final-body{flex:1 1 auto; min-height:0; display:flex; gap:10px;}',
+    '.tt-final-map{flex:1 1 auto; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center;}',
+    '.tt-final-side{flex:0 0 250px; display:flex; flex-direction:column; gap:6px; overflow-y:auto; padding-right:2px;}',
+    '.tt-final-side h4{margin:0; font-size:12px; font-weight:900; color:#8A6A3F;}',
+    '.tt-fk{font-size:11.5px; font-weight:800; color:#5B4326; border:1.5px solid #EADCC5; border-radius:9px; padding:4px 7px; display:flex; gap:5px; align-items:baseline; background:#FFFCF5;}',
+    '.tt-fk.done{border-color:#BFDCAE; background:#F4FBF0;}',
+    '.tt-fk b{margin-left:auto; font-weight:900; white-space:nowrap;}',
+    '.tt-fk.done b{color:#2E7A3E;}',
+    '.tt-fk.miss b{color:#B03A2C;}',
+
+    /* 토스트 */
+    '.tt-toast{position:absolute; left:50%; bottom:60px; transform:translateX(-50%); z-index:60; background:rgba(60,40,16,.94); color:#fff; padding:9px 18px; border-radius:999px; font-weight:900; font-size:13.5px; box-shadow:0 8px 20px rgba(0,0,0,.3); pointer-events:none; white-space:nowrap;}'
+  ].join('\n');
+
+  function injectCSS() {
+    if (document.getElementById('bg-ttr-style')) return;
+    var st = document.createElement('style');
+    st.id = 'bg-ttr-style';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  /* ================= 8. 공통 헬퍼 ================= */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function zeroHand() { var h = {}; CARD_COLORS.forEach(function (c) { h[c] = 0; }); return h; }
+  function addCard(hand, c, n) { hand[c] = (hand[c] || 0) + (n === undefined ? 1 : n); }
+  function removeCard(hand, c, n) { hand[c] = Math.max(0, (hand[c] || 0) - (n || 1)); }
+  function handTotal(hand) { var t = 0; CARD_COLORS.forEach(function (c) { t += (hand[c] || 0); }); return t; }
+  function buildTrainDeck() {
+    var d = [];
+    CARD_COLORS.forEach(function (c) { if (c === 'loco') return; for (var i = 0; i < 12; i++) d.push(c); });
+    for (var k = 0; k < 14; k++) d.push('loco');
+    return shuffle(d);
+  }
+  function fmtSigned(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
+
+  var DEFAULT_SEATS = [
+    { name: '민지', colorIdx: 0 },
+    { name: '서연', colorIdx: 1 },
+    { name: '도윤', colorIdx: 2 },
+    { name: '하린', colorIdx: 3 },
+    { name: '플레이어 5', colorIdx: 4 }
+  ];
+
+  /* ================= 9. 상태 저장 · 불러오기 ================= */
+  var S = null;
+  var els = { root: null };
+  var toastTimer = null;
+
+  function blankState() {
+    return { v: 1, screen: 'setup', n: 4, first: 0, seats: clone(DEFAULT_SEATS), ui: {} };
+  }
+  function save() {
+    try { if (S) localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
+  }
+  function loadSaved() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var st = JSON.parse(raw);
+      if (!st || st.v !== 1) return null;
+      st.ui = {};
+      st.history = st.history || [];
+      return st;
+    } catch (e) { return null; }
+  }
+  function clearSaved() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
+
+  function pushHist() {
+    if (!S.history) S.history = [];
+    var c = clone(S); c.history = []; c.ui = {};
+    S.history.push(JSON.stringify(c));
+    if (S.history.length > 60) S.history.shift();
+  }
+  function undo() {
+    if (S.screen !== 'play') return;
+    if (!S.history || !S.history.length) { toast('되돌릴 수 있는 동작이 없어요'); return; }
+    var st = JSON.parse(S.history.pop());
+    st.history = S.history;
+    st.ui = {};
+    hideToast();
+    S = st;
+    save(); render(); rerenderToast();
+  }
+
+  var toastText = null;
+  function hideToast() { toastText = null; if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; } }
+  function toast(msg) {
+    toastText = msg;
+    var el = document.getElementById('ttToast');
+    if (el) { el.textContent = msg; el.hidden = false; }
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastText = null; var e2 = document.getElementById('ttToast'); if (e2) e2.hidden = true; }, 2000);
+  }
+  function rerenderToast() {
+    var el = document.getElementById('ttToast');
+    if (!el) return;
+    if (toastText) { el.textContent = toastText; el.hidden = false; } else { el.hidden = true; }
+  }
+
+  function pc(pi) { return PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0]; }
+  function cur() { return S.players[S.turn]; }
+
+  /* ================= 10. 게임 시작 · 초기 목적지 분배 ================= */
+  function startGame() {
+    var n = S.n;
+    var players = [];
+    for (var i = 0; i < n; i++) {
+      players.push({
+        name: (S.seats[i].name || '').trim() || ('플레이어 ' + (i + 1)),
+        colorIdx: S.seats[i].colorIdx,
+        hand: zeroHand(), trains: TRAINS_PER_PLAYER, stationsLeft: STATIONS_PER_PLAYER,
+        tickets: []
+      });
+    }
+    var deck = buildTrainDeck();
+    for (i = 0; i < n; i++) for (var k = 0; k < 4; k++) addCard(players[i].hand, deck.pop());
+
+    /* 장거리 6장: 섞어 1장씩 나눠 주고 남은 장거리는 게임에서 제외 */
+    var longs = shuffle([0, 1, 2, 3, 4, 5]);
+    var normals = shuffle([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]);
+    var initTickets = [];
+    for (i = 0; i < n; i++) {
+      var t = [longs[i]];
+      for (k = 0; k < 3; k++) t.push(normals.pop());
+      initTickets.push(t);
+    }
+    var open = [];
+    for (i = 0; i < 5; i++) open.push(deck.pop());
+    var owners = [];
+    for (i = 0; i < N_ROUTES; i++) owners.push(-1);
+    var order = [];
+    for (i = 0; i < n; i++) order.push((S.first + i) % n);
+
+    S = {
+      v: 1, screen: 'play', phase: 'init', n: n, first: S.first, seats: S.seats,
+      players: players, turn: S.first,
+      trainDeck: deck, trainDiscard: [], open: open, destDeck: normals,
+      owners: owners, stations: {},
+      init: { idx: 0, order: order, tickets: initTickets, sel: [false, false, false, false] },
+      play: { drawCount: 0, endRound: null },
+      ui: {}, history: []
+    };
+    fixOpen();
+    save(); render();
+  }
+  function initPlayerIdx() { return S.init.order[S.init.idx]; }
+  function initToggle(k) {
+    var sel = S.init.sel; sel[k] = !sel[k];
+    render();
+  }
+  function initConfirm() {
+    var sel = S.init.sel, cnt = 0;
+    sel.forEach(function (v) { if (v) cnt++; });
+    if (cnt < 2) { toast('목적지 카드는 최소 2장을 골라야 해요'); return; }
+    var pi = initPlayerIdx();
+    var tix = S.init.tickets[pi];
+    var kept = [];
+    tix.forEach(function (tid, k) { if (sel[k]) kept.push(tid); });
+    S.players[pi].tickets = kept;
+    /* 고르지 않은 목적지(장거리 포함)는 이번 판에서 제외 */
+    S.init.idx++;
+    if (S.init.idx >= S.n) {
+      S.phase = 'play'; S.turn = S.first; S.init = null;
+      S.ui = {};
+      toast('모두 목적지를 골랐어요 — ' + S.players[S.first].name + '부터 출발!');
+    } else {
+      S.init.sel = [false, false, false, false];
+      var np = initPlayerIdx();
+      toast(S.players[np].name + ' 님, 목적지 카드를 고르세요');
+    }
+    save(); render(); rerenderToast();
+  }
+
+  /* ================= 11. 기차 카드 뽑기 ================= */
+  function drawFromDeck() {
+    if (!S.trainDeck.length) {
+      if (!S.trainDiscard.length) return null;
+      S.trainDeck = shuffle(S.trainDiscard.slice());
+      S.trainDiscard = [];
+    }
+    return S.trainDeck.pop();
+  }
+  function fixOpen() {
+    var i, c;
+    for (i = 0; i < 5; i++) if (!S.open[i]) { c = drawFromDeck(); S.open[i] = c || null; }
+    var guard = 0;
+    while (guard++ < 30) {
+      var loco = 0;
+      for (i = 0; i < 5; i++) if (S.open[i] === 'loco') loco++;
+      if (loco < 3) break;
+      var any = false;
+      for (i = 0; i < 5; i++) if (S.open[i]) { S.trainDiscard.push(S.open[i]); S.open[i] = null; any = true; }
+      for (i = 0; i < 5; i++) { c = drawFromDeck(); S.open[i] = c || null; }
+      if (!any) break;
+    }
+  }
+  function canAct() {
+    return S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick;
+  }
+  function takeOpen(i) {
+    if (!canAct()) return;
+    if (S.play.drawCount >= 2) return;
+    var c = S.open[i];
+    if (!c) return;
+    pushHist();
+    S.open[i] = null;
+    addCard(cur().hand, c);
+    S.play.drawCount++;
+    fixOpen();
+    if (c === 'loco' || S.play.drawCount >= 2) {
+      endTurn();
+      if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    }
+    save(); render();
+  }
+  function takeDeck() {
+    if (!canAct()) return;
+    if (S.play.drawCount >= 2) return;
+    pushHist();
+    var c = drawFromDeck();
+    if (!c) { S.history.pop(); toast('기차 덱도 버림 덱도 비었어요'); return; }
+    addCard(cur().hand, c);
+    S.play.drawCount++;
+    if (S.play.drawCount >= 2) {
+      endTurn();
+      if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    }
+    save(); render();
+  }
+
+  /* ================= 12. 노선 연결 · 터널 · 페리 ================= */
+  function routeBlockedByDouble(ri) {
+    var r = ROUTES[ri];
+    return S.n <= 3 && r.pair >= 0 && S.owners[r.mate] >= 0;
+  }
+  function claimOptions(ri) {
+    var r = ROUTES[ri], h = cur().hand, out = [];
+    var cols = r.color === 'grey' ? ROUTE_COLORS : [r.color];
+    cols.forEach(function (col) {
+      var maxL = Math.min(h.loco || 0, r.n);
+      for (var l = maxL; l >= 0; l--) {
+        if (l < r.ferry) continue;
+        var need = r.n - l;
+        if ((h[col] || 0) >= need) {
+          out.push({ card: col, c: need, l: l, allLoco: need === 0 });
+        }
+      }
+    });
+    out.sort(function (a, b) { return a.l - b.l || (b.c - a.c); });
+    var seen = {}, res = [];
+    out.forEach(function (o) {
+      var k = o.card + '|' + o.c + '|' + o.l;
+      if (!seen[k]) { seen[k] = 1; res.push(o); }
+    });
+    return res.slice(0, 8);
+  }
+  function openClaim(ri) {
+    if (!canAct() || S.ui.stationMode) return;
+    if (S.play.drawCount > 0) { toast('기차 카드 1장 더 뽑아야 차례가 끝나요'); return; }
+    if (S.owners[ri] >= 0) return;
+    var r = ROUTES[ri];
+    if (routeBlockedByDouble(ri)) { toast('2·3인전에서는 이중 노선 중 한 길만 쓸 수 있어요'); return; }
+    if (cur().trains < r.n) { toast('남은 기차가 부족해요 (필요 ' + r.n + '개 · 남음 ' + cur().trains + '개)'); return; }
+    var opts = claimOptions(ri);
+    if (!opts.length) { toast('낼 수 있는 기차 카드가 부족해요'); return; }
+    S.ui.claim = { ri: ri, sel: 0, opts: opts };
+    render();
+  }
+  function payOption(p, o) {
+    if (o.c > 0) removeCard(p.hand, o.card, o.c);
+    if (o.l > 0) removeCard(p.hand, 'loco', o.l);
+  }
+  function doClaim() {
+    var cl = S.ui.claim; if (!cl) return;
+    var ri = cl.ri, o = cl.opts[cl.sel], r = ROUTES[ri], p = cur();
+    if (!o) return;
+    if (!r.tunnel) {
+      pushHist();
+      payOption(p, o);
+      S.owners[ri] = S.turn;
+      p.trains -= r.n;
+      S.ui.claim = null;
+      toast(p.name + ' — ' + CITIES[r.ai].ko + ' ↔ ' + CITIES[r.bi].ko + ' 연결! +' + ROUTE_PTS[r.n] + '점');
+      endTurn();
+      if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+      save(); render();
+      return;
+    }
+    /* 터널: 기본 카드를 낸 뒤 덱에서 3장 공개 */
+    pushHist();
+    payOption(p, o);
+    var cards = [];
+    for (var k = 0; k < 3; k++) { var c = drawFromDeck(); if (!c) break; cards.push(c); }
+    S.ui.claim = null;
+    S.ui.tunnel = { ri: ri, o: o, cards: cards, flips: cards.map(function () { return false; }), extra: null, canPay: false };
+    save(); render();
+  }
+  function tunnelAllFlipped(t) {
+    for (var i = 0; i < t.cards.length; i++) if (!t.flips[i]) return false;
+    return true;
+  }
+  function tunnelMatches(t) {
+    var m = 0;
+    t.cards.forEach(function (c, i) {
+      if (!t.flips[i]) return;
+      if (t.o.allLoco) { if (c === 'loco') m++; }
+      else if (c === 'loco' || c === t.o.card) m++;
+    });
+    return m;
+  }
+  function tunnelExtraPay(t) {
+    var p = cur(), extra = t.extra;
+    if (t.o.allLoco) {
+      if ((p.hand.loco || 0) < extra) return null;
+      return { card: 'loco', c: 0, l: extra };
+    }
+    var col = t.o.card;
+    var useC = Math.min(extra, p.hand[col] || 0), useL = extra - useC;
+    if ((p.hand.loco || 0) < useL) return null;
+    return { card: col, c: useC, l: useL };
+  }
+  function flipTunnel(k) {
+    var t = S.ui.tunnel; if (!t) return;
+    if (t.flips[k]) return;
+    t.flips[k] = true;
+    if (tunnelAllFlipped(t)) {
+      t.extra = tunnelMatches(t);
+      t.canPay = !!tunnelExtraPay(t);
+    }
+    render();
+  }
+  function tunnelBuild() {
+    var t = S.ui.tunnel; if (!t) return;
+    if (!tunnelAllFlipped(t)) { toast('카드 3장을 모두 뒤집어 주세요'); return; }
+    var pay = tunnelExtraPay(t);
+    if (!pay) { toast('추가로 낼 카드가 부족해요'); return; }
+    var p = cur(), r = ROUTES[t.ri];
+    payOption(p, pay);
+    S.owners[t.ri] = S.turn;
+    p.trains -= r.n;
+    S.ui.tunnel = null;
+    toast('터널 연결 성공! ' + CITIES[r.ai].ko + ' ↔ ' + CITIES[r.bi].ko + ' +' + ROUTE_PTS[r.n] + '점');
+    endTurn();
+    if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    save(); render();
+  }
+  function tunnelGiveUp() {
+    var t = S.ui.tunnel; if (!t) return;
+    var p = cur();
+    /* 낸 카드는 손패로 복귀, 펼친 3장은 버림 덱으로 */
+    if (t.o.c > 0) addCard(p.hand, t.o.card, t.o.c);
+    if (t.o.l > 0) addCard(p.hand, 'loco', t.o.l);
+    t.cards.forEach(function (c) { S.trainDiscard.push(c); });
+    S.ui.tunnel = null;
+    toast('터널 연결을 포기했어요 — 낸 카드는 돌려받고 차례를 마쳤어요');
+    endTurn();
+    if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    save(); render();
+  }
+
+  /* ================= 13. 목적지 카드 뽑기 ================= */
+  function startDrawTickets() {
+    if (!canAct() || S.ui.stationMode) return;
+    if (S.play.drawCount > 0) { toast('기차 카드 1장 더 뽑아야 차례가 끝나요'); return; }
+    if (!S.destDeck.length) { toast('목적지 덱이 비었어요'); return; }
+    var cards = [];
+    for (var k = 0; k < 3; k++) { if (!S.destDeck.length) break; cards.push(S.destDeck.pop()); }
+    S.ui.ticketPick = { cards: cards, sel: cards.map(function () { return false; }) };
+    render();
+  }
+  function toggleTicketPick(k) {
+    var tp = S.ui.ticketPick; if (!tp) return;
+    tp.sel[k] = !tp.sel[k];
+    render();
+  }
+  function confirmTicketPick() {
+    var tp = S.ui.ticketPick; if (!tp) return;
+    var keep = tp.sel.filter(function (v) { return v; }).length;
+    if (!keep) { toast('최소 1장은 골라야 해요'); return; }
+    pushHist();
+    var p = cur();
+    tp.cards.forEach(function (tid, k) {
+      if (tp.sel[k]) p.tickets.push(tid);
+      else S.destDeck.unshift(tid); /* 안 고른 카드는 목적지 덱 맨 아래로 */
+    });
+    S.ui.ticketPick = null;
+    toast(p.name + ' — 목적지 카드 ' + keep + '장 받음');
+    endTurn();
+    if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    save(); render();
+  }
+  function cancelTicketPick() {
+    var tp = S.ui.ticketPick; if (!tp) return;
+    /* 뽑아 둔 카드를 덱 위로 되돌린다 */
+    for (var k = tp.cards.length - 1; k >= 0; k--) S.destDeck.push(tp.cards[k]);
+    S.ui.ticketPick = null; render();
+  }
+
+  /* ================= 14. 기차역 건설 ================= */
+  function toggleStationMode() {
+    if (!canAct()) return;
+    if (S.play.drawCount > 0) { toast('기차 카드 1장 더 뽑아야 차례가 끝나요'); return; }
+    if (!S.ui.stationMode && cur().stationsLeft <= 0) { toast('기차역을 모두 지었어요'); return; }
+    S.ui.stationMode = !S.ui.stationMode;
+    S.ui.stationCity = null;
+    render();
+  }
+  function stationCost() { return STATIONS_PER_PLAYER - cur().stationsLeft + 1; }
+  function stationOptions(cost) {
+    var h = cur().hand, out = [];
+    ROUTE_COLORS.forEach(function (col) {
+      var maxL = Math.min(h.loco || 0, cost);
+      for (var l = maxL; l >= 0; l--) {
+        var need = cost - l;
+        if ((h[col] || 0) >= need) out.push({ card: col, c: need, l: l });
+      }
+    });
+    out.sort(function (a, b) { return a.l - b.l || (b.c - a.c); });
+    var seen = {}, res = [];
+    out.forEach(function (o) { var k = o.card + '|' + o.c + '|' + o.l; if (!seen[k]) { seen[k] = 1; res.push(o); } });
+    return res.slice(0, 8);
+  }
+  function pickStationCity(ci) {
+    if (!S.ui.stationMode) return;
+    if (S.stations[ci] !== undefined) { toast('이미 기차역이 있는 도시예요 (한 도시에 1개)'); return; }
+    var cost = stationCost();
+    var opts = stationOptions(cost);
+    if (!opts.length) { toast('기차역 비용 ' + cost + '장을 낼 카드가 부족해요'); return; }
+    S.ui.stationCity = ci; S.ui.stationOpts = opts; S.ui.stationSel = 0;
+    render();
+  }
+  function confirmStation() {
+    var ci = S.ui.stationCity; if (ci === undefined || ci === null) return;
+    var o = S.ui.stationOpts[S.ui.stationSel];
+    if (!o) return;
+    var p = cur();
+    pushHist();
+    payOption(p, o);
+    p.stationsLeft--;
+    S.stations[ci] = S.turn;
+    S.ui.stationMode = false; S.ui.stationCity = null;
+    toast(p.name + ' — ' + CITIES[ci].ko + '에 기차역 건설! (안 쓴 기차역 1개 = +4점)');
+    endTurn();
+    if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    save(); render();
+  }
+  function cancelStation() {
+    S.ui.stationMode = false; S.ui.stationCity = null; render();
+  }
+
+  /* ================= 15. 차례 종료 · 마지막 라운드 ================= */
+  function endTurn() {
+    var p = cur();
+    var triggered = false;
+    if (!S.play.endRound && p.trains <= 2) { S.play.endRound = { left: S.n, by: S.turn }; triggered = true; }
+    S.ui = {};
+    S.play.drawCount = 0;
+    if (S.play.endRound && !triggered) {
+      S.play.endRound.left--;
+      if (S.play.endRound.left <= 0) {
+        S.play.endRound = null;
+        S.screen = 'score'; S.phase = 'score';
+        S.ui = { scoreSel: 0 };
+        return;
+      }
+    }
+    S.turn = (S.turn + 1) % S.n;
+  }
+
+  /* ================= 16. 점수 계산 ================= */
+  function buildAdj(pi, extra) {
+    var adj = {};
+    function add(ri) {
+      var r = ROUTES[ri];
+      (adj[r.ai] = adj[r.ai] || []).push({ to: r.bi, len: r.n, ri: ri });
+      (adj[r.bi] = adj[r.bi] || []).push({ to: r.ai, len: r.n, ri: ri });
+    }
+    for (var i = 0; i < N_ROUTES; i++) if (S.owners[i] === pi) add(i);
+    if (extra) for (var k = 0; k < extra.length; k++) add(extra[k]);
+    return adj;
+  }
+  function connected(adj, a, b) {
+    if (a === b) return true;
+    var seen = {}, q = [a]; seen[a] = 1;
+    while (q.length) {
+      var x = q.shift(); var es = adj[x] || [];
+      for (var i = 0; i < es.length; i++) {
+        var y = es[i].to;
+        if (seen[y]) continue;
+        if (y === b) return true;
+        seen[y] = 1; q.push(y);
+      }
+    }
+    return false;
+  }
+  function stationCandidates(pi) {
+    var res = [];
+    Object.keys(S.stations).forEach(function (k) {
+      var ci = +k;
+      if (S.stations[k] !== pi) return;
+      var list = [];
+      for (var i = 0; i < N_ROUTES; i++) {
+        var r = ROUTES[i];
+        if (r.ai === ci || r.bi === ci) { if (S.owners[i] >= 0 && S.owners[i] !== pi) list.push(i); }
+      }
+      if (list.length) res.push({ city: ci, routes: list });
+    });
+    return res;
+  }
+  function ticketStats(pi, extra) {
+    var adj = buildAdj(pi, extra);
+    var ok = 0, fail = 0, okList = [], failList = [], status = {};
+    S.players[pi].tickets.forEach(function (tid) {
+      var t = TICKETS[tid];
+      var done = connected(adj, t.ai, t.bi);
+      status[tid] = done;
+      if (done) { ok += t.pts; okList.push(t); } else { fail += t.pts; failList.push(t); }
+    });
+    return { ok: ok, fail: fail, okList: okList, failList: failList, status: status };
+  }
+  function bestStationHelp(pi) {
+    var cands = stationCandidates(pi);
+    if (!cands.length) return { extra: [], stats: ticketStats(pi, []) };
+    var total = 1; cands.forEach(function (c) { total *= (c.routes.length + 1); });
+    if (total > 3000) return { extra: [], stats: ticketStats(pi, []) };
+    var best = null;
+    var chosen = [];
+    function rec(k) {
+      if (k === cands.length) {
+        var st = ticketStats(pi, chosen);
+        if (!best || st.ok > best.st.ok || (st.ok === best.st.ok && chosen.length < best.extra.length)) {
+          best = { extra: chosen.slice(), st: st };
+        }
+        return;
+      }
+      rec(k + 1);
+      cands[k].routes.forEach(function (ri) { chosen.push(ri); rec(k + 1); chosen.pop(); });
+    }
+    rec(0);
+    return { extra: best.extra, stats: best.st };
+  }
+  function longestRoute(pi) {
+    var edges = [];
+    for (var i = 0; i < N_ROUTES; i++) if (S.owners[i] === pi) edges.push(i);
+    if (!edges.length) return 0;
+    var adj = {};
+    edges.forEach(function (ri, k) {
+      var r = ROUTES[ri];
+      (adj[r.ai] = adj[r.ai] || []).push({ to: r.bi, len: r.n, k: k });
+      (adj[r.bi] = adj[r.bi] || []).push({ to: r.ai, len: r.n, k: k });
+    });
+    var best = 0, steps = 0, used = {};
+    var nodes = Object.keys(adj).map(Number);
+    for (var s = 0; s < nodes.length; s++) {
+      (function dfs(node, sum) {
+        if (sum > best) best = sum;
+        if (++steps > 1500000) return;
+        var es = adj[node] || [];
+        for (var j = 0; j < es.length; j++) {
+          var e = es[j];
+          if (used[e.k]) continue;
+          used[e.k] = 1; dfs(e.to, sum + e.len); used[e.k] = 0;
+          if (steps > 1500000) return;
+        }
+      })(nodes[s], 0);
+    }
+    return best;
+  }
+  function playerSummary(pi) {
+    var routePts = 0, routeN = 0, routeCnt = 0;
+    for (var i = 0; i < N_ROUTES; i++) if (S.owners[i] === pi) { routePts += ROUTE_PTS[ROUTES[i].n]; routeN += ROUTES[i].n; routeCnt++; }
+    var help = bestStationHelp(pi);
+    var longest = longestRoute(pi);
+    return {
+      routePts: routePts, routeN: routeN, routeCnt: routeCnt,
+      ticket: help.stats, helpExtra: help.extra, longest: longest,
+      stUnused: S.players[pi].stationsLeft, stBuilt: STATIONS_PER_PLAYER - S.players[pi].stationsLeft
+    };
+  }
+  function liveScore(pi) {
+    var s = playerSummary(pi);
+    return s.routePts + s.ticket.ok;
+  }
+  var finalCache = null;
+  function computeFinal() {
+    if (finalCache) return finalCache;
+    var rows = [];
+    var maxLong = 0;
+    for (var pi = 0; pi < S.n; pi++) {
+      var s = playerSummary(pi);
+      if (s.longest > maxLong) maxLong = s.longest;
+      rows.push({ pi: pi, s: s });
+    }
+    rows.forEach(function (rw) {
+      var s = rw.s;
+      rw.express = (maxLong > 0 && s.longest === maxLong) ? 1 : 0;
+      rw.total = s.routePts + s.ticket.ok - s.ticket.fail + s.stUnused * 4 + (rw.express ? 10 : 0);
+      rw.doneCnt = s.ticket.okList.length;
+    });
+    rows.sort(function (a, b) {
+      if (b.total !== a.total) return b.total - a.total;
+      if (b.doneCnt !== a.doneCnt) return b.doneCnt - a.doneCnt;
+      if (b.s.stUnused !== a.s.stUnused) return b.s.stUnused - a.s.stUnused;
+      return a.pi - b.pi;
+    });
+    rows.forEach(function (r, k) { r.rank = k + 1; });
+    finalCache = { rows: rows, maxLong: maxLong };
+    return finalCache;
+  }
+
+  /* ================= 17. 지도 SVG (실물 게임판 1:1 노선) ================= */
+  var SC = 0.2615, OX = 0, OY = 22;
+  var MAP_VIEW = '0 0 764 536';
+
+  function routeGeom(r) {
+    var a = CITIES[r.ai], b = CITIES[r.bi];
+    var dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
+    var ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    var off = r.pair >= 0 ? (r.side === 0 ? -1 : 1) * 15 : 0;
+    var trim = 30;
+    var ax = a.x + ux * trim + nx * off, ay = a.y + uy * trim + ny * off;
+    var bx = b.x - ux * trim + nx * off, by = b.y - uy * trim + ny * off;
+    var total = Math.hypot(bx - ax, by - ay);
+    var mx = (ax + bx) / 2, my = (ay + by) / 2;
+    var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    var gap = 5;
+    var slotLen = (total - (r.n - 1) * gap) / r.n;
+    return { mx: mx, my: my, ang: ang, total: total, gap: gap, slotLen: slotLen, x1: ax, y1: ay, x2: bx, y2: by };
+  }
+
+  /* 손가락 터치도 정확하게: 포인터에서 가장 가까운 빈 노선 / 도시 찾기 (SVG 로컬 좌표) */
+  function distToSeg(px, py, x1, y1, x2, y2) {
+    var vx = x2 - x1, vy = y2 - y1, wx = px - x1, wy = py - y1;
+    var L2 = vx * vx + vy * vy || 1;
+    var t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / L2));
+    var cx = x1 + vx * t, cy = y1 + vy * t;
+    return Math.hypot(px - cx, py - cy);
+  }
+  function svgLocalPoint(svg, e) {
+    try {
+      /* 좌표는 지도(2888×1998) 로컬 좌표계 — 안쪽 변환 그룹의 행렬을 쓴다 */
+      var ref = svg.querySelector('g[transform]') || svg;
+      var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      var ctm = ref.getScreenCTM(); if (!ctm) return null;
+      return pt.matrixTransform(ctm.inverse());
+    } catch (err) { return null; }
+  }
+  function nearestRouteAt(svg, e, maxD) {
+    var p = svgLocalPoint(svg, e); if (!p) return -1;
+    maxD = maxD || 40;
+    var best = -1, bestD = maxD;
+    for (var i = 0; i < N_ROUTES; i++) {
+      if (S.owners[i] >= 0) continue;
+      if (S.n <= 3 && ROUTES[i].pair >= 0 && S.owners[ROUTES[i].mate] >= 0) continue;
+      var g = routeGeom(ROUTES[i]);
+      var d = distToSeg(p.x, p.y, g.x1, g.y1, g.x2, g.y2);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function nearestCityAt(svg, e, maxD) {
+    var p = svgLocalPoint(svg, e); if (!p) return -1;
+    maxD = maxD || 62;
+    var best = -1, bestD = maxD;
+    for (var i = 0; i < CITIES.length; i++) {
+      if (S.stations[i] !== undefined) continue;
+      var d = Math.hypot(p.x - CITIES[i].x, p.y - CITIES[i].y);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+
+  function trainGlyph() {
+    return '<svg viewBox="0 0 27 19" aria-hidden="true"><g fill="currentColor">' +
+      '<rect x="1.5" y="7.2" width="17.5" height="7.2" rx="2.3"/>' +
+      '<rect x="12.5" y="2.6" width="10" height="9.2" rx="1.9"/>' +
+      '<rect x="16.2" y="0.6" width="3.1" height="4.2" rx="1"/>' +
+      '<circle cx="7.5" cy="15.2" r="2.4"/><circle cx="19" cy="15.2" r="2.4"/>' +
+      '</g><rect x="15" y="4.7" width="4.6" height="3.4" rx=".9" fill="#fff" opacity=".55"/></svg>';
+  }
+  function locoIco(cx, cy, scale) {
+    scale = scale || 1;
+    return '<g transform="translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ') scale(' + scale.toFixed(3) + ')" fill="#352A1E">' +
+      '<rect x="-19" y="-6" width="27" height="12" rx="3.5"/>' +
+      '<rect x="6" y="-12.5" width="12.5" height="16" rx="2.6"/>' +
+      '<rect x="-9" y="-12" width="5" height="7" rx="1.5"/>' +
+      '<rect x="8.5" y="-9" width="5.8" height="4" rx="1.2" fill="#FBF0D8" opacity=".85"/>' +
+      '<circle cx="-8" cy="8" r="3.2"/><circle cx="10" cy="8" r="3.2"/>' +
+      '<rect x="17" y="2" width="5" height="3.5" rx="1.2"/>' +
+      '</g>';
+  }
+
+  /* 빈 노선: 연한 파스텔 + 가는 테두리 / 놓인 기차는 claimedRouteSVG 로 짙게 */
+  function emptyRouteSVG(ri, clickable, selRi) {
+    var r = ROUTES[ri];
+    var g = routeGeom(r);
+    var c = RC[r.color] || RC.grey;
+    var h = 24;
+    var out = '<g class="rt' + (clickable ? ' clickable' : '') + (selRi === ri ? ' sel' : '') + '" data-ri="' + ri + '" data-c="' + r.color + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
+    out += '<rect class="rt-hit" x="' + (-g.total / 2 - 7).toFixed(2) + '" y="' + (-h / 2 - 7) + '" width="' + (g.total + 14).toFixed(2) + '" height="' + (h + 14) + '" rx="12"/>';
+    out += '<rect class="rt-hl" x="' + (-g.total / 2 - 5).toFixed(2) + '" y="' + (-h / 2 - 5) + '" width="' + (g.total + 10).toFixed(2) + '" height="' + (h + 10) + '" rx="14"/>';
+    if (r.tunnel) {
+      out += '<rect class="tunnel-halo" x="' + (-g.total / 2 - 8).toFixed(2) + '" y="' + (-h / 2 - 8) + '" width="' + (g.total + 16).toFixed(2) + '" height="' + (h + 16) + '" rx="18" fill="none" stroke="#7A5C38" stroke-width="4.4" stroke-dasharray="14 10" stroke-linecap="round" opacity=".82"/>';
+    }
+    for (var i = 0; i < r.n; i++) {
+      var cx = -g.total / 2 + g.slotLen / 2 + i * (g.slotLen + g.gap);
+      var x = cx - g.slotLen / 2;
+      out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + g.slotLen.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + c.bg + '" stroke="' + c.ln + '" stroke-width="2"/>';
+      if (r.ferry && i >= r.n - r.ferry) {
+        var sc = Math.min(1.05, g.slotLen / 52);
+        out += '<rect x="' + (x + 2).toFixed(2) + '" y="' + (-h / 2 + 2) + '" width="' + Math.max(2, g.slotLen - 4).toFixed(2) + '" height="' + (h - 4) + '" rx="5.5" fill="#FFF8E8" opacity=".72"/>';
+        out += locoIco(cx, -0.6, sc);
+      } else {
+        out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, g.slotLen - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + (r.color === 'white' ? .7 : .38) + '"/>';
+      }
+    }
+    out += '</g>';
+    return out;
+  }
+
+  /* 놓인 기차: 짙은 단색 입체 기차 + 흰 테두리 · 그림자 */
+  function claimedRouteSVG(ri, dim, assist) {
+    var r = ROUTES[ri];
+    var pi = S.owners[ri];
+    var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
+    var g = routeGeom(r);
+    var h = 28, w = g.slotLen + 2.2;
+    var out = '<g class="claimed' + (dim ? ' dim' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
+    if (assist) {
+      out += '<rect class="claim-glow" x="' + (-g.total / 2 - 6).toFixed(2) + '" y="' + (-h / 2 - 6) + '" width="' + (g.total + 12).toFixed(2) + '" height="' + (h + 12) + '" rx="14"/>';
+    }
+    for (var i = 0; i < r.n; i++) {
+      var cx = -g.total / 2 + g.slotLen / 2 + i * (g.slotLen + g.gap);
+      var x = cx - w / 2;
+      /* 그림자 */
+      out += '<rect x="' + (x + 0.8).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + w.toFixed(2) + '" height="' + h + '" rx="8" fill="#3A2812" opacity=".26"/>';
+      /* 흰 테두리 */
+      out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + w.toFixed(2) + '" height="' + h + '" rx="8" fill="' + p.c + '" stroke="#FFFDF6" stroke-width="3.4"/>';
+      /* 입체 하이라이트·음영 */
+      out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (-h / 2 + 2.6) + '" width="' + Math.max(2, w - 6).toFixed(2) + '" height="4.4" rx="2.2" fill="#fff" opacity=".42"/>';
+      out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (h / 2 - 6.4) + '" width="' + Math.max(2, w - 6).toFixed(2) + '" height="3.8" rx="1.9" fill="' + p.d + '" opacity=".55"/>';
+      /* 창문 */
+      if (w > 34) {
+        out += '<rect x="' + (cx - 7.4).toFixed(2) + '" y="-3.4" width="5.6" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
+        out += '<rect x="' + (cx + 1.8).toFixed(2) + '" y="-3.4" width="5.6" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
+      } else {
+        out += '<rect x="' + (cx - 3.2).toFixed(2) + '" y="-3.4" width="6.4" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
+      }
+      /* 바퀴 */
+      out += '<circle cx="' + (x + 6).toFixed(2) + '" cy="7.4" r="2.1" fill="' + p.d + '"/>';
+      out += '<circle cx="' + (x + w - 6).toFixed(2) + '" cy="7.4" r="2.1" fill="' + p.d + '"/>';
+    }
+    out += '</g>';
+    return out;
+  }
+
+  function stationSVG(ci, pi) {
+    var c = CITIES[ci];
+    var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
+    return '<g class="station" data-owner="' + pi + '" data-ci="' + ci + '" transform="translate(' + c.x.toFixed(1) + ',' + (c.y - 4).toFixed(1) + ') scale(1.28)">' +
+      '<ellipse cx="0" cy="16" rx="26" ry="9" fill="#3A2812" opacity=".2"/>' +
+      '<path d="M-24,-2 L0,-25 L24,-2 Z" fill="' + p.d + '" stroke="#FFF9EC" stroke-width="4" stroke-linejoin="round"/>' +
+      '<rect x="-19" y="-3" width="38" height="25" rx="4.5" fill="' + p.c + '" stroke="#FFF9EC" stroke-width="4"/>' +
+      '<rect x="-9" y="3.5" width="18" height="12" rx="3.2" fill="#FFF3D6" opacity=".96"/>' +
+      '<path d="M0,-25 L0,-32" stroke="' + p.d + '" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="0" cy="-34" r="4.2" fill="' + p.c + '" stroke="#FFF9EC" stroke-width="2.4"/>' +
+      '</g>';
+  }
+
+  function compassSVG() {
+    var pts = '';
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4, r1 = i % 2 === 0 ? 64 : 36, r2 = i % 2 === 0 ? 15 : 9;
+      var x1 = Math.cos(a - Math.PI / 2) * r1, y1 = Math.sin(a - Math.PI / 2) * r1;
+      var x2 = Math.cos(a - Math.PI / 2 + Math.PI / 4) * r2, y2 = Math.sin(a - Math.PI / 2 + Math.PI / 4) * r2;
+      var x3 = Math.cos(a - Math.PI / 2 - Math.PI / 4) * r2, y3 = Math.sin(a - Math.PI / 2 - Math.PI / 4) * r2;
+      pts += '<path d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' L' + x2.toFixed(1) + ',' + y2.toFixed(1) + ' L' + x3.toFixed(1) + ',' + y3.toFixed(1) + ' Z" fill="' + (i % 2 === 0 ? '#8B6A42' : '#C7A874') + '"/>';
+    }
+    return '<g transform="translate(178,1260)" opacity=".6">' +
+      '<circle r="66" fill="none" stroke="#8B6A42" stroke-width="3"/>' +
+      '<circle r="51" fill="none" stroke="#8B6A42" stroke-width="1.6" stroke-dasharray="5 5"/>' +
+      pts +
+      '<text x="0" y="-82" text-anchor="middle" class="map-compass-lbl">N</text>' +
+      '</g>';
+  }
+
+  /* opt: { interactive, stationMode, scorePi, assist:[ri] } */
+  function buildMapSVG(opt) {
+    opt = opt || {};
+    var s = '<svg class="map-svg tt-map-svg" viewBox="' + MAP_VIEW + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="티켓 투 라이드 유럽 노선 지도">';
+    s += '<defs>' +
+      '<radialGradient id="ttParch" cx="50%" cy="42%" r="72%"><stop offset="0%" stop-color="#FCF7EA"/><stop offset="58%" stop-color="#F5EAD6"/><stop offset="100%" stop-color="#EBDABD"/></radialGradient>' +
+      '<linearGradient id="ttLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F2E3C3"/><stop offset="55%" stop-color="#ECD7AE"/><stop offset="100%" stop-color="#E4C999"/></linearGradient>' +
+      '<pattern id="ttGrain" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18 L18 0" stroke="#8C6A3C" stroke-width=".7" opacity=".055"/><path d="M0 0 L18 18" stroke="#8C6A3C" stroke-width=".7" opacity=".04"/></pattern>' +
+      '</defs>';
+    s += '<rect x="0" y="0" width="764" height="536" fill="url(#ttParch)"/>';
+    s += '<rect x="0" y="0" width="764" height="536" fill="url(#ttGrain)"/>';
+    s += '<g class="tt-board" transform="translate(' + OX + ',' + OY + ') scale(' + SC + ') translate(-10,-110)">';
+    s += '<path class="land" d="' + LAND + '" fill="url(#ttLand)" stroke="#B89A6A" stroke-width="3.4" stroke-linejoin="round"/>';
+    s += '<path d="' + LAND + '" fill="none" stroke="#FFF9EA" stroke-width="1.2" stroke-linejoin="round" opacity=".5"/>';
+    SEA.forEach(function (x) {
+      s += '<text class="map-sea-lbl" x="' + x.x + '" y="' + x.y + '" text-anchor="middle" transform="rotate(' + (x.rot || 0) + ' ' + x.x + ' ' + x.y + ')">' + esc(x.ko) + '</text>';
+    });
+    s += compassSVG();
+
+    var i;
+    /* 빈 노선 */
+    s += '<g class="routes-empty">';
+    for (i = 0; i < N_ROUTES; i++) {
+      if (S.owners[i] >= 0) continue;
+      if (opt.scorePi !== undefined && opt.scorePi !== null) { s += emptyRouteSVG(i, false, null); continue; }
+      var clickable = !!opt.interactive && !opt.stationMode && S.owners[i] < 0 && !(S.n <= 3 && ROUTES[i].pair >= 0 && S.owners[ROUTES[i].mate] >= 0);
+      s += emptyRouteSVG(i, clickable, null);
+    }
+    s += '</g>';
+
+    /* 놓인 기차 */
+    s += '<g class="routes-claimed">';
+    var assist = opt.assist || [];
+    for (i = 0; i < N_ROUTES; i++) {
+      if (S.owners[i] < 0) continue;
+      var dim = false, isAssist = false;
+      if (opt.scorePi !== undefined && opt.scorePi !== null) {
+        dim = (S.owners[i] !== opt.scorePi) && assist.indexOf(i) < 0;
+        isAssist = assist.indexOf(i) >= 0;
+      }
+      s += claimedRouteSVG(i, dim, isAssist);
+    }
+    s += '</g>';
+
+    /* 도시 */
+    s += '<g class="cities">';
+    CITIES.forEach(function (c, ci) {
+      var pick = !!opt.stationMode;
+      var hasSt = S.stations[ci] !== undefined;
+      var cls = pick ? ('city' + (hasSt ? '' : ' city-pick')) : 'city';
+      s += '<g class="' + cls + '" data-ci="' + ci + '">' +
+        (pick && !hasSt ? '<circle class="city-ring" cx="' + c.x + '" cy="' + c.y + '" r="24"/>' : '') +
+        '<circle cx="' + c.x + '" cy="' + c.y + '" r="16" fill="#F9ECCE" stroke="#573B21" stroke-width="4.4"/>' +
+        '<circle cx="' + c.x + '" cy="' + c.y + '" r="10.4" fill="#E3A543" stroke="#A56E28" stroke-width="2.4"/>' +
+        '<circle cx="' + (c.x - 4) + '" cy="' + (c.y - 4.2) + '" r="3" fill="#FFF5DA" opacity=".78"/>' +
+      '</g>';
+    });
+    s += '</g>';
+
+    /* 도시 이름 */
+    s += '<g class="city-labels">';
+    CITIES.forEach(function (c) {
+      s += '<text class="map-city-lbl" x="' + (c.x + c.dx).toFixed(1) + '" y="' + (c.y + c.dy).toFixed(1) + '" text-anchor="' + c.a + '">' + esc(c.ko) + '</text>';
+    });
+    s += '</g>';
+
+    /* 기차역 */
+    s += '<g class="stations">';
+    Object.keys(S.stations).forEach(function (k) { s += stationSVG(+k, S.stations[k]); });
+    s += '</g>';
+
+    s += '</g></svg>';
+    return s;
+  }
+
+  /* ================= 18. 화면 렌더 — 헤더 · 설정 ================= */
+  function headerHTML() {
+    return '<header class="bg-hdr tt-hdr">' +
+      '<div class="bg-hdr-l">' +
+        '<button type="button" class="bg-hbtn bg-hhome" data-bg-hdr="home" aria-label="홈으로">← 홈</button>' +
+        '<span class="bg-hico" aria-hidden="true">🚂</span>' +
+        '<span class="bg-htitle">티켓 투 라이드: 유럽</span>' +
+      '</div>' +
+      '<div class="bg-hdr-r">' +
+        '<button type="button" class="bg-hbtn" data-bg-hdr="manual">📖 설명서</button>' +
+        '<button type="button" class="bg-hbtn" data-bg-hdr="new">🔄 새 게임</button>' +
+      '</div>' +
+    '</header>';
+  }
+
+  function renderSetup() {
+    var counts = [2, 3, 4, 5].map(function (n) {
+      var sub = n === 2 ? '가장 빠른 확장' : n === 5 ? '꽉 찬 유럽' : '표준 규칙';
+      return '<button type="button" class="tt-count-btn' + (S.n === n ? ' on' : '') + '" data-act="count" data-n="' + n + '"><b>' + n + '명</b><small>' + sub + '</small></button>';
+    }).join('');
+
+    var rows = S.seats.map(function (seat, i) {
+      var off = i >= S.n;
+      var pal = PLAYER_COLORS.map(function (pc0, ci) {
+        return '<button type="button" class="tt-sw' + (seat.colorIdx === ci ? ' on' : '') + '" data-act="swatch" data-p="' + i + '" data-c="' + ci + '" style="background:' + pc0.c + '" aria-label="' + pc0.ko + '"' + (off ? ' disabled' : '') + '></button>';
+      }).join('');
+      return '<div class="tt-prow' + (off ? ' off' : '') + '" data-seat="' + i + '">' +
+        '<span class="tt-phue" style="--pc:' + PLAYER_COLORS[seat.colorIdx].c + '"></span>' +
+        '<input class="tt-pname-in" data-act="name" data-p="' + i + '" value="' + esc(seat.name) + '" maxlength="10" aria-label="플레이어 ' + (i + 1) + ' 이름"' + (off ? ' disabled' : '') + '>' +
+        '<span class="tt-palette">' + pal + '</span>' +
+        '<span class="tt-pright">' +
+          '<button type="button" class="tt-seat-btn' + (S.first === i ? ' on' : '') + '" data-act="first" data-p="' + i + '"' + (off ? ' disabled' : '') + '>' + (S.first === i ? '🚩 선 플레이어' : '선 플레이어로') + '</button>' +
+        '</span>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="tt-setup">' +
+      '<div class="tt-setup-main">' +
+        '<div class="tt-setup-left tt-card">' +
+          '<div class="tt-sc-head"><span class="tt-step">1</span><span class="tt-sc-title">함께할 인원</span><span class="tt-sc-hint">2~5명 · 선 플레이어부터 차례가 돌아가요</span></div>' +
+          '<div class="tt-count-row">' + counts + '</div>' +
+          '<div class="tt-dash"></div>' +
+          '<div class="tt-sub-title"><span class="tt-step" style="width:22px;height:22px;font-size:12px;">2</span>플레이어 · 기차 색<small>이름을 누르면 바꿀 수 있어요</small></div>' +
+          '<div class="tt-plist">' + rows + '</div>' +
+          '<div class="tt-setup-note">🎨 기차 색은 빨강·파랑·초록·노랑·검정 5가지 — 색을 고르면 기존 플레이어와 서로 바뀌어요.<br>🚩 <b>선 플레이어</b>를 누르면 그 사람부터 첫 차례를 시작해요.</div>' +
+        '</div>' +
+        '<div class="tt-setup-right">' +
+          '<div class="tt-hero">' +
+            '<div class="tt-hero-top"><span>EUROPEAN EXPRESS</span><span>유럽 횡단 열차권 · No. 045</span></div>' +
+            '<div class="tt-hero-route">' +
+              '<div class="tt-hero-city"><b>런던</b><small>LONDON</small></div>' +
+              '<div class="tt-hero-line"><i>🚂</i></div>' +
+              '<div class="tt-hero-city r"><b>이스탄불</b><small>İSTANBUL</small></div>' +
+            '</div>' +
+            '<div class="tt-hero-meta"><span class="tt-hero-chip">👥 2~5명</span><span class="tt-hero-chip">⏱ 40~60분</span><span class="tt-hero-chip">🧩 8세 이상</span></div>' +
+          '</div>' +
+          '<div class="tt-rules tt-card">' +
+            '<div class="tt-sc-head"><span class="tt-sc-title" style="font-size:16px;">🎫 게임 한눈에</span><span class="tt-sc-hint">표준 규칙</span></div>' +
+            '<div class="tt-tiles">' +
+              '<div class="tt-tile"><b>45개</b><small>한 사람 기차</small></div>' +
+              '<div class="tt-tile"><b>3개</b><small>한 사람 기차역</small></div>' +
+              '<div class="tt-tile"><b>2개 이하</b><small>남으면 마지막 1라운드</small></div>' +
+            '</div>' +
+            '<ul class="tt-rlist">' +
+              '<li><span class="ic">🛤️</span><span>같은 색 기차 카드를 내고 두 도시 사이 <b>노선</b>을 차지해요. <b>1칸 1점 · 2칸 2점 · 3칸 4점 · 4칸 7점 · 6칸 15점 · 8칸 21점</b></span></li>' +
+              '<li><span class="ic">🎫</span><span>시작 때 <b>장거리 1 + 일반 3</b> 중 <b>최소 2장</b>을 골라요. 이으면 <b>+점수</b>, 못 이으면 <b>−점수</b>!</span></li>' +
+              '<li><span class="ic">🏆</span><span>가장 긴 노선 <b>+10점</b>(유럽 익스프레스) · 안 쓴 기차역 1개당 <b>+4점</b></span></li>' +
+              '<li><span class="ic">🚇</span><span><b>터널</b>은 덱에서 3장을 뒤집어 같은 색이 나오면 한 장 더! <b>페리</b>는 기관차 카드가 꼭 필요해요.</span></li>' +
+              '<li><span class="ic">🏛️</span><span><b>기차역</b>은 1번째 1장 · 2번째 같은 색 2장 · 3번째 같은 색 3장 — 다른 사람 노선 1개를 내 목적지에 이어 쓸 수 있어요.</span></li>' +
+            '</ul>' +
+            '<div class="tt-palrow">노선 색 ' +
+              ROUTE_COLORS.map(function (k) { return '<span><i style="background:' + RC[k].solid + '"></i>' + RC[k].ko + '</span>'; }).join('') +
+              '<span class="tt-hero-chip" style="padding:0 7px;">기관차(만능)</span>' +
+            '</div>' +
+            '<div class="tt-tip">💡 첫 차례 전, 각자 목적지 카드 4장 중 최소 2장을 고르고 출발해요.</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tt-setup-foot">' +
+        '<div class="tt-foot-hint">🎟️ 유럽을 가로지르는 철도 여행 — 목적지를 잇고, 가장 긴 노선을 노려 보세요!</div>' +
+        '<button type="button" class="tt-start-btn" data-act="start">게임 시작 →</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ================= 19. 초기 목적지 선택 화면 ================= */
+  function pkCardHTML(tid, on, act, k) {
+    var t = TICKETS[tid];
+    return '<button type="button" class="tt-pkcard' + (t.long ? ' long' : '') + (on ? ' on' : '') + '" data-act="' + act + '" data-k="' + k + '">' +
+      '<span class="pkt"><span>' + (t.long ? '장거리' : '일반') + '</span><span class="pkp">' + t.pts + '<small>점</small></span></span>' +
+      '<span class="pkr"><span>' + esc(t.a) + '</span><span style="font-size:11px;color:#B08A52;">🚂</span><span>' + esc(t.b) + '</span></span>' +
+      '<span class="pks">' + (on ? '✓ 선택됨' : '눌러서 선택') + '</span>' +
+    '</button>';
+  }
+
+  function renderInit() {
+    var pi = initPlayerIdx();
+    var p = S.players[pi], c = PLAYER_COLORS[p.colorIdx];
+    var tix = S.init.tickets[pi];
+    var selCnt = S.init.sel.filter(function (v) { return v; }).length;
+    var cards = tix.map(function (tid, k) { return pkCardHTML(tid, S.init.sel[k], 'initToggle', k); }).join('');
+    var prog = S.init.order.map(function (pIdx, k) {
+      var cls = k < S.init.idx ? ' done' : (k === S.init.idx ? ' cur' : '');
+      return '<i class="' + cls + '">' + (k < S.init.idx ? '✓' : (k + 1)) + '</i>';
+    }).join('');
+    return '<div class="tt-init">' +
+      '<div class="tt-init-card tt-card">' +
+        '<div class="tt-init-title"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + c.c + ';vertical-align:-2px;margin-right:6px;"></span>' +
+          esc(p.name) + ' 님, 목적지 카드를 고르세요' +
+          '<small>장거리 1장 + 일반 3장 중 <b>최소 2장</b>(4장 모두도 가능) — 고르지 않은 카드는 이번 판에서 빠져요</small></div>' +
+        '<div class="tt-pick">' + cards + '</div>' +
+        '<div class="tt-init-prog">' + prog + '</div>' +
+        '<div class="tt-init-foot">' +
+          '<span class="tt-init-note">' + selCnt + '장 선택됨</span>' +
+          '<button type="button" class="tt-start-btn" data-act="initOk"' + (selCnt < 2 ? ' disabled style="opacity:.45; pointer-events:none;"' : '') + '>선택 완료 (' + selCnt + '장) →</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ================= 20. 플레이 화면 조각 ================= */
+  function pubHTML() {
+    var open = S.open.map(function (c, i) {
+      if (!c) return '<div class="tt-ocard empty" data-open="' + i + '"></div>';
+      var cc = RC[c], have = cur().hand[c] || 0;
+      var bg = c === 'loco' ? '' : ('background:' + cc.solid + ';color:' + cc.ink + ';border-color:' + cc.dk + ';');
+      return '<button type="button" class="tt-ocard' + (c === 'loco' ? ' loco' : '') + '" data-act="open" data-i="' + i + '" style="' + bg + '" aria-label="공개 카드 ' + (c === 'loco' ? '기관차' : cc.ko) + '">' +
+        '<span class="oc-ic">' + trainGlyph() + '</span>' +
+        '<span class="oc-nm">' + (c === 'loco' ? '기관차' : cc.ko) + '</span>' +
+        (have > 0 ? '<span class="oc-cnt">' + have + '</span>' : '') +
+      '</button>';
+    }).join('');
+    return '<div class="tt-pub tt-card">' +
+      '<div class="tt-pub-hd"><span>🃏 공용 기차 카드</span><span class="pill">기관차 3장 나오면 5장 교체</span></div>' +
+      '<div class="tt-pub-row">' +
+        '<div class="tt-deck">' +
+          '<button type="button" class="tt-deck-card" data-act="deck" style="background-image:url(assets/ttr/card-back-train.webp)" aria-label="기차 덱에서 1장 뽑기"><b>' + S.trainDeck.length + '</b></button>' +
+          '<span class="tt-deck-lab">기차 덱</span>' +
+          '<span class="tt-discard-chip">버림 ' + S.trainDiscard.length + '장</span>' +
+        '</div>' +
+        '<div class="tt-open">' + open + '</div>' +
+        '<div class="tt-deck">' +
+          '<button type="button" class="tt-deck-card dest" data-act="tickets" style="background-image:url(assets/ttr/card-back-ticket.webp)" aria-label="목적지 카드 3장 뽑기"><b>' + S.destDeck.length + '</b></button>' +
+          '<span class="tt-deck-lab">목적지 덱</span>' +
+          '<span class="tt-discard-chip">3장 중 선택</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function oppsHTML() {
+    var out = '';
+    for (var i = 0; i < S.n; i++) {
+      if (i === S.turn) continue;
+      var p = S.players[i], c = PLAYER_COLORS[p.colorIdx];
+      var seat = (S.first === i) ? '<span class="seat">🚩 선</span>' : '';
+      out += '<div class="tt-opp">' +
+        '<i class="dot" style="background:' + c.c + '"></i>' +
+        '<span class="nm">' + esc(p.name) + '</span>' + seat +
+        '<span class="st">기차 <b>' + p.trains + '</b> · 역 <b>' + p.stationsLeft + '</b><span class="sc">' + liveScore(i) + '점</span></span>' +
+      '</div>';
+    }
+    return '<div class="tt-opps tt-card">' + out + '</div>';
+  }
+
+  function mineHTML() {
+    var p = cur(), c = pc(S.turn);
+    var tiles = CARD_COLORS.map(function (k) {
+      var cc = RC[k], n = p.hand[k] || 0;
+      var bg = k === 'loco' ? '' : ('background:' + cc.bg + ';color:' + cc.ink + ';border-color:' + cc.ln + ';');
+      return '<div class="tt-htile' + (k === 'loco' ? ' loco' : '') + (n ? '' : ' zero') + '" data-hand="' + k + '" style="' + bg + '">' +
+        '<span class="hico">' + trainGlyph() + '</span>' +
+        '<span class="hc">' + n + '</span>' +
+        '<span class="hn">' + (k === 'loco' ? '기관차' : cc.ko) + '</span>' +
+      '</div>';
+    }).join('');
+    return '<div class="tt-mine tt-card">' +
+      '<div class="tt-mine-hd"><i class="dot" style="background:' + c.c + '"></i>' + esc(p.name) + '<span class="tt-turn-pill">현재 차례</span>' +
+        '<span class="tt-score-pill">' + liveScore(S.turn) + '점</span></div>' +
+      '<div class="tt-hand-meta"><span>공개 손패 · 기차 카드 <b>' + handTotal(p.hand) + '장</b></span><span>노선 점수 + 완성한 목적지 = 현재 점수</span></div>' +
+      '<div class="tt-hand">' + tiles + '</div>' +
+    '</div>';
+  }
+
+  function ticketCardHTML(tid, done) {
+    var t = TICKETS[tid];
+    return '<div class="tt-tcard' + (t.long ? ' long' : '') + (done ? ' done' : '') + '">' +
+      '<div class="tc-top"><span>' + (t.long ? '장거리' : '목적지') + '</span><span class="tc-pts">' + t.pts + '<small>점</small></span></div>' +
+      '<div class="tc-route"><span>' + esc(t.a) + '</span><span class="tc-arrow">🚂</span><span>' + esc(t.b) + '</span></div>' +
+      '<div class="tc-st">' + (done ? '✅ 완성' : '⬜ 미완성') + '</div>' +
+    '</div>';
+  }
+
+  function ticketsHTML() {
+    var p = cur();
+    var st = bestStationHelp(S.turn).stats;
+    var doneCnt = 0;
+    var cards = p.tickets.map(function (tid) { var d = !!st.status[tid]; if (d) doneCnt++; return ticketCardHTML(tid, d); }).join('');
+    return '<div class="tt-tix tt-card">' +
+      '<div class="tt-tix-hd"><span>🎫 내 목적지 카드 <b>' + p.tickets.length + '장</b></span><span class="cnt">✅ 완성 ' + doneCnt + ' / ' + p.tickets.length + '</span></div>' +
+      '<div class="tt-tix-scroll">' + cards + '</div>' +
+      '<div class="tt-tix-note">성공 +점수 · 실패 −점수 · 카드가 많으면 옆으로 밀어 보세요</div>' +
+    '</div>';
+  }
+
+  function legendHTML() {
+    var out = '';
+    S.players.forEach(function (p) {
+      var c = PLAYER_COLORS[p.colorIdx];
+      out += '<span><i class="tt-lg-train" style="background:' + c.c + '"></i>' + esc(p.name) + '</span>';
+    });
+    out += '<span class="sep"></span>';
+    out += '<span>터널 점선</span><span>페리 기관차</span><span>기차역 🏛️</span>';
+    out += '<span class="sp">47개 도시 · 101개 노선 · 기차 45개씩</span>';
+    return out;
+  }
+
+  function hintText() {
+    if (S.ui.stationMode) return '기차역을 지을 도시를 지도에서 고르세요 (다시 누르면 취소)';
+    if (S.play.drawCount === 1) return '기차 카드 1장 더 뽑기 (1/2)';
+    if (S.play.endRound) return '마지막 라운드! 남은 차례 ' + S.play.endRound.left + '번';
+    return '기차 2장 · 노선 · 목적지 · 기차역 중 하나';
+  }
+
+  function barHTML() {
+    var p = cur(), c = pc(S.turn);
+    var canBtn = S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick && !S.ui.claim;
+    return '<div class="tt-bar">' +
+      '<i class="bdot" style="background:' + c.c + '"></i>' +
+      '<span class="bmain">' + esc(p.name) + ' 차례<span class="bhint">— ' + hintText() + '</span></span>' +
+      '<span class="tt-bchip train">🚂 기차 <b>' + p.trains + '개</b></span>' +
+      '<span class="tt-bchip station">🏛️ 기차역 <b>' + p.stationsLeft + '개</b></span>' +
+      '<button type="button" class="tt-bbtn" data-act="tickets"' + (canBtn && S.play.drawCount === 0 ? '' : ' disabled') + '>🎫 목적지 뽑기</button>' +
+      '<button type="button" class="tt-bbtn' + (S.ui.stationMode ? ' on' : '') + '" data-act="station"' + (canBtn ? '' : ' disabled') + '>🏛️ 기차역 건설</button>' +
+      '<button type="button" class="tt-bbtn" data-act="score">📊 점수보기</button>' +
+      '<button type="button" class="tt-bbtn" data-act="undo"' + (S.history && S.history.length && !S.ui.tunnel ? '' : ' disabled') + '>↩ 되돌리기</button>' +
+    '</div>';
+  }
+
+  /* ================= 21. 지도 위 팝업 ================= */
+  function optChipHTML(o) {
+    var h = '';
+    if (o.c > 0) {
+      var cc = RC[o.card];
+      h += '<span class="cc" style="background:' + cc.solid + ';color:' + cc.ink + ';">' + cc.ko + ' ×' + o.c + '</span>';
+    }
+    if (o.l > 0) h += '<span class="cc" style="background:linear-gradient(120deg,#D2473E,#E7C744 45%,#4E88D2 80%,#8A5DA5);color:#fff;">기관차 ×' + o.l + '</span>';
+    return h;
+  }
+
+  function claimPopHTML() {
+    var cl = S.ui.claim; if (!cl) return '';
+    var r = ROUTES[cl.ri], c = RC[r.color];
+    var badges = '';
+    if (r.color === 'grey') badges += '<span class="tt-badge" style="background:#EFE8DA;border-color:#CDBFA4;color:#6B5A3E;">회색 = 아무 한 색</span>';
+    else badges += '<span class="tt-badge" style="background:' + c.bg + ';border-color:' + c.ln + ';color:#3B2C1C;">' + c.ko + '</span>';
+    if (r.tunnel) badges += '<span class="tt-badge tunnel">🚇 터널</span>';
+    if (r.ferry) badges += '<span class="tt-badge ferry">⛴ 페리 · 기관차 ' + r.ferry + '장 필수</span>';
+    if (r.pair >= 0) badges += '<span class="tt-badge dbl">이중 노선</span>';
+    var opts = cl.opts.map(function (o, k) {
+      return '<button type="button" class="tt-opt' + (cl.sel === k ? ' on' : '') + '" data-act="claimSel" data-k="' + k + '">' + optChipHTML(o) + '</button>';
+    }).join('');
+    var o = cl.opts[cl.sel];
+    var note = r.tunnel ? '터널이에요 — 기본 카드를 내면 덱에서 3장을 뒤집어 확인해요' : (r.ferry ? '기관차 ' + r.ferry + '장을 반드시 넣어요' : '낸 카드는 버림 덱으로 가요');
+    return '<div class="tt-pop" role="dialog" aria-label="노선 연결">' +
+      '<div class="tt-pop-hd"><span>🛤️ 노선 연결</span><button type="button" class="x" data-act="claimCancel" aria-label="닫기">✕</button></div>' +
+      '<div class="tt-route-line">' + esc(CITIES[r.ai].ko) + ' <span style="color:#B08A52;">↔</span> ' + esc(CITIES[r.bi].ko) +
+        '<span style="font-size:12px;color:#8A7355;">' + r.n + '칸 · +' + ROUTE_PTS[r.n] + '점</span></div>' +
+      '<div class="tt-route-line" style="gap:4px;">' + badges + '</div>' +
+      '<div class="tt-opts"><div class="tt-optlab">낼 기차 카드 고르기 (' + esc(cur().name) + ' 손패)</div><div class="tt-optrow">' + opts + '</div></div>' +
+      '<div class="tt-pop-foot"><span class="note">' + note + '</span>' +
+        '<button type="button" class="tt-pbtn" data-act="claimCancel">취소</button>' +
+        '<button type="button" class="tt-pbtn pri" data-act="claimOk">' + (r.tunnel ? '터널 확인 →' : '연결하기') + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function tunnelPopHTML() {
+    var t = S.ui.tunnel; if (!t) return '';
+    var r = ROUTES[t.ri];
+    var cc = RC[t.o.card];
+    var flipped = tunnelAllFlipped(t);
+    var extra = flipped ? tunnelMatches(t) : null;
+    var cards = t.cards.map(function (c, i) {
+      if (!t.flips[i]) {
+        return '<button type="button" class="tt-tcard-flip" data-act="flip" data-k="' + i + '" style="background-image:url(assets/ttr/card-back-train.webp)" aria-label="' + (i + 1) + '번째 카드 뒤집기"></button>';
+      }
+      var k2 = RC[c];
+      var isMatch = t.o.allLoco ? (c === 'loco') : (c === 'loco' || c === t.o.card);
+      var bg = c === 'loco' ? 'linear-gradient(120deg,#D2473E 0%,#E59B36 30%,#E7C744 50%,#5BA866 68%,#4E88D2 85%,#8A5DA5 100%)' : ('linear-gradient(180deg,' + k2.bg + ',' + k2.solid + ')');
+      var ink = c === 'loco' ? '#fff' : k2.ink;
+      return '<div class="tt-tcard-flip revealed' + (isMatch ? ' match' : '') + '" style="background:' + bg + ';color:' + ink + ';">' +
+        '<span class="fc"><span class="ic" style="color:' + ink + '">' + trainGlyph() + '</span><span>' + (c === 'loco' ? '기관차' : k2.ko) + '</span>' +
+        '<span style="font-size:10px;opacity:.85;">' + (isMatch ? '같은 색!' : '해당 없음') + '</span></span></div>';
+    }).join('');
+    var tip;
+    if (!flipped) tip = '뒤집힌 카드를 하나씩 눌러 공개하세요 (' + t.flips.filter(function (v) { return v; }).length + ' / ' + t.cards.length + ')';
+    else tip = '같은 색·기관차 <b>' + extra + '장</b>이 나왔어요';
+    var res = '';
+    if (flipped) {
+      if (t.canPay) {
+        var pay = tunnelExtraPay(t);
+        res = '<div class="tt-t-res ok">추가 지불: ' + optChipHTML({ card: pay.card, c: pay.c, l: pay.l }) + ' → 건설할 수 있어요!</div>';
+      } else {
+        res = '<div class="tt-t-res bad">추가로 낼 카드가 부족해요 — 포기하면 낸 카드를 돌려받아요</div>';
+      }
+    }
+    return '<div class="tt-pop tt-tunnel" role="dialog" aria-label="터널 확인">' +
+      '<div class="tt-pop-hd"><span>🚇 터널 — 추가 카드 확인</span><button type="button" class="x" data-act="tunnelGive" aria-label="포기">✕</button></div>' +
+      '<div class="tt-pop-sub">' + esc(CITIES[r.ai].ko) + ' ↔ ' + esc(CITIES[r.bi].ko) + ' · ' + r.n + '칸 · 기본 카드: ' + optChipHTML(t.o) +
+        '<br>' + (t.o.allLoco ? '기관차만 냈으니 <b>공개된 기관차만</b> 추가로 내요.' : '같은 색(' + (t.o.card ? cc.ko : '') + ') 카드·기관차가 나오면 그만큼 <b>추가로</b> 내요.') + '</div>' +
+      '<div class="tt-tcards">' + cards + '</div>' +
+      '<div class="tt-t-flip-tip">' + tip + '</div>' +
+      res +
+      '<div class="tt-pop-foot"><span class="note">포기하면 낸 카드는 손패로 돌아오고 공개한 3장은 버림 덱으로 가요</span>' +
+        '<button type="button" class="tt-pbtn give" data-act="tunnelGive">포기</button>' +
+        '<button type="button" class="tt-pbtn pri" data-act="tunnelOk"' + (flipped && t.canPay ? '' : ' disabled') + '>건설</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function ticketPickPopHTML() {
+    var tp = S.ui.ticketPick; if (!tp) return '';
+    var cards = tp.cards.map(function (tid, k) { return pkCardHTML(tid, tp.sel[k], 'tpToggle', k); }).join('');
+    var cnt = tp.sel.filter(function (v) { return v; }).length;
+    return '<div class="tt-pop" role="dialog" aria-label="목적지 카드 고르기">' +
+      '<div class="tt-pop-hd"><span>🎫 목적지 카드 ' + tp.cards.length + '장 — 받을 카드를 고르세요</span><button type="button" class="x" data-act="tpCancel" aria-label="닫기">✕</button></div>' +
+      '<div class="tt-pick">' + cards + '</div>' +
+      '<div class="tt-pop-foot"><span class="note">최소 1장 · 안 고른 카드는 목적지 덱 맨 아래로 가요</span>' +
+        '<button type="button" class="tt-pbtn" data-act="tpCancel">취소</button>' +
+        '<button type="button" class="tt-pbtn pri" data-act="tpOk"' + (cnt ? '' : ' disabled') + '>선택한 ' + cnt + '장 받기</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function stationPopHTML() {
+    if (S.ui.stationCity === undefined || S.ui.stationCity === null) return '';
+    var ci = S.ui.stationCity, cost = stationCost();
+    var opts = (S.ui.stationOpts || []).map(function (o, k) {
+      return '<button type="button" class="tt-opt' + (S.ui.stationSel === k ? ' on' : '') + '" data-act="stSel" data-k="' + k + '">' + optChipHTML(o) + '</button>';
+    }).join('');
+    return '<div class="tt-pop small" role="dialog" aria-label="기차역 건설">' +
+      '<div class="tt-pop-hd"><span>🏛️ 기차역 건설 — ' + esc(CITIES[ci].ko) + '</span><button type="button" class="x" data-act="stCancel" aria-label="취소">✕</button></div>' +
+      '<div class="tt-pop-sub">' + (STATIONS_PER_PLAYER - cur().stationsLeft + 1) + '번째 기차역 · ' +
+        (cost === 1 ? '아무 색 기차 카드 1장' : '같은 색 기차 카드 ' + cost + '장') + ' (기관차는 어떤 색으로도 가능)' +
+        '<br>다른 사람이 놓은 노선에 기차역을 세우면, 게임 끝에 그 도시에 붙은 노선 1개를 내 노선처럼 이어 목적지를 달성할 수 있어요.</div>' +
+      '<div class="tt-opts"><div class="tt-optlab">낼 기차 카드 고르기</div><div class="tt-optrow">' + opts + '</div></div>' +
+      '<div class="tt-pop-foot"><span class="note">안 쓴 기차역 1개 = 게임 끝에 +4점</span>' +
+        '<button type="button" class="tt-pbtn" data-act="stCancel">취소</button>' +
+        '<button type="button" class="tt-pbtn pri" data-act="stOk">기차역 건설</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderPlay() {
+    var pops = '';
+    if (S.ui.claim) pops = claimPopHTML();
+    else if (S.ui.tunnel) pops = tunnelPopHTML();
+    else if (S.ui.ticketPick) pops = ticketPickPopHTML();
+    else if (S.ui.stationCity !== undefined && S.ui.stationCity !== null) pops = stationPopHTML();
+    return '<div class="tt-play">' +
+      '<div class="tt-main">' +
+        '<div class="tt-mapwrap">' +
+          '<div class="tt-mapbox">' + buildMapSVG({ interactive: true, stationMode: !!S.ui.stationMode }) + pops + '</div>' +
+          '<div class="tt-legend">' + legendHTML() + '</div>' +
+        '</div>' +
+        '<aside class="tt-side">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + '</aside>' +
+      '</div>' +
+      barHTML() +
+    '</div>';
+  }
+
+  /* ================= 22. 점수보기 · 최종 보드 ================= */
+  function ticketListStr(list) {
+    if (!list.length) return '없음';
+    return list.map(function (t) { return t.a + '→' + t.b + ' ' + t.pts; }).join(' · ');
+  }
+  function renderScore(preview) {
+    var fin = computeFinal();
+    var rows = fin.rows;
+    var sel = (S.ui && S.ui.scoreSel !== undefined && S.ui.scoreSel !== null && S.ui.scoreSel !== '') ? S.ui.scoreSel : rows[0].pi;
+    var winner = rows[0];
+    var wp = pc(winner.pi);
+    var second = rows[1];
+    var cards = rows.map(function (r) {
+      var p = S.players[r.pi], c = PLAYER_COLORS[p.colorIdx], s = r.s;
+      var isWin = r.rank === 1;
+      var tags = '';
+      if (isWin && !preview) tags += '<span class="tt-tag win">👑 우승</span>';
+      if (isWin && preview) tags += '<span class="tt-tag win">현재 1위</span>';
+      if (S.first === r.pi) tags += '<span class="tt-tag seat">🚩 선 플레이어</span>';
+      if (r.express) tags += '<span class="tt-tag">🚄 유럽 익스프레스</span>';
+      else tags += '<span class="tt-tag">최장 ' + s.longest + '칸</span>';
+      var expSub = r.express ? ('가장 긴 노선 ' + s.longest + '칸 · +10') : ('해당 없음 · 최장 ' + s.longest + '칸');
+      return '<div class="tt-rk' + (isWin ? ' win' : '') + (sel === r.pi ? ' sel' : '') + '" data-act="rankSel" data-pi="' + r.pi + '">' +
+        '<div class="tt-rk-top"><span class="tt-rk-medal">' + r.rank + '</span>' + tags + '</div>' +
+        '<div class="tt-rk-name"><i style="background:' + c.c + '"></i>' + esc(p.name) + '</div>' +
+        '<div class="tt-rk-total"><b>' + r.total + '</b><span>점</span><small>' + (preview ? '현재 점수' : '최종 점수') + '</small></div>' +
+        '<div class="tt-rk-list">' +
+          '<div class="tt-rk-item"><span class="k">🛤️ 노선</span><span class="v plus">' + fmtSigned(s.routePts) + '</span></div>' +
+          '<div class="tt-rk-sub">기차 ' + s.routeN + '칸 · ' + s.routeCnt + '개 노선</div>' +
+          '<div class="tt-rk-item"><span class="k">🎫 목적지 성공</span><span class="v plus">' + fmtSigned(s.ticket.ok) + '</span></div>' +
+          '<div class="tt-rk-sub">' + esc(ticketListStr(s.ticket.okList)) + '</div>' +
+          '<div class="tt-rk-item"><span class="k">🎫 목적지 실패</span><span class="v minus">' + fmtSigned(-s.ticket.fail) + '</span></div>' +
+          '<div class="tt-rk-sub">' + esc(ticketListStr(s.ticket.failList)) + '</div>' +
+          '<div class="tt-rk-item"><span class="k">🏛️ 안 쓴 기차역</span><span class="v plus">' + fmtSigned(s.stUnused * 4) + '</span></div>' +
+          '<div class="tt-rk-sub">' + s.stUnused + '개 × 4점 · ' + s.stBuilt + '개 건설' + (s.helpExtra.length ? ' · 노선 ' + s.helpExtra.length + '개 도움' : '') + '</div>' +
+          '<div class="tt-rk-item"><span class="k">🚄 유럽 익스프레스</span><span class="v ' + (r.express ? 'plus' : 'zero') + '">' + (r.express ? '+10' : '—') + '</span></div>' +
+          '<div class="tt-rk-sub">' + expSub + '</div>' +
+        '</div>' +
+        '<div class="tt-rk-foot"><span>총점</span><b>' + r.total + '</b></div>' +
+      '</div>';
+    }).join('');
+
+    var selP = S.players[sel] || S.players[winner.pi];
+    var selName = selP ? selP.name : '';
+    var banner;
+    if (preview) {
+      banner = '<div class="tt-win" style="background:linear-gradient(90deg,#F4F8FF,#DDEBFA);border-color:#A9C2E4;box-shadow:0 2px 0 #9BB4D4;">' +
+        '<span class="medal">📊</span>' +
+        '<div><b style="color:#2E5488;">지금까지의 점수 <em>' + winner.total + '점</em> — ' + esc(S.players[winner.pi].name) + '</b>' +
+        '<small>게임을 마치면 목적지 실패(−) · 안 쓴 기차역(+4) · 유럽 익스프레스(+10)까지 모두 반영해요</small></div>' +
+        '<div class="rp"><span>👥 ' + S.n + '명</span><span>🎫 진행 중</span></div>' +
+      '</div>';
+    } else {
+      banner = '<div class="tt-win">' +
+        '<span class="medal">🏆</span>' +
+        '<div><b>' + esc(S.players[winner.pi].name) + ' 우승! <em>' + winner.total + '점</em></b>' +
+        '<small>' + (winner.express ? ('가장 긴 노선 ' + winner.s.longest + '칸으로 유럽 익스프레스 +10') : ('목적지 ' + winner.doneCnt + '장 성공')) +
+        (second ? (' · 2위 ' + esc(S.players[second.pi].name) + ' ' + second.total + '점') : '') + '</small></div>' +
+        '<div class="rp"><span>👥 ' + S.n + '명 플레이</span><span>🚂 기차 45개씩</span><span>🏁 마지막 1라운드 종료</span></div>' +
+      '</div>';
+    }
+
+    var foot = preview
+      ? '<div class="tt-score-foot"><span class="tt-sf-hint">👆 플레이어 카드를 누르면 그 사람의 보드를 볼 수 있어요 · 진행 중 미리 보기예요</span>' +
+        '<button type="button" class="tt-final-btn" data-act="scoreBack" style="margin-left:auto;">↩ 플레이로 돌아가기</button>' +
+        '<button type="button" class="tt-final-btn pri" data-act="finalOpen" data-pi="' + sel + '">🗺️ ' + esc(selName) + '의 최종 보드 보기</button></div>'
+      : '<div class="tt-score-foot"><span class="tt-sf-hint">👆 플레이어 카드를 누르면 아래 버튼의 주인이 바뀌어요</span>' +
+        '<button type="button" class="tt-final-btn" data-act="finalOpen" data-pi="' + sel + '" style="margin-left:auto;">🗺️ ' + esc(selName) + '의 최종 보드 보기</button>' +
+        '<button type="button" class="tt-final-btn pri" data-act="scoreNew">🔄 새 게임</button></div>';
+
+    return '<div class="tt-score">' + banner + '<div class="tt-ranks">' + cards + '</div>' + foot + '</div>';
+  }
+
+  function finalBoardHTML(pi) {
+    var p = S.players[pi], c = PLAYER_COLORS[p.colorIdx];
+    var s = playerSummary(pi);
+    var tix = p.tickets.map(function (tid) {
+      var t = TICKETS[tid], done = !!s.ticket.status[tid];
+      return '<div class="tt-fk' + (done ? ' done' : ' miss') + '"><span>' + (t.long ? '장거리 ' : '') + esc(t.a) + ' → ' + esc(t.b) + '</span><b>' + (done ? '+' : '−') + t.pts + '</b></div>';
+    }).join('');
+    var helps = s.helpExtra.map(function (ri) { var r = ROUTES[ri]; return '<div class="tt-fk"><span>🏛️ ' + esc(CITIES[r.ai].ko) + ' ↔ ' + esc(CITIES[r.bi].ko) + ' (' + esc(S.players[S.owners[ri]].name) + ' 노선)</span><b>기차역으로 연결</b></div>'; }).join('');
+    return '<div class="tt-final"><div class="tt-final-in">' +
+      '<div class="tt-final-hd"><i style="width:14px;height:14px;border-radius:50%;background:' + c.c + ';display:inline-block;"></i>' +
+        esc(p.name) + '의 최종 보드 <span style="font-size:12px;color:#8A7355;font-weight:800;">— 내 기차 ' + s.routeN + '칸 · 노선 ' + s.routePts + '점 · 최장 ' + s.longest + '칸' + (s.express ? ' (+10)' : '') + '</span>' +
+        '<button type="button" class="x" data-act="finalClose">닫기 ✕</button></div>' +
+      '<div class="tt-final-body">' +
+        '<div class="tt-final-map">' + buildMapSVG({ scorePi: pi, assist: s.helpExtra }) + '</div>' +
+        '<div class="tt-final-side">' +
+          '<h4>🎫 목적지 카드 (' + p.tickets.length + '장)</h4>' + (tix || '<div class="tt-fk">목적지 카드가 없어요</div>') +
+          (helps ? '<h4>🏛️ 기차역으로 이은 노선</h4>' + helps : '') +
+          '<h4>📊 합계</h4>' +
+          '<div class="tt-fk"><span>🛤️ 노선</span><b>+' + s.routePts + '</b></div>' +
+          '<div class="tt-fk done"><span>🎫 목적지 성공</span><b>+' + s.ticket.ok + '</b></div>' +
+          '<div class="tt-fk miss"><span>🎫 목적지 실패</span><b>−' + s.ticket.fail + '</b></div>' +
+          '<div class="tt-fk"><span>🏛️ 안 쓴 기차역</span><b>+' + (s.stUnused * 4) + '</b></div>' +
+          '<div class="tt-fk"><span>🚄 유럽 익스프레스</span><b>' + (s.express ? '+10' : '—') + '</b></div>' +
+          '<div class="tt-fk" style="border-color:#D9AE5C;background:#FFF6DF;"><span style="font-weight:900;color:#6B3E0E;">총점</span><b style="font-size:16px;color:#B3561E;">' + (s.routePts + s.ticket.ok - s.ticket.fail + s.stUnused * 4 + (s.express ? 10 : 0)) + '점</b></div>' +
+        '</div>' +
+      '</div>' +
+    '</div></div>';
+  }
+
+  /* ================= 23. 렌더 · 이벤트 ================= */
+  function render() {
+    if (!els.root) return;
+    finalCache = null;
+    var html;
+    if (S.screen === 'setup') html = renderSetup();
+    else if (S.ui && S.ui.scorePreview) html = renderScore(true);
+    else if (S.screen === 'score') html = renderScore(false);
+    else if (S.phase === 'init') html = renderInit();
+    else html = renderPlay();
+    var overlay = '';
+    if (S.ui && S.ui.finalFor !== undefined && S.ui.finalFor !== null) overlay = finalBoardHTML(S.ui.finalFor);
+    els.root.innerHTML = headerHTML() + html + overlay +
+      '<div id="ttToast" class="tt-toast"' + (toastText ? '' : ' hidden') + '>' + esc(toastText || '') + '</div>';
+    rerenderToast();
+  }
+
+  function act(name, el, e) {
+    var k = el ? +(el.getAttribute('data-k') || 0) : 0;
+    switch (name) {
+      /* ---- 설정 ---- */
+      case 'count':
+        S.n = +(el.getAttribute('data-n') || 4);
+        if (S.first >= S.n) S.first = 0;
+        save(); render(); break;
+      case 'swatch': {
+        var pi = +(el.getAttribute('data-p') || 0), ci = +(el.getAttribute('data-c') || 0);
+        if (pi >= S.n) break;
+        var old = S.seats[pi].colorIdx, other = -1;
+        for (var j = 0; j < S.n; j++) if (j !== pi && S.seats[j].colorIdx === ci) other = j;
+        S.seats[pi].colorIdx = ci;
+        if (other >= 0) S.seats[other].colorIdx = old;
+        save(); render(); break;
+      }
+      case 'first': {
+        var fp = +(el.getAttribute('data-p') || 0);
+        if (fp < S.n) S.first = fp;
+        save(); render(); break;
+      }
+      case 'start': startGame(); break;
+      /* ---- 초기 목적지 ---- */
+      case 'initToggle': initToggle(k); break;
+      case 'initOk': initConfirm(); break;
+      /* ---- 플레이 ---- */
+      case 'open': takeOpen(+(el.getAttribute('data-i') || 0)); break;
+      case 'deck': takeDeck(); break;
+      case 'tickets': startDrawTickets(); break;
+      case 'station': toggleStationMode(); break;
+      case 'score':
+        S.ui.scorePreview = true;
+        S.ui.scoreSel = null;
+        render(); break;
+      case 'scoreBack':
+        S.ui.scorePreview = false; render(); break;
+      case 'scoreNew': newGame(); break;
+      case 'undo': undo(); break;
+      /* ---- 노선 연결 / 터널 ---- */
+      case 'claimSel': if (S.ui.claim) { S.ui.claim.sel = k; render(); } break;
+      case 'claimCancel': S.ui.claim = null; render(); break;
+      case 'claimOk': doClaim(); break;
+      case 'flip': flipTunnel(k); break;
+      case 'tunnelOk': tunnelBuild(); break;
+      case 'tunnelGive': tunnelGiveUp(); break;
+      /* ---- 목적지 뽑기 ---- */
+      case 'tpToggle': toggleTicketPick(k); break;
+      case 'tpOk': confirmTicketPick(); break;
+      case 'tpCancel': cancelTicketPick(); break;
+      /* ---- 기차역 ---- */
+      case 'stSel': S.ui.stationSel = k; render(); break;
+      case 'stOk': confirmStation(); break;
+      case 'stCancel': cancelStation(); break;
+      /* ---- 점수보기 ---- */
+      case 'rankSel': S.ui.scoreSel = +(el.getAttribute('data-pi') || 0); render(); break;
+      case 'finalOpen': S.ui.finalFor = +(el.getAttribute('data-pi') || 0); render(); break;
+      case 'finalClose': S.ui.finalFor = null; render(); break;
+    }
+  }
+
+  function onRootClick(e) {
+    var tgt = e.target;
+    if (!tgt || !tgt.closest) return;
+    var hdr = tgt.closest('[data-bg-hdr]');
+    if (hdr) {
+      if (!window.BG_APP) {
+        var h = hdr.getAttribute('data-bg-hdr');
+        if (h === 'new') newGame();
+        else if (h === 'manual') { /* 텍스트 설명서는 app.js 없이 생략 */ }
+      }
+      return;
+    }
+    var el = tgt.closest('[data-act]');
+    if (el) {
+      if (el.disabled) return;
+      act(el.getAttribute('data-act'), el, e);
+      return;
+    }
+    var svg = els.root.querySelector('svg.map-svg');
+    if (svg && svg.contains(tgt)) {
+      if (S.ui && S.ui.stationMode) {
+        var ci2 = nearestCityAt(svg, e);
+        if (ci2 >= 0) pickStationCity(ci2);
+        return;
+      }
+      if (S.screen === 'play' && !S.ui.scorePreview && !S.ui.claim && !S.ui.tunnel && !S.ui.ticketPick) {
+        var ri2 = nearestRouteAt(svg, e);
+        if (ri2 >= 0) openClaim(ri2);
+      }
+      return;
+    }
+  }
+
+  function onRootInput(e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute('data-act') === 'name') {
+      var i = +(t.getAttribute('data-p') || 0);
+      if (S.seats[i]) { S.seats[i].name = t.value.slice(0, 10); save(); }
+    }
+  }
+
+  function onKey(e) {
+    if (!els.root || !els.root.isConnected) return;
+    if (e.key === 'Escape') {
+      if (S.ui.finalFor !== undefined && S.ui.finalFor !== null) { S.ui.finalFor = null; render(); }
+      else if (S.ui.claim) { S.ui.claim = null; render(); }
+      else if (S.ui.ticketPick) { cancelTicketPick(); }
+      else if (S.ui.stationCity !== undefined && S.ui.stationCity !== null) { S.ui.stationCity = null; render(); }
+      else if (S.ui.stationMode) { S.ui.stationMode = false; render(); }
+      else if (S.ui.scorePreview) { S.ui.scorePreview = false; render(); }
+    }
+  }
+
+  /* ================= 24. 텍스트 설명서 (PDF 뷰어가 연결되기 전에도 동작) ================= */
+  var MANUAL =
+    '<h2>티켓 투 라이드: 유럽 — 규칙 요약</h2>' +
+    '<p>각자 기차 45개 · 기차역 3개 · 기차 카드 4장으로 시작해요. 유럽 47개 도시 사이 101개 노선을 이어 목적지 카드를 달성하고, 남은 기차가 2개 이하가 되면 마지막 한 바퀴를 돌고 게임이 끝나요.</p>' +
+    '<h3>준비</h3>' +
+    '<ul>' +
+    '<li>기차 카드 110장(8색 × 12장 + 기관차 14장). 각자 4장을 받고, 앞면 5장을 공개해요. <b>앞면에 기관차가 3장 이상이면 5장을 모두 버리고 새로 5장을 깔아요.</b></li>' +
+    '<li>목적지 카드는 장거리 6장 + 일반 40장. 각자 <b>장거리 1장 + 일반 3장</b>을 받고 <b>최소 2장</b>(4장 모두 가능)을 골라요. 고르지 않은 카드는 이번 판에서 제외돼요.</li>' +
+    '</ul>' +
+    '<h3>차례에 하는 일 (네 가지 중 하나)</h3>' +
+    '<ul>' +
+    '<li><b>기차 카드 뽑기</b> — 공개 5장 또는 덱에서 최대 2장. <b>공개된 기관차를 가져가면 1장만 뽑고 차례가 끝나요.</b> 덱에서 우연히 기관차가 나오면 2장까지 뽑을 수 있어요. 가져간 자리는 즉시 채워요.</li>' +
+    '<li><b>노선 연결</b> — 노선과 같은 색(회색은 아무 한 색) 카드를 칸수만큼 내요. 기관차는 어떤 색으로도 낼 수 있어요.</li>' +
+    '<li><b>목적지 카드 뽑기</b> — 목적지 덱에서 3장을 뽑아 <b>1~3장</b>을 골라요. 안 고른 카드는 덱 맨 아래로 가요.</li>' +
+    '<li><b>기차역 건설</b> — 역이 없는 도시에 세워요. 1번째=아무 색 1장, 2번째=같은 색 2장, 3번째=같은 색 3장. 한 도시에 1개, 한 사람 최대 3개.</li>' +
+    '</ul>' +
+    '<h3>터널 · 페리 · 이중 노선</h3>' +
+    '<ul>' +
+    '<li><b>터널</b>: 기본 카드를 낸 뒤 덱에서 3장을 공개해요. 낸 색과 같은 카드(기관차 포함)가 나온 장수만큼 같은 색 카드를 더 내야 해요. 기관차만 냈다면 공개된 기관차만큼만 더 내요. 못 내면 포기하고 낸 카드를 돌려받아요(차례는 끝나요).</li>' +
+    '<li><b>페리</b>: 노선에 그려진 기관차 수만큼은 반드시 기관차 카드를 넣어야 해요. 나머지는 같은 색 카드.</li>' +
+    '<li><b>이중 노선</b>: <b>2~3인 플레이에서는 한쪽 길이 차면 반대쪽 길은 잠겨요.</b> 4~5인은 둘 다 쓸 수 있어요.</li>' +
+    '</ul>' +
+    '<h3>점수</h3>' +
+    '<ul>' +
+    '<li>노선: 1칸 1점 · 2칸 2점 · 3칸 4점 · 4칸 7점 · 6칸 15점 · 8칸 21점</li>' +
+    '<li>목적지: 이으면 +점수, 못 이으면 −점수. 건설한 기차역에 붙은 다른 사람 노선 1개를 내 노선처럼 이어 쓸 수 있어요.</li>' +
+    '<li>안 쓴 기차역 1개당 +4점 · 가장 긴 연속 노선 +10점(유럽 익스프레스, 동점이면 모두 +10)</li>' +
+    '<li>동점이면 목적지 카드를 더 많이 이은 사람, 그래도 같으면 안 쓴 기차역이 많은 사람이 이겨요.</li>' +
+    '</ul>' +
+    '<div class="note">📖 원본 한국어 규칙서 PDF(8쪽)는 앱의 설명서 뷰어에서 그대로 볼 수 있어요.</div>';
+
+  /* ================= 25. 마운트 / 모듈 등록 ================= */
+  function mount(container, cbs) {
+    injectCSS();
+    els.root = container;
+    container.className = 'tt-root has-hdr';
+    if (!S) {
+      var saved = loadSaved();
+      S = saved || blankState();
+    }
+    S.ui = S.ui || {};
+    if (!S.history) S.history = [];
+    if (!container.__ttBound) {
+      container.addEventListener('click', onRootClick);
+      container.addEventListener('input', onRootInput);
+      document.addEventListener('keydown', onKey);
+      container.__ttBound = true;
+    }
+    render();
+    return {
+      getState: function () { return S; },
+      setState: function (st) { S = st; S.ui = S.ui || {}; S.history = S.history || []; render(); },
+      controller: { render: render }
+    };
+  }
+  function newGame() {
+    clearSaved();
+    hideToast();
+    if (els.root) els.root.classList.remove('tt-hasfinal');
+    S = blankState();
+    if (els.root) render();
+  }
+
+  window.BG_GAMES['ttr-europe'] = {
+    id: 'ttr-europe',
+    title: '티켓 투 라이드: 유럽',
+    icon: '🚂',
+    manual: MANUAL,
+    mount: mount,
+    newGame: newGame,
+    _debug: {
+      CITIES: CITIES, ROUTES: ROUTES, TICKETS: TICKETS, RC: RC, PLAYER_COLORS: PLAYER_COLORS,
+      getState: function () { return S; },
+      setState: function (st) { S = st; S.ui = S.ui || {}; S.history = S.history || []; finalCache = null; if (els.root) render(); },
+      computeFinal: computeFinal,
+      startGame: startGame
+    }
+  };
+})();

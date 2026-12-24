@@ -88,55 +88,20 @@
     return { id: 'n' + i, req: { white: d[0], blue: d[1], green: d[2], red: d[3], black: d[4] }, pv: 3 };
   });
 
-  /* ================= 귀족 일러스트 (르네상스풍 초상/문장 SVG) ================= */
-  var NOBLE_ROBES = [
-    ['#b8384a', '#8a2436'], ['#2f66c8', '#1c4596'], ['#1f8a5a', '#136340'], ['#9a6a1a', '#6f4a0e'], ['#4a3f9a', '#2f2770'],
-    ['#c2603a', '#94411f'], ['#2a7f88', '#1b5a61'], ['#7a3d8f', '#552666'], ['#3f6b3a', '#2a4c27'], ['#9a4a6a', '#6e2f49']
-  ];
-
-  function nobleSvg(idx, size) {
-    var s = size || 48;
-    var rb = NOBLE_ROBES[idx % NOBLE_ROBES.length];
-    var v = idx % 5;
-    var head = '', hat = '', back = '';
-    // 얼굴 공통
-    var face = '<ellipse cx="32" cy="28.5" rx="9" ry="10" fill="#f7d3ab"/>' +
-      '<circle cx="28.4" cy="27.8" r="1.15" fill="#3a2a1a"/><circle cx="35.6" cy="27.8" r="1.15" fill="#3a2a1a"/>' +
-      '<path d="M29.4 33 Q32 34.6 34.6 33" stroke="#a55a44" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="27.4" cy="30.4" r="1.5" fill="#f2a998" opacity=".55"/><circle cx="36.6" cy="30.4" r="1.5" fill="#f2a998" opacity=".55"/>';
-    if (v === 0) { // 왕 — 왕관 + 수염
-      back = '<path d="M22.5 27 C22 17 42 17 41.5 27 C40 21.5 36 20 32 20 C28 20 24 21.5 22.5 27 Z" fill="#6b4a2a"/>' +
-        '<path d="M25 31.5 Q32 43 39 31.5 Q36 34.4 32 34.4 Q28 34.4 25 31.5 Z" fill="#6b4a2a"/>';
-      hat = '<path d="M21.5 17.5 L23.5 8.5 L27.5 13.5 L32 6 L36.5 13.5 L40.5 8.5 L42.5 17.5 Z" fill="#f5c63c" stroke="#b58718" stroke-width="1.2" stroke-linejoin="round"/>' +
-        '<rect x="21.5" y="17" width="21" height="3.2" rx="1.2" fill="#e0a91f" stroke="#b58718" stroke-width=".8"/>' +
-        '<circle cx="32" cy="12.4" r="1.8" fill="#d8394a"/><circle cx="26.6" cy="14.8" r="1.2" fill="#2f6fe0"/><circle cx="37.4" cy="14.8" r="1.2" fill="#1f9d63"/>';
-    } else if (v === 1) { // 여왕 — 티아라 + 긴 머리 + 목걸이
-      back = '<path d="M21 31 C19 18 26 15.5 32 15.5 C38 15.5 45 18 43 31 L45.5 41 C42 38.6 40.5 33 40.5 26 C38 21.8 26 21.8 23.5 26 C23.5 33 22 38.6 18.5 41 Z" fill="#3a2a44"/>' +
-        '<path d="M24 43 Q32 48 40 43" stroke="#f5c63c" stroke-width="1.6" fill="none"/><circle cx="32" cy="46.5" r="1.7" fill="#d8394a"/>';
-      hat = '<path d="M24.5 19.5 L26.5 13 L29.5 17 L32 11 L34.5 17 L37.5 13 L39.5 19.5 Z" fill="#f5c63c" stroke="#b58718" stroke-width="1"/>';
-    } else if (v === 2) { // 주교 — 미트라 + 십자
-      back = '<path d="M22.5 27 C22 19 42 19 41.5 27 L41.5 30 H22.5 Z" fill="#b9b2a2"/>';
-      hat = '<path d="M24 20 C24 7.5 40 7.5 40 20 Z" fill="#f8f3e6" stroke="#c9b98f" stroke-width="1.2"/>' +
-        '<path d="M32 10.5 V18.5 M29 13.5 H35" stroke="#d8a92c" stroke-width="1.6"/>';
-    } else if (v === 3) { // 기사 — 투구 + 깃털
-      back = '<path d="M22 27 C22 14.5 42 14.5 42 27 L42 31 H22 Z" fill="#98a4b9" stroke="#5d6a80" stroke-width="1.2"/>' +
-        '<rect x="22" y="19.5" width="20" height="3.2" fill="#6f7d94"/>' +
-        '<path d="M29 15 C31 8 42 6.5 45 14 C41 12.6 37 14.2 35 17.4 Z" fill="#d8394a"/>';
-    } else { // 귀부인 — 넓은 모자 + 부채
-      back = '<path d="M20.5 25 C20.5 15 43.5 15 43.5 25 Z" fill="#3d2f5c"/>' +
-        '<ellipse cx="32" cy="18" rx="14.5" ry="3.4" fill="#5a4786"/>' +
-        '<path d="M40 46 L49 38 L51 42 L44 49 Z" fill="#f5c63c" stroke="#b58718" stroke-width=".8"/>';
-    }
-    var collar = '<path d="M10.5 60 C12.5 47 22 42.5 32 42.5 C42 42.5 51.5 47 53.5 60 Z" fill="' + rb[0] + '"/>' +
-      '<path d="M26 42.5 L32 51.5 L38 42.5 Z" fill="' + rb[1] + '"/>' +
-      '<rect x="28.6" y="37.5" width="6.8" height="7.5" rx="3" fill="#e8b88a"/>';
-    return '<svg viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true">' +
-      '<circle cx="32" cy="32" r="30.4" fill="#fffdf3" stroke="#d8b24c" stroke-width="2.4"/>' +
-      '<circle cx="32" cy="32" r="26.2" fill="none" stroke="#efd899" stroke-width="1"/>' +
-      '<path d="M32 32 L32 3 A29 29 0 0 1 60 24 Z" fill="#fdf2cf" opacity=".6"/>' +
-      '<path d="M32 32 L4 24 A29 29 0 0 0 32 61 Z" fill="#fbf1d6" opacity=".55"/>' +
-      collar + back + face + hat +
-      '<circle cx="32" cy="32" r="26.2" fill="none" stroke="#c99a2e" stroke-width="1" opacity=".35"/></svg>';
+  /* ================= 귀족 일러스트 (르네상스 유화풍 B안 10종 · 원형 금테 메달리온) =================
+     assets/nobles/n{0..9}.webp (256×256) — 왕 n4 · 여왕 n8 · 공작 n0 · 귀부인 n7 · 신사 n5
+     갑옷·긴 수염 남성 n1 · 붉은 모자 남성 n2 · 두건·베일 여인 n3 · 붉은 머리 여성 n6 · 흰 높은 모자 노인 n9 */
+  var NOBLE_ART_DIR = 'assets/nobles/';
+  var nobleArtPreloaded = false;
+  function nobleArtUrl(idx) { return NOBLE_ART_DIR + 'n' + idx + '.webp'; }
+  function preloadNobleArt() {
+    if (nobleArtPreloaded || typeof Image === 'undefined') return;
+    nobleArtPreloaded = true;
+    for (var i = 0; i < 10; i++) { var im = new Image(); im.src = nobleArtUrl(i); }
+  }
+  function nobleMedallion(idx, size) {
+    var s = size || 46;
+    return '<span class="nmedal" style="width:' + s + 'px;height:' + s + 'px;background-image:url(\'' + nobleArtUrl(idx) + '\')" aria-hidden="true"></span>';
   }
 
   /* ================= 도우미 ================= */
@@ -240,8 +205,7 @@
 .sp-noble .npts small{font-size:9px;font-weight:800;color:#a8873a;margin-left:1px;}
 .sp-noble .nreq{display:flex;flex-wrap:wrap;gap:1px 2px;}
 .sp-noble .nreq span{display:inline-flex;align-items:center;gap:0;font-size:11px;font-weight:900;color:#4a3d16;background:rgba(255,255,255,.62);border-radius:5px;padding:0 2px;line-height:1.25;}
-.sp-noble.qual{border-color:#f0a000;background:linear-gradient(180deg,#fffbe8,#ffe7a0);box-shadow:0 0 0 2px #ffd257,0 0 14px rgba(255,170,0,.7),0 2px 0 #d9b855;animation:spnob 1.5s ease-in-out infinite;}
-@keyframes spnob{0%,100%{box-shadow:0 0 0 2px #ffd257,0 0 8px rgba(255,170,0,.5),0 2px 0 #d9b855;}50%{box-shadow:0 0 0 3px #ffd257,0 0 18px rgba(255,170,0,.9),0 2px 0 #d9b855;}}
+.sp-noble.qual{border-color:#f0a000;background:linear-gradient(180deg,#fffbe8,#ffe7a0);box-shadow:0 0 0 2px #ffd257,0 0 10px rgba(255,170,0,.55),0 2px 0 #d9b855;}
 .sp-noble .nqual{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);background:#d97400;color:#fff;font-size:8.5px;font-weight:900;border-radius:999px;padding:1px 6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3);}
 .bg-sp-row{flex:1 1 0;min-height:0;display:flex;gap:6px;align-items:stretch;}
 .sp-deck{flex:0 0 66px;border-radius:11px;border:2px solid #23346b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 3px 0 #0f1f4e;position:relative;}
@@ -264,8 +228,7 @@
 .sp-cost-chip{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:900;line-height:1.05;}
 .sp-card .clvl{position:absolute;right:5px;bottom:4px;font-size:9px;font-weight:900;color:rgba(30,40,70,.55);background:rgba(255,255,255,.6);border-radius:5px;padding:0 4px;}
 .sp-card .canbuy{position:absolute;top:3px;left:50%;transform:translateX(-50%);background:#12903f;color:#fff;font-size:10px;font-weight:900;padding:1px 8px;border-radius:999px;box-shadow:0 2px 4px rgba(0,0,0,.28);white-space:nowrap;}
-.sp-card.affordable{border:4px solid #0f9d4e;box-shadow:0 0 0 2px #86efac,0 0 18px rgba(24,180,90,.65),0 3px 0 rgba(20,30,60,.2);animation:spglow 1.6s ease-in-out infinite;}
-@keyframes spglow{0%,100%{box-shadow:0 0 0 2px #86efac,0 0 10px rgba(24,180,90,.45),0 3px 0 rgba(20,30,60,.2);}50%{box-shadow:0 0 0 3px #86efac,0 0 22px rgba(24,180,90,.85),0 3px 0 rgba(20,30,60,.2);}}
+.sp-card.affordable{border:4px solid #0f9d4e;box-shadow:0 0 0 2px #86efac,0 0 10px rgba(24,180,90,.45),0 3px 0 rgba(20,30,60,.2);}
 .sp-card.sel{outline:3px solid #ff9d00;outline-offset:-1px;transform:translateY(-2px);}
 .sp-card:active{transform:scale(.97);}
 
@@ -303,8 +266,7 @@
 .tokc{flex:1 1 0;min-width:0;height:50px;max-width:56px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f4f7fc;border:2px solid #c6d2e6;line-height:1;padding:0;}
 .tokc b{font-size:15px;font-weight:900;line-height:1;margin-top:-1px;}
 .tokc.zero{opacity:.32;}
-.tokc.ret{border-color:#ff7a00;background:#fff1dc;box-shadow:0 0 0 2px #ffb35c;animation:retp 1s ease-in-out infinite;cursor:pointer;}
-@keyframes retp{0%,100%{box-shadow:0 0 0 2px #ffb35c;}50%{box-shadow:0 0 0 4px #ffd699;}}
+.tokc.ret{border-color:#ff7a00;background:#fff1dc;box-shadow:0 0 0 3px #ffb35c;cursor:pointer;}
 .bonc{flex:1 1 0;min-width:0;height:50px;max-width:56px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffffff,#eef2fa);border:2px solid #c6d2e6;border-bottom-width:4px;line-height:1;}
 .bonc b{font-size:15px;font-weight:900;line-height:1;margin-top:-1px;}
 .bonc.zero{opacity:.34;}
@@ -353,59 +315,131 @@
 .sp-np-opt b{color:#8a6408;font-size:13px;white-space:nowrap;}
 .sp-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;}
 
-/* ── 설정 화면 (따뜻한 카드형) ── */
-.sp-setup{flex:1 1 auto;min-height:0;display:flex;padding:2px 2px 7px;overflow:hidden;}
-.sp-setup-wrap{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,704px) minmax(0,1fr);gap:12px;min-height:0;}
-.sp-set-left,.sp-set-right{display:flex;flex-direction:column;gap:8px;min-height:0;}
-.sp-scard{background:#fffdf7;border:1.5px solid #e3dcc9;border-radius:14px;box-shadow:0 2px 0 rgba(70,60,30,.05);padding:9px 13px 10px;}
-.sp-scard-h{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14.5px;color:#2b3f58;margin-bottom:6px;white-space:nowrap;}
-.sp-scard-h small{font-weight:700;color:#7c8674;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;}
-.sp-num{width:20px;height:20px;border-radius:50%;background:#b98a2c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;flex:none;}
-.sp-hero{display:flex;align-items:center;gap:10px;padding:8px 13px;}
-.sp-hero h2{margin:0;font-size:25px;color:#2b3f58;letter-spacing:-.5px;line-height:1.1;}
-.sp-hero .sub{font-size:12.5px;color:#7c8674;font-weight:800;margin-top:2px;}
-.sp-hero .desc{margin-left:auto;font-size:12px;color:#6b7666;font-weight:700;text-align:right;line-height:1.4;}
-.sp-cnt-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
-.sp-cntbtn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 6px;border-radius:12px;border:1.5px solid #ddd5c1;background:#fffdf7;}
-.sp-cntbtn b{font-size:15px;font-weight:800;color:#33493c;}
-.sp-cntbtn small{font-size:11px;color:#7b8b80;font-weight:700;}
-.sp-cntbtn.on{border-color:#b98a2c;background:#fff3d6;box-shadow:0 0 0 2px rgba(185,138,44,.2);}
-.sp-cntbtn.on b{color:#7a5510;}
-.sp-names{display:flex;gap:9px;}
-.sp-namebox{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;border:1.5px solid #ddd5c1;border-radius:10px;padding:3px 8px;background:#fffefa;}
-.sp-namebox .ndot{width:9px;height:9px;border-radius:50%;flex:none;}
-.sp-namebox input{flex:1 1 auto;min-width:0;width:100%;border:none;outline:none;background:transparent;font-family:inherit;font-size:14px;font-weight:700;color:#2d4236;padding:4px 0;}
-.sp-namebox input::placeholder{color:#a9b3a5;}
-.sp-namebox .tag{font-size:10px;color:#8a9484;font-weight:700;white-space:nowrap;}
-.sp-snote{font-size:12px;color:#5d6b62;font-weight:700;line-height:1.55;background:#fbf7ea;border:1.5px dashed #e2d4b4;border-radius:12px;padding:7px 11px;}
-.sp-snote b{color:#8a5a0a;}
-.sp-snote .sep{color:#c9b98f;margin:0 3px;}
-.sp-set-actions{display:flex;gap:8px;align-items:center;margin-top:auto;}
-.sp-startbtn{flex:1 1 auto;height:50px;border-radius:14px;font-size:18px;font-weight:900;border:2px solid #8a5a0a;background:linear-gradient(180deg,#e0a02a,#c07e10);color:#fff;box-shadow:0 3px 0 #8a5a0a,0 5px 12px rgba(120,80,10,.25);letter-spacing:-.2px;}
-.sp-startbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #8a5a0a;}
-.sp-resumebtn{height:50px;padding:0 16px;border-radius:14px;font-size:13.5px;font-weight:900;border:2px solid #d3c6aa;background:#fffdf7;color:#5a4b30;box-shadow:0 3px 0 #e2d7c2;}
-.sp-nprev-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
-.sp-nprev{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 2px;border-radius:10px;background:#fbf8ee;border:1px solid #eee7d6;}
-.sp-nprev .nreq{display:flex;flex-wrap:wrap;justify-content:center;gap:1px;font-size:10px;font-weight:900;color:#4a3d16;}
+/* ── 설정 화면 (v2.2 — 플레이어별 도우미 표시 · 전체 적용 바) ── */
+.bg-sp-root .nmedal{display:block;flex:none;border-radius:50%;background-color:#fffdf3;background-position:50% 50%;background-size:cover;background-repeat:no-repeat;border:2.4px solid #d8b24c;box-shadow:inset 0 0 0 1.5px rgba(255,253,243,.92),0 1px 2px rgba(90,60,10,.32);}
+.sp-setup{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:7px;padding:2px 2px 0;overflow:hidden;}
+.sp-scard{background:#FFFDF7;border:1.5px solid #E3DCC9;border-radius:14px;box-shadow:0 2px 0 rgba(70,60,30,.05);padding:8px 11px 9px;}
+.sp-scard-h{flex:0 0 24px;display:flex;align-items:center;gap:7px;font-weight:900;font-size:14px;color:#2B3F58;margin-bottom:6px;white-space:nowrap;min-width:0;}
+.sp-scard-h small{font-weight:700;color:#7C8674;font-size:11px;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.sp-num{width:20px;height:20px;border-radius:50%;background:#b98a2c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:900;flex:none;}
+
+/* 1) 히어로 + 인원 선택 (한 줄) */
+.sp-topcard{flex:0 0 58px;display:flex;align-items:center;gap:10px;min-width:0;padding:0 12px 0 13px;background:#FFFDF7;border:1.5px solid #E3DCC9;border-radius:14px;box-shadow:0 2px 0 rgba(70,60,30,.06);}
+.sp-hero{display:flex;align-items:center;gap:9px;min-width:0;}
+.sp-hero-tx{display:flex;flex-direction:column;min-width:0;}
+.sp-hero-tx b{font-size:22px;font-weight:900;line-height:1.05;color:#2B3F58;letter-spacing:-.5px;white-space:nowrap;}
+.sp-hero-tx small{font-size:11.5px;font-weight:800;color:#7C8674;margin-top:2px;white-space:nowrap;}
+.sp-cntwrap{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;}
+.sp-cntlab{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:900;color:#8A6A2E;background:#FFF3D6;border:1px solid #E3C98A;border-radius:999px;padding:2px 9px 2px 3px;white-space:nowrap;}
+.sp-cntlab i{width:16px;height:16px;border-radius:50%;background:#B98A2C;color:#fff;font-style:normal;font-size:10px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;line-height:1;}
+.sp-cntbtns{display:flex;gap:7px;}
+.sp-cntbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.15;padding:3px 10px;min-width:120px;border-radius:11px;border:1.5px solid #DDD5C1;background:#FFFDF7;}
+.sp-cntbtn b{font-size:14px;font-weight:900;color:#33493C;}
+.sp-cntbtn small{font-size:9.5px;font-weight:700;color:#7B8B80;white-space:nowrap;}
+.sp-cntbtn.on{border-color:#B98A2C;background:#FFF3D6;box-shadow:0 0 0 2px rgba(185,138,44,.2);}
+.sp-cntbtn.on b{color:#7A5510;}
+
+/* 본문 2열 */
+.sp-mainrow{flex:1 1 auto;min-height:0;display:flex;gap:9px;}
+.sp-maincard{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;padding:8px 11px 9px;background:#FFFDF7;border:1.5px solid #E3DCC9;border-radius:14px;box-shadow:0 2px 0 rgba(70,60,30,.06);}
+.sp-cardhd{flex:0 0 24px;display:flex;align-items:center;gap:7px;min-width:0;font-size:14px;font-weight:900;color:#2B3F58;white-space:nowrap;}
+.sp-cardhd .hic{font-size:15px;line-height:1;flex:none;}
+.sp-cardhd small{font-size:11px;font-weight:700;color:#7C8674;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+
+/* 2-a) 전체 적용 바 */
+.sp-gbar{flex:0 0 58px;display:flex;align-items:stretch;gap:7px;min-width:0;padding:5px 7px;background:#FBF4E4;border:1.5px solid #E8D7B4;border-radius:12px;}
+.sp-gbar-lab{flex:0 0 86px;display:flex;flex-direction:column;justify-content:center;gap:1px;padding-left:2px;}
+.sp-gbar-lab b{font-size:12.5px;font-weight:900;color:#7A5510;white-space:nowrap;display:flex;align-items:center;gap:3px;}
+.sp-gbar-lab span{font-size:9.5px;font-weight:800;color:#9A8466;line-height:1.25;white-space:nowrap;}
+.sp-gbtn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 8px;border-radius:10px;border:1.5px solid #E0D2B8;background:#FFFDF7;text-align:left;color:#3B2C1C;box-shadow:0 1.5px 0 rgba(120,90,40,.08);}
+.sp-gbtn-l1{display:flex;align-items:center;gap:5px;min-width:0;}
+.sp-okey{width:10px;height:10px;border-radius:3px;flex:none;background:var(--oc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);}
+.sp-gbtn-l1 b{font-size:13.5px;font-weight:900;white-space:nowrap;letter-spacing:-.2px;}
+.sp-gbtn-l1 .pill{margin-left:auto;flex:none;font-size:10px;font-weight:900;border-radius:999px;padding:1.5px 7px;white-space:nowrap;background:#EFE4D1;color:#8B7555;}
+.sp-gbtn-l2{display:flex;align-items:center;gap:5px;padding-left:15px;min-width:0;}
+.sp-pips{display:flex;gap:3px;flex:none;}
+.sp-pips i{width:13px;height:13px;border-radius:50%;background:#F1E9DA;border:1px solid #DCCFB8;color:#B3A48B;font-style:normal;font-size:8px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
+.sp-pips i.on{background:var(--c);border-color:rgba(0,0,0,.18);color:#fff;}
+.sp-gbtn .hint{font-size:9px;font-weight:800;color:#9A8466;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-gbtn.part{border-color:#E0A21A;background:#FFF8E8;box-shadow:0 0 0 1.5px rgba(224,162,26,.18);}
+.sp-gbtn.part .pill{background:#E8963A;color:#fff;}
+.sp-gbtn.all{border-color:#4E9E5E;background:#EEF7E8;box-shadow:0 0 0 1.5px rgba(78,158,94,.16);}
+.sp-gbtn.all .pill{background:#3F9553;color:#fff;}
+.sp-gbtn.off{border-color:#E0D2B8;background:#FFFDF7;}
+.sp-gbtn:active{transform:translateY(1px);}
+
+/* 2-b) 플레이어별 행 */
+.sp-rows{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px;}
+.sp-prow{flex:1 1 0;min-height:0;max-height:116px;min-width:0;display:flex;align-items:center;gap:7px;padding:4px 9px;border-radius:12px;border:1.5px solid #E7DAC2;border-left:5px solid var(--pcol);background:linear-gradient(90deg,var(--psoft) 0%,#FFFDF7 48%);box-shadow:0 2px 0 rgba(120,90,40,.07);}
+.sp-pname{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.sp-name-line{position:relative;display:flex;align-items:center;gap:6px;height:33px;min-width:0;border:1.5px solid #DDD5C1;border-radius:10px;background:#FFFEFA;padding:0 7px;}
+.sp-name-line:focus-within{border-color:#B98A2C;box-shadow:0 0 0 2px rgba(185,138,44,.18);}
+.sp-name-line .ndot{width:15px;height:15px;border-radius:50%;flex:none;padding:0;border:0;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(0,0,0,.18);cursor:pointer;}
+.sp-name-line .ndot:focus-visible{outline:2px solid #B98A2C;outline-offset:2px;}
+.sp-name-line input{flex:1 1 auto;min-width:0;border:none;outline:none;background:transparent;font-family:inherit;font-size:15px;font-weight:900;color:#2D4236;padding:0;}
+.sp-name-line input::placeholder{color:#a9b3a5;font-weight:700;}
+.sp-name-line .tag{flex:none;font-size:9.5px;font-weight:900;color:#8A7A62;background:#F4ECDD;border:1px solid #E5D7BD;border-radius:999px;padding:1px 6px;white-space:nowrap;}
+.sp-status{font-size:10px;font-weight:800;color:#8E7A5E;padding-left:5px;white-space:nowrap;}
+.sp-status.s-on{color:#2F8548;}
+.sp-status.s-mid{color:#B7760A;}
+.sp-status.s-off{color:#A3937B;}
+.sp-chips{flex:0 0 auto;display:flex;gap:5px;margin-left:auto;}
+.sp-chip{flex:0 0 auto;width:104px;height:44px;display:flex;align-items:center;gap:4px;padding:0 6px;border-radius:11px;border:2px dashed #D3C5AC;background:#FBF7EF;color:#9A8A72;text-align:left;}
+.sp-chip .cico{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;line-height:1;background:#EFE7D8;border:1px dashed #C9BBA1;color:#A3937B;}
+.sp-chip .clab{font-size:13px;font-weight:900;white-space:nowrap;letter-spacing:-.25px;}
+.sp-chip .cst{margin-left:auto;flex:none;font-size:10px;font-weight:900;border-radius:6px;padding:1px 3px;background:#E9DFCE;color:#8B7555;line-height:1.25;}
+.sp-chip.on{border:2px solid var(--oc);background:var(--os);color:#33251A;box-shadow:0 2px 0 rgba(120,90,40,.16);}
+.sp-chip.on .cico{background:var(--oc);border:1.5px solid var(--oc);color:#fff;}
+.sp-chip.on .clab{color:#33251A;}
+.sp-chip.on .cst{background:var(--oc);color:var(--cink,#fff);}
+.sp-chip:active{transform:translateY(1px);}
+.sp-footnote{flex:0 0 18px;display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:#8E7A5E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:auto;}
+.sp-footnote b{color:#7A5510;font-weight:900;}
+
+/* 색 팔레트 팝업 */
+.sp-palette{position:absolute;top:calc(100% + 5px);left:-3px;z-index:40;display:flex;gap:5px;align-items:center;padding:6px 8px;background:#FFFDF7;border:1.5px solid #DCC9A8;border-radius:12px;box-shadow:0 8px 22px rgba(60,40,10,.28);}
+.sp-swatch{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.18);color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;}
+.sp-swatch.on{box-shadow:0 0 0 2.5px #3B2C1C;}
+.sp-swatch:active{transform:scale(.94);}
+
+/* 오른쪽 설명 패널 */
+.sp-side{flex:0 0 346px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;}
+.sp-side .sp-scard{display:flex;flex-direction:column;gap:4px;padding:7px 11px 8px;}
+.sp-lg{display:flex;flex-direction:column;gap:1px;padding:2px 7px 3px;border-radius:10px;background:var(--os);border:1px solid var(--ob);}
+.sp-lg-h{display:flex;align-items:center;gap:5px;min-width:0;}
+.sp-lg-h .sp-okey{width:11px;height:11px;}
+.sp-lg-h b{font-size:13px;font-weight:900;color:#33251A;white-space:nowrap;}
+.sp-lg-demo{margin-left:auto;flex:none;font-size:9.5px;font-weight:900;border-radius:999px;padding:1px 7px;background:var(--oc);color:var(--cink,#fff);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.15);}
+.sp-lg-l{display:flex;gap:4px;align-items:flex-start;font-size:10px;font-weight:700;line-height:1.38;color:#4E4032;}
+.sp-lg-l i{flex:none;font-style:normal;font-size:8.5px;font-weight:900;border-radius:4px;padding:0 3px;line-height:14px;margin-top:1px;min-width:22px;text-align:center;background:var(--oc);color:var(--cink,#fff);}
+.sp-lg-l .lg-tx{min-width:0;}
+.sp-lg-l b{font-weight:900;color:var(--dark,#33251A);}
+.sp-lg-l.off{color:#8E7E68;}
+.sp-lg-l.off i{background:#E6DACA;color:#8B7555;}
+.sp-lg-l.off b{color:#6B5B44;}
+.sp-st-row{display:flex;gap:6px;}
+.sp-st-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 4px;border-radius:10px;border:1.5px solid #E7DAC2;background:#FFFEFA;}
+.sp-st-col .pill{font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 9px;white-space:nowrap;}
+.sp-st-col .pill.allon{background:#3F9553;color:#fff;}
+.sp-st-col .pill.part{background:#E8963A;color:#fff;}
+.sp-st-col .pill.alloff{background:#E9DFCE;color:#8B7555;}
+.sp-st-col small{font-size:9.5px;font-weight:800;color:#8A7A62;white-space:nowrap;}
+.sp-st-note{font-size:10.5px;font-weight:700;color:#6B5B44;line-height:1.45;}
+.sp-st-note b{color:#B7641A;font-weight:900;}
+.sp-nprev-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;}
+.sp-nprev{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px 2px;border-radius:10px;background:#FBF8EE;border:1px solid #EEE7D6;}
+.sp-nprev .nreq{display:flex;justify-content:center;gap:2px;font-size:10px;font-weight:900;color:#4A3D16;line-height:1;}
 .sp-nprev .nreq span{display:inline-flex;align-items:center;}
-.sp-comp{font-size:12px;color:#5d6b62;font-weight:700;line-height:1.6;}
-.sp-comp b{color:#2b3f58;}
-.sp-comp .row{display:flex;gap:5px;align-items:center;margin-top:3px;flex-wrap:wrap;}
-.sp-comp .mini{display:inline-flex;align-items:center;gap:3px;background:#fbf8ee;border:1px solid #eee7d6;border-radius:999px;padding:1px 8px 1px 5px;font-size:11px;font-weight:800;color:#4f5d50;}
-.sp-demo{display:flex;align-items:center;gap:10px;}
-.sp-demo .sp-card{flex:0 0 92px;height:124px;border-radius:10px;pointer-events:none;box-shadow:0 2px 0 rgba(20,30,60,.16);}
-.sp-demo .sp-card .ctop{height:28px;padding:1px 5px 0;}
-.sp-demo .sp-card .cpts{font-size:21px;}
-.sp-demo .sp-card .cgem-top svg{width:20px;height:20px;}
-.sp-demo .sp-card .cart svg{width:36px;height:36px;}
-.sp-demo .sp-card .ccost{padding:2px 4px;}
-.sp-demo .sp-card .ccost .sp-cost-chip{font-size:11.5px;}
-.sp-demo .sp-card .ccost .sp-cost-chip svg{width:12px;height:12px;}
-.sp-demo .sp-card .clvl{font-size:8px;padding:0 3px;}
-.sp-demo .sp-demo-t{flex:1 1 auto;font-size:12.5px;color:#5d6b62;font-weight:700;line-height:1.6;}
-.sp-demo .sp-demo-t b{color:#8a5a0a;}
-.sp-demo .sp-demo-t .row{display:flex;gap:5px;margin-top:3px;flex-wrap:wrap;}
-.sp-demo .sp-demo-t .row span{font-size:11px;font-weight:800;background:#fbf8ee;border:1px solid #eee7d6;border-radius:8px;padding:1px 7px;color:#4f5d50;}
+
+/* 하단: 핵심 규칙 요약 + 게임 시작 */
+.sp-bottomrow{flex:0 0 52px;display:flex;gap:8px;align-items:stretch;}
+.sp-ruleline{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;padding:0 13px;background:#FBF4E4;border:1.5px solid #E8D7B4;border-radius:13px;font-size:12px;font-weight:800;color:#6B4A1E;white-space:nowrap;overflow:hidden;}
+.sp-ruleline .gic{font-size:16px;line-height:1;flex:none;}
+.sp-ruleline b{color:#B7641A;font-weight:900;}
+.sp-ruleline .sep{color:#C9B98F;margin:0 3px;}
+.sp-startbtn{flex:0 0 300px;height:52px;border-radius:14px;font-size:19px;font-weight:900;letter-spacing:-.2px;border:2px solid #8A5A0A;background:linear-gradient(180deg,#E0A02A,#C07E10);color:#fff;box-shadow:0 3px 0 #8A5A0A,0 5px 12px rgba(120,80,10,.25);}
+.sp-startbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #8A5A0A;}
+.sp-resumebtn{flex:0 0 auto;height:52px;padding:0 15px;border-radius:14px;font-size:13px;font-weight:900;border:2px solid #d3c6aa;background:#fffdf7;color:#5a4b30;box-shadow:0 3px 0 #e2d7c2;white-space:nowrap;}
 
 /* ═══════════ v2.1 — 베이지톤 · 플레이어 색 테두리 · 상대 개별 보석 · 개발 카드 5열 띠 쌓기 · 황금 구매 구분 · 귀족 회색 ═══════════ */
 .bg-sp-root{color:#3b2c1c;background:radial-gradient(900px 460px at 10% -10%,#FFFAF1 0%,rgba(255,250,241,0) 60%),radial-gradient(800px 480px at 105% 110%,#F3DDBE 0%,rgba(243,221,190,0) 60%),linear-gradient(180deg,#FBF1E0 0%,#F5E5CE 100%);}
@@ -480,13 +514,11 @@
 .own-card .oc-lvl{margin-left:auto;font-size:9px;font-weight:900;opacity:.78;}
 
 /* 살 수 있는 카드 — 일반(초록) / 황금 사용(금색) 구분 */
-.sp-card.afford-gold{border:4px solid #D99A24;box-shadow:0 0 0 2px #FFE08A,0 0 0 18px rgba(255,193,7,.35),0 3px 0 rgba(120,80,30,.2);animation:spgold 1.6s ease-in-out infinite;}
-@keyframes spgold{0%,100%{box-shadow:0 0 0 2px #FFE08A,0 0 10px rgba(255,193,7,.5),0 3px 0 rgba(120,80,30,.2);}50%{box-shadow:0 0 0 3px #FFE08A,0 0 22px rgba(255,193,7,.9),0 3px 0 rgba(120,80,30,.2);}}
+.sp-card.afford-gold{border:4px solid #D99A24;box-shadow:0 0 0 2px #FFE08A,0 0 10px rgba(255,193,7,.55),0 3px 0 rgba(120,80,30,.2);}
 .sp-card.afford-gold .canbuy{background:linear-gradient(180deg,#F2B640,#DD8F00);color:#3d2600;}
 .sp-resc.aff-gold{border:3px solid #D99A24;box-shadow:0 0 0 2px #FFE08A,0 0 12px rgba(255,193,7,.6),0 2px 0 rgba(120,80,30,.18);}
 .sp-resc.aff-gold .canbuy{background:linear-gradient(180deg,#F2B640,#DD8F00);color:#3d2600;}
 .sp-card.affordable .canbuy,.sp-resc.aff .canbuy{background:#12903f;}
-.sp-demo .sp-card.afford-gold,.sp-demo .sp-card.affordable{border-width:2px;box-shadow:0 2px 0 rgba(120,80,30,.16);animation:none;}
 
 /* 귀족 — 방문한 귀족 회색 처리 / 수동 모드 터치 가능 */
 .sp-noble.visited{background:#F1EADF;border-color:#CFC5B2;box-shadow:none;}
@@ -503,25 +535,6 @@
 .sp-visit-card .vc-txt b{display:block;font-size:19px;font-weight:900;color:#6B4522;}
 .sp-visit-card .vc-txt span{font-size:13.5px;font-weight:800;color:#8a6408;}
 
-/* 설정 — 플레이 전 옵션 토글 */
-.sp-optbar{display:flex;gap:8px;align-items:stretch;margin-top:1px;}
-.sp-optbtn{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:12px;border:1.5px solid #E0D2B8;background:#FFFDF7;text-align:left;color:#5B472F;}
-.sp-optbtn b{font-size:13px;font-weight:900;color:#3B2C1C;white-space:nowrap;}
-.sp-optbtn small{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#95805F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.sp-optbtn .sw{flex:0 0 auto;min-width:44px;text-align:center;font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;background:#EFE4D1;color:#8B7555;}
-.sp-optbtn.on{border-color:#4E9E5E;background:#EEF7E8;}
-.sp-optbtn.on .sw{background:#3F9553;color:#fff;}
-/* 설정 화면 높이 맞춤(v2.1 옵션 바 추가) */
-.sp-set-left,.sp-set-right{gap:5px;}
-.sp-scard{padding:6px 12px 7px;}
-.sp-hero{padding:5px 12px;}
-.sp-hero h2{font-size:23px;}
-.sp-snote{padding:5px 10px;line-height:1.42;font-size:11.5px;}
-.sp-comp{line-height:1.45;font-size:11.5px;}
-.sp-demo .sp-card{flex:0 0 84px;height:104px;}
-.sp-set-actions{margin-top:2px;}
-.sp-startbtn{height:44px;}
-.sp-resumebtn{height:44px;}
 `;
 
   function injectCss() {
@@ -538,11 +551,58 @@
   var els = null;
   var toastTimer = null;
 
+  /* ================= 도우미 표시 규칙 — 플레이어별 독립 3종 ================= */
+  var RULE_DEFS = [
+    { k: 'showAfford', label: '구매', full: '구매 표시', accent: '#2E8B4F', soft: '#EAF6EC', ink: '#fff', dark: '#1F6B3A', demo: '구매 가능' },
+    { k: 'showGold', label: '황금', full: '황금 표시', accent: '#C4860A', soft: '#FFF4DC', ink: '#3D2600', dark: '#8A5E00', demo: '황금 2개 사용' },
+    { k: 'autoNoble', label: '귀족', full: '귀족 자동', accent: '#6B4BA8', soft: '#F2ECFF', ink: '#fff', dark: '#4C2F86', demo: '👑 귀족 +3점' }
+  ];
+  var RULE_KEYS = RULE_DEFS.map(function (o) { return o.k; });
+  var PLAYER_PALETTE = ['#2a63e0', '#d8394a', '#1f9d63', '#b26a00', '#7a3b9c', '#0e8a9a', '#c2603a', '#5b6b8c'];
+  function defaultRules() { return { showAfford: true, showGold: true, autoNoble: true }; }
+  function normRules(r) {
+    r = r || {};
+    var aff = r.showAfford !== false;
+    return { showAfford: aff, showGold: (r.showGold !== undefined ? r.showGold !== false : aff), autoNoble: r.autoNoble !== false };
+  }
+  function setupColorAt(i) {
+    if (S && S.colors && S.colors[i]) return S.colors[i];
+    return PLAYER_PALETTE[i % PLAYER_PALETTE.length];
+  }
+  function playerColor(i) {
+    if (S && S.screen === 'play' && S.players && S.players[i]) return S.players[i].color || setupColorAt(i);
+    return setupColorAt(i);
+  }
+  /* 구 세이브(S.rules만 있던 v2.1 이전) → 플레이어별 규칙·색으로 마이그레이션 */
+  function migrateState(s) {
+    if (!s) return s;
+    var base = normRules(s.rules);
+    if (!s.rules) s.rules = base;
+    if (!s.playerRules || !s.playerRules.length) s.playerRules = [];
+    for (var i = 0; i < 4; i++) {
+      if (!s.playerRules[i]) {
+        s.playerRules[i] = (s.players && s.players[i] && s.players[i].rules) ? normRules(s.players[i].rules) : normRules(base);
+      } else s.playerRules[i] = normRules(s.playerRules[i]);
+    }
+    if (!s.colors || !s.colors.length) s.colors = PLAYER_PALETTE.slice(0, 4);
+    while (s.colors.length < 4) s.colors.push(PLAYER_PALETTE[s.colors.length % PLAYER_PALETTE.length]);
+    if (s.players) {
+      s.players.forEach(function (p, i) {
+        p.rules = p.rules ? normRules(p.rules) : normRules(base);
+        if (!p.color) p.color = s.colors[i] || PLAYER_PALETTE[i % PLAYER_PALETTE.length];
+      });
+    }
+    if (s.paletteP === undefined) s.paletteP = null;
+    return s;
+  }
+
   function blankState() {
     return {
       screen: 'setup', n: 3, names: ['플레이어 1', '플레이어 2', '플레이어 3', '플레이어 4'],
       seed: 0,
-      rules: { showAfford: true, autoNoble: true },
+      rules: defaultRules(),
+      playerRules: [defaultRules(), defaultRules(), defaultRules(), defaultRules()],
+      colors: PLAYER_PALETTE.slice(0, 4), paletteP: null,
       players: [], bank: null, decks: null, open: null, nobles: [], nobleOwner: {}, cur: 0,
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
       endTrigger: null, nobleChoices: null, visit: null, visitReturn: null, viewP: null, rank: null, turn: 1, overDismissed: false,
@@ -552,7 +612,8 @@
 
   function startGame(n, names, seed) {
     var rnd = makeRng(seed || (Date.now() % 2147483647));
-    var keepRules = (S && S.rules) ? { showAfford: S.rules.showAfford !== false, autoNoble: S.rules.autoNoble !== false } : { showAfford: true, autoNoble: true };
+    var preRules = [0, 1, 2, 3].map(function (i) { return normRules(S && S.playerRules && S.playerRules[i] ? S.playerRules[i] : (S && S.players && S.players[i] && S.players[i].rules) ? S.players[i].rules : S && S.rules); });
+    var preColors = [0, 1, 2, 3].map(function (i) { return setupColorAt(i); });
     var decks = { 1: [], 2: [], 3: [] };
     Object.keys(CARDS).forEach(function (id) { decks[CARDS[id].lvl].push(id); });
     [1, 2, 3].forEach(function (l) { shuffle(decks[l], rnd); });
@@ -566,14 +627,17 @@
     for (var i = 0; i < n; i++) {
       players.push({
         name: ((names && names[i]) || '').trim() || ('플레이어 ' + (i + 1)),
+        color: preColors[i], rules: preRules[i],
         tokens: { white: 0, blue: 0, green: 0, red: 0, black: 0, gold: 0 },
         cards: [], reserved: [], nobles: []
       });
     }
     S = blankState();
-    S.rules = keepRules;
+    S.rules = preRules[0];
+    S.playerRules = preRules; S.colors = preColors; S.paletteP = null;
     S.screen = 'play';
     S.n = n; S.names = S.names.map(function (x, i) { return (names && names[i]) || x; });
+    preloadNobleArt();
     S.seed = seed || 0;
     S.players = players; S.bank = bank; S.decks = decks; S.open = open; S.nobles = nobles;
     S.cur = 0; S.stage = 'action'; S.turn = 1;
@@ -613,7 +677,7 @@
       var raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       var s = JSON.parse(raw);
-      if (s && s.screen === 'play' && s.players && s.players.length) return s;
+      if (s && s.screen === 'play' && s.players && s.players.length) return migrateState(s);
     } catch (e) { }
     return null;
   }
@@ -763,9 +827,8 @@
   }
   function afterDiscard() {
     var p = curPlayer();
-    /* v2.1: 「귀족 자동 방문」 ON일 때만 차례 끝에 자동으로 조건을 확인한다.
-       OFF(스스로 챙기기)는 강조·알림·자동 방문 없이 조용히 두고, 자기 차례 안에 직접 귀족 타일을 터치해야 방문한다. */
-    if (S.rules && S.rules.autoNoble === false) { finishTurnStage(); return; }
+    /* v2.2: 도우미 표시는 플레이어별 독립 — 지금 차례 플레이어의 「귀족 자동」 ON일 때만 차례 끝에 자동 방문 */
+    if (p.rules && p.rules.autoNoble === false) { finishTurnStage(); return; }
     var quals = unownedNobles().filter(function (nid) { return nobleQual(p, nobleById(nid)); });
     if (quals.length === 1) {
       grantNoble(quals[0]);
@@ -808,7 +871,9 @@
   }
   /* 스스로 챙기기(OFF) — 자기 차례에 조건을 채운 귀족 타일을 직접 터치했을 때 방문 처리 */
   function claimNoble(nid) {
-    if (!S || S.rules.autoNoble !== false) return;
+    if (!S || S.screen !== 'play') return;
+    var cp = curPlayer();
+    if (!cp || !cp.rules || cp.rules.autoNoble !== false) return;
     if (S.stage !== 'action' && S.stage !== 'end') return;
     if (S.nobleOwner && S.nobleOwner[nid] != null) { toast('이미 방문한 귀족이에요'); return; }
     var n = nobleById(nid); if (!n) return;
@@ -876,7 +941,8 @@
   }
 
   /* ================= 렌더 ================= */
-  var PLAYER_HUES = ['#2a63e0', '#d8394a', '#1f9d63', '#b26a00'];
+  /* (플레이어 기본 색 — v2.2부터는 S.colors / player.color를 쓴다) */
+  var PLAYER_HUES = PLAYER_PALETTE.slice(0, 4);
   function hexToRgba(hex, a) {
     var h = String(hex || '').replace('#', '');
     if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
@@ -924,91 +990,142 @@
       '</header>';
   }
 
+  function legendCardHtml() {
+    var legend = [
+      { k: 'showAfford', on: '살 수 있는 카드에 <b>초록 테두리</b> + <b>구매 가능</b> 배지', off: '표시 없음 — 직접 보고 계산해요' },
+      { k: 'showGold', on: '황금 쓰면 사는 카드에 <b>금색 테두리</b>·<b>황금 N개 사용</b> 배지 (구매 버튼도 금색)', off: '금색 강조 없음 — 직접 계산해요' },
+      { k: 'autoNoble', on: '조건을 채우면 차례 끝에 <b>귀족 자동 방문</b> + 팝업', off: '알림 없음 — 자기 차례에 귀족 타일을 <b>직접 터치</b>' }
+    ];
+    return legend.map(function (lg) {
+      var o = RULE_DEFS.filter(function (x) { return x.k === lg.k; })[0];
+      var st = '--oc:' + o.accent + ';--os:' + o.soft + ';--ob:' + hexToRgba(o.accent, .42) + ';--dark:' + o.dark + ';--cink:' + o.ink;
+      return '<div class="sp-lg" style="' + st + '">' +
+        '<div class="sp-lg-h"><span class="sp-okey"></span><b>' + o.full + '</b><span class="sp-lg-demo">' + o.demo + '</span></div>' +
+        '<div class="sp-lg-l"><i>ON</i><span class="lg-tx">' + lg.on + '</span></div>' +
+        '<div class="sp-lg-l off"><i>OFF</i><span class="lg-tx">' + lg.off + '</span></div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function paletteHtml(i) {
+    var cur = setupColorAt(i);
+    return '<div class="sp-palette" role="listbox" aria-label="플레이어 색 선택" title="다른 플레이어의 색을 고르면 서로 바뀌어요">' +
+      PLAYER_PALETTE.map(function (c) {
+        var on = (c === cur);
+        return '<button type="button" class="sp-swatch' + (on ? ' on' : '') + '" data-act="pickColor" data-p="' + i + '" data-c="' + c + '" aria-label="색 ' + c + '" aria-selected="' + on + '" style="background:' + c + '">' + (on ? '✓' : '') + '</button>';
+      }).join('') + '</div>';
+  }
+
+  function setupRowHtml(i) {
+    var hue = setupColorAt(i);
+    var r = normRules(S.playerRules && S.playerRules[i]);
+    var onCount = RULE_KEYS.filter(function (k) { return r[k] !== false; }).length;
+    var stTxt = onCount === 0 ? '도우미 모두 꺼짐' : (onCount === 3 ? '도우미 3개 켜짐' : '도우미 ' + onCount + '개 켜짐');
+    var stCls = onCount === 0 ? 's-off' : (onCount === 3 ? 's-on' : 's-mid');
+    var pname = S.names[i] || ('플레이어 ' + (i + 1));
+    var chips = RULE_DEFS.map(function (o) {
+      var on = r[o.k] !== false;
+      return '<button type="button" class="sp-chip' + (on ? ' on' : '') + '" data-act="popt" data-p="' + i + '" data-k="' + o.k + '" aria-pressed="' + on + '" ' +
+        'style="--oc:' + o.accent + ';--os:' + o.soft + ';--cink:' + o.ink + '" title="' + esc(pname + ' — ' + o.full + ' ' + (on ? 'ON' : 'OFF')) + '">' +
+        '<span class="cico">' + (on ? '✓' : '–') + '</span><span class="clab">' + o.label + '</span><span class="cst">' + (on ? 'ON' : 'OFF') + '</span></button>';
+    }).join('');
+    return '<div class="sp-prow" data-p="' + i + '" style="--pcol:' + hue + ';--psoft:' + hexToRgba(hue, .10) + '">' +
+      '<div class="sp-pname">' +
+        '<div class="sp-name-line">' +
+          '<button type="button" class="ndot" data-act="palette" data-p="' + i + '" aria-label="플레이어 ' + (i + 1) + ' 색 고르기" aria-expanded="' + (S.paletteP === i ? 'true' : 'false') + '" style="background:' + hue + '"></button>' +
+          '<input data-name="' + i + '" maxlength="12" value="' + esc(S.names[i] || '') + '" placeholder="플레이어 ' + (i + 1) + '" aria-label="플레이어 ' + (i + 1) + ' 이름">' +
+          '<span class="tag">' + (i === 0 ? '시작' : '차례 ' + (i + 1)) + '</span>' +
+          (S.paletteP === i ? paletteHtml(i) : '') +
+        '</div>' +
+        '<div class="sp-status ' + stCls + '">' + stTxt + '</div>' +
+      '</div>' +
+      '<div class="sp-chips">' + chips + '</div>' +
+    '</div>';
+  }
+
+  function gbarHtml() {
+    var n = S.n;
+    var lab = '<div class="sp-gbar-lab"><b>👥 전체 적용</b><span>한 번에 모두<br>켜기 · 끄기</span></div>';
+    var btns = RULE_DEFS.map(function (o) {
+      var on = [], j;
+      for (j = 0; j < n; j++) { if (normRules(S.playerRules[j])[o.k] !== false) on.push(j); }
+      var cnt = on.length;
+      var st = cnt === n ? 'all' : (cnt === 0 ? 'off' : 'part');
+      var pill = st === 'all' ? '전체 ON' : (st === 'off' ? '전체 OFF' : '일부 ' + cnt + '/' + n);
+      var hint = st === 'all' ? '누르면 전체 OFF' : '누르면 전체 ON';
+      var pips = '';
+      for (j = 0; j < n; j++) {
+        var isOn = on.indexOf(j) >= 0;
+        pips += '<i class="' + (isOn ? 'on' : '') + '" style="--c:' + setupColorAt(j) + '" title="' + esc(S.names[j] || ('플레이어 ' + (j + 1))) + '">' + (j + 1) + '</i>';
+      }
+      return '<button type="button" class="sp-gbtn ' + st + '" data-act="gopt" data-k="' + o.k + '" aria-pressed="' + (st === 'all') + '" style="--oc:' + o.accent + '" title="' + o.full + ' — ' + hint + '">' +
+        '<span class="sp-gbtn-l1"><i class="sp-okey"></i><b>' + o.full + '</b><span class="pill">' + pill + '</span></span>' +
+        '<span class="sp-gbtn-l2"><span class="sp-pips">' + pips + '</span><span class="hint">' + hint + '</span></span>' +
+      '</button>';
+    }).join('');
+    return lab + btns;
+  }
+
   function renderSetup() {
     var saved = loadSaved();
     var n = S.n;
+    if (!S.playerRules) S.playerRules = [defaultRules(), defaultRules(), defaultRules(), defaultRules()];
+    if (!S.colors) S.colors = PLAYER_PALETTE.slice(0, 4);
     var cntBtns = [2, 3, 4].map(function (k) {
       return '<button class="sp-cntbtn' + (n === k ? ' on' : '') + '" data-act="setN" data-n="' + k + '"><b>' + k + '명</b><small>보석 각 ' +
         (k === 2 ? 4 : k === 3 ? 5 : 7) + '개 · 귀족 ' + (k === 2 ? 3 : k === 3 ? 4 : 5) + '장</small></button>';
     }).join('');
-    var nameInputs = '';
-    for (var i = 0; i < n; i++) {
-      nameInputs += '<label class="sp-namebox"><span class="ndot" style="background:' + PLAYER_HUES[i] + '"></span>' +
-        '<input data-name="' + i + '" maxlength="12" value="' + esc(S.names[i] || '') + '" placeholder="플레이어 ' + (i + 1) + '">' +
-        '<span class="tag">' + (i === 0 ? '시작 플레이어' : '차례 ' + (i + 1)) + '</span></label>';
-    }
+    var rows = '';
+    for (var i = 0; i < n; i++) rows += setupRowHtml(i);
     var nprev = NOBLES.map(function (nn, k) {
-      return '<div class="sp-nprev">' + nobleSvg(k, 44) +
+      return '<div class="sp-nprev">' + nobleMedallion(k, 32) +
         '<div class="nreq">' + GEMS.filter(function (c) { return nn.req[c] > 0; }).map(function (c) {
           return '<span>' + nn.req[c] + gemSvg(c, 12) + '</span>';
         }).join('') + '</div></div>';
     }).join('');
 
     var h = headerHtml() +
-      '<div class="sp-setup"><div class="sp-setup-wrap">' +
-      '<div class="sp-set-left">' +
-        '<div class="sp-scard sp-hero">' + gemLogo(40) +
-          '<div><h2>스플렌더</h2><div class="sub">Splendor · 2~4명 · 15점 · 약 30분</div></div>' +
-          '<div class="desc">르네상스 보석 상인 — 개발 카드와 귀족으로<br>가장 먼저 15점을 노려요!</div>' +
-        '</div>' +
-        '<div class="sp-scard">' +
-          '<div class="sp-scard-h"><span class="sp-num">1</span> 인원 <small>인원마다 보석 토큰·귀족 수가 달라요</small></div>' +
-          '<div class="sp-cnt-row">' + cntBtns + '</div>' +
-        '</div>' +
-        '<div class="sp-scard">' +
-          '<div class="sp-scard-h"><span class="sp-num">2</span> 플레이어 이름 <small>기본 이름 ‘플레이어 1·2·3·4’ · 눌러서 바꿀 수 있어요</small></div>' +
-          '<div class="sp-names">' + nameInputs + '</div>' +
-        '</div>' +
-        '<div class="sp-snote">차례마다 <b>행동 1가지</b>: ① 서로 다른 보석 3개 받기 ② 같은 색 2개 받기(공급처 4개 이상) ③ 카드 예약 + 황금 1개 ④ 카드 구매(보너스 할인).' +
-          '<span class="sep">|</span>차례 끝에 토큰은 <b>10개까지</b> · 조건을 채우면 <b>귀족 1명 방문</b>(나머지 귀족은 테이블에 그대로!) · <b>15점</b> 달성 후 라운드를 마치면 종료!</div>' +
-        '<div class="sp-optbar">' +
-          '<button type="button" class="sp-optbtn' + (S.rules.showAfford !== false ? ' on' : '') + '" data-act="opt" data-k="showAfford" aria-pressed="' + (S.rules.showAfford !== false ? 'true' : 'false') + '"><b>살 수 있는 카드 표시</b><small>구매 가능 카드에 초록/금색 테두리·배지</small><span class="sw">' + (S.rules.showAfford !== false ? 'ON' : 'OFF') + '</span></button>' +
-          '<button type="button" class="sp-optbtn' + (S.rules.autoNoble !== false ? ' on' : '') + '" data-act="opt" data-k="autoNoble" aria-pressed="' + (S.rules.autoNoble !== false ? 'true' : 'false') + '"><b>귀족 자동 방문</b><small>' + (S.rules.autoNoble !== false ? '조건 달성 시 자동 방문 + 팝업' : 'OFF(스스로 챙기기) — 자기 차례에 귀족 타일 직접 터치') + '</small><span class="sw">' + (S.rules.autoNoble !== false ? 'ON' : 'OFF') + '</span></button>' +
-        '</div>' +
-        '<div class="sp-scard sp-comp"><b>조작 방법</b> — 카드를 누르면 아래 바에 <b>구매 / 예약+황금 / 취소</b> 버튼이 나타나요. 보석 칸을 누르면 받을 토큰을 고르고, 실수했으면 언제든 <b>↩ 되돌리기</b>를 누르세요.</div>' +
-        '<div class="sp-scard"><div class="sp-scard-h"><span class="sp-num">🃏</span> 개발 카드 이렇게 생겼어요 <small>왼쪽 위 점수 · 오른쪽 위 보너스 · 왼쪽 아래 비용</small></div>' +
-          '<div class="sp-demo">' + demoCardHtml(1, 1) + demoCardHtml(2, 2) + demoCardHtml(3, 4) +
-            '<div class="sp-demo-t">점수가 <b>0점</b>인 1단계 카드도 <b>보너스</b>가 영구 할인이라 꼭 사 모아요. 보너스가 쌓이면 비싼 카드가 싸지고, <b>귀족</b>이 방문해 3점을 줘요!' +
-            '<div class="row"><span>1단계 40장 · 0~1점</span><span>2단계 30장 · 1~3점</span><span>3단계 20장 · 3~5점</span></div></div>' +
+      '<div class="sp-setup">' +
+        '<div class="sp-topcard">' +
+          '<div class="sp-hero">' + gemLogo(34) +
+            '<div class="sp-hero-tx"><b>스플렌더</b><small>Splendor · 2~4명 · 15점 · 약 30분</small></div>' +
           '</div>' +
+          '<div class="sp-cntwrap"><span class="sp-cntlab"><i>1</i>인원</span><div class="sp-cntbtns">' + cntBtns + '</div></div>' +
         '</div>' +
-        '<div class="sp-set-actions">' +
+        '<div class="sp-mainrow">' +
+          '<section class="sp-maincard">' +
+            '<div class="sp-cardhd"><span class="sp-num">2</span> 플레이어별 도우미 표시 <small>각 플레이어가 받는 도우미 표시를 따로 켜고 끌 수 있어요</small></div>' +
+            '<div class="sp-gbar">' + gbarHtml() + '</div>' +
+            '<div class="sp-rows">' + rows + '</div>' +
+            '<div class="sp-footnote">💡 <span>칩을 누르면 <b>그 플레이어만</b> 바뀌고, 전체 적용 버튼은 <b>모든 플레이어</b>를 한 번에 바꿔요. 색 점(●)을 누르면 플레이어 색을 고를 수 있어요.</span></div>' +
+          '</section>' +
+          '<aside class="sp-side">' +
+            '<div class="sp-scard">' +
+              '<div class="sp-cardhd"><span class="hic">💡</span> 도우미 표시 3가지 <small>ON일 때 보이는 것</small></div>' +
+              legendCardHtml() +
+            '</div>' +
+            '<div class="sp-scard">' +
+              '<div class="sp-cardhd"><span class="hic">👥</span> 전체 적용 버튼 상태</div>' +
+              '<div class="sp-st-row">' +
+                '<div class="sp-st-col"><span class="pill allon">전체 ON</span><small>모두 켜짐</small></div>' +
+                '<div class="sp-st-col"><span class="pill part">일부 2/4</span><small>일부만 켜짐</small></div>' +
+                '<div class="sp-st-col"><span class="pill alloff">전체 OFF</span><small>모두 꺼짐</small></div>' +
+              '</div>' +
+              '<div class="sp-st-note">누를 때마다 <b>일부 → 전체 ON → 전체 OFF</b> 순서로 바뀌어요.</div>' +
+            '</div>' +
+            '<div class="sp-scard">' +
+              '<div class="sp-cardhd"><span class="hic">♛</span> 귀족 타일 10종 <small>모두 3점 · 한 차례에 최대 1명</small></div>' +
+              '<div class="sp-nprev-grid">' + nprev + '</div>' +
+            '</div>' +
+          '</aside>' +
+        '</div>' +
+        '<div class="sp-bottomrow">' +
+          '<div class="sp-ruleline"><span class="gic">🎲</span><span>차례마다 <b>행동 1가지</b> — 보석 3개 받기 · 같은 색 2개 · 카드 예약+황금 · 카드 구매<span class="sep">|</span>차례 끝 토큰 <b>10개까지</b> · 조건을 채우면 <b>귀족 +3점</b> · <b>15점</b> 달성 후 라운드 종료</span></div>' +
           '<button class="sp-startbtn" data-act="start">게임 시작 →</button>' +
           (saved ? '<button class="sp-resumebtn" data-act="resume">이어하기 (' + saved.n + '명 · ' + saved.turn + '턴)</button>' : '') +
         '</div>' +
-      '</div>' +
-      '<div class="sp-set-right">' +
-        '<div class="sp-scard">' +
-          '<div class="sp-scard-h"><span class="sp-num">♛</span> 귀족 타일 10종 <small>모두 3점 · 한 차례에 최대 1명</small></div>' +
-          '<div class="sp-nprev-grid">' + nprev + '</div>' +
-        '</div>' +
-        '<div class="sp-scard sp-comp">' +
-          '<b>구성물</b> — 개발 카드 <b>90장</b>(1단계 40 · 2단계 30 · 3단계 20) · 귀족 <b>10장</b> · 보석 토큰 <b>6종</b>(황금 5개)' +
-          '<div class="row">' +
-            ['white', 'blue', 'green', 'red', 'black'].map(function (c) { return '<span class="mini">' + gemSvg(c, 14) + GEM_KO[c] + '</span>'; }).join('') +
-            '<span class="mini">' + gemSvg('gold', 14) + '황금</span>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sp-scard sp-comp">' +
-          '<b>귀족 방문 규칙</b> — 차례 끝에 내 <b>보너스</b>가 조건을 모두 채우면 귀족 1명이 방문(3점). 여러 명이면 하나만 고르고, <b>나머지 귀족은 테이블에 남아</b> 다음 차례에 다시 노릴 수 있어요.' +
-        '</div>' +
-        '<div class="sp-scard sp-comp">' +
-          '<b>점수와 승리</b> — 개발 카드 점수 + 귀족 3점×방문 수 = 내 점수. <b>15점 이상</b>이 되면 그 라운드를 모두 마친 뒤 종료! 동점이면 <b>개발 카드 수가 적은 사람</b>이 승리해요.' +
-        '</div>' +
-      '</div>' +
-      '</div></div>';
+      '</div>';
     return h;
-  }
-
-  function demoCardHtml(lvl, pv) {
-    var found = null;
-    Object.keys(CARDS).forEach(function (id) {
-      if (found) return;
-      var c = CARDS[id];
-      if (c.lvl === lvl && c.pv === pv) found = c;
-    });
-    if (!found) return '';
-    return cardHtml(found, 'demo', 'disabled');
   }
 
   function cardHtml(card, cls, extraAttr, goldN) {
@@ -1032,17 +1149,17 @@
   function nobleTileHtml(nid, p, artSize) {
     var n = nobleById(nid);
     var owner = (S.nobleOwner && S.nobleOwner[nid] != null) ? S.nobleOwner[nid] : null;
-    var autoN = !(S.rules && S.rules.autoNoble === false);
+    var autoN = !(p && p.rules && p.rules.autoNoble === false);
     var q = (owner == null) && autoN && nobleQual(p, n);
     var idx = parseInt(nid.slice(1), 10);
-    var inner = '<div class="nart">' + nobleSvg(idx, artSize || 46) + '</div>' +
+    var inner = '<div class="nart">' + nobleMedallion(idx, artSize || 46) + '</div>' +
       '<div class="ninfo"><div class="npts">3<small>점</small></div><div class="nreq">' +
       GEMS.filter(function (c) { return n.req[c] > 0; }).map(function (c) {
         return '<span>' + n.req[c] + gemSvg(c, 13) + '</span>';
       }).join('') + '</div></div>';
     if (owner != null) {
       return '<div class="sp-noble visited" data-noble="' + nid + '" data-noble-owner="' + owner + '" title="' + esc(S.players[owner].name) + ' 방문 완료">' + inner +
-        '<span class="nwho" style="background:' + PLAYER_HUES[owner] + '">방문 · ' + esc(S.players[owner].name) + '</span></div>';
+        '<span class="nwho" style="background:' + playerColor(owner) + '">방문 · ' + esc(S.players[owner].name) + '</span></div>';
     }
     if (!autoN) {
       return '<button type="button" class="sp-noble manual' + (nobleQual(p, n) ? ' qualready' : '') + '" data-act="claimNoble" data-nid="' + nid + '" title="내 차례에 조건을 채웠으면 눌러서 귀족 방문 받기">' + inner + '</button>';
@@ -1058,6 +1175,7 @@
 
   function renderPlay() {
     var p = curPlayer();
+    var pr = normRules(p.rules);
     var h = headerHtml() + '<div class="bg-sp-main">';
 
     /* ---- 왼쪽: 귀족 + 카드 3줄 ---- */
@@ -1077,9 +1195,12 @@
         var cls = '';
         if (card && S.sel && S.sel.where === 'open' && S.sel.tier === lvl && S.sel.idx === i) cls += ' sel';
         var payG = 0;
-        if (card && S.stage === 'action' && !(S.rules && S.rules.showAfford === false)) {
+        if (card && S.stage === 'action') {
           var cpay = canPay(p, card);
-          if (cpay.ok) { if (cpay.gold > 0) { cls += ' afford-gold'; payG = cpay.gold; } else cls += ' affordable'; }
+          if (cpay.ok) {
+            if (cpay.gold > 0) { if (pr.showGold !== false) { cls += ' afford-gold'; payG = cpay.gold; } }
+            else if (pr.showAfford !== false) cls += ' affordable';
+          }
         }
         h += cardHtml(card, cls, 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"', payG);
       }
@@ -1102,7 +1223,7 @@
     var isOver = (S.stage === 'over');
     var viewIdx = (isOver && S.viewP != null) ? S.viewP : S.cur;
     var opps = [];
-    for (var k = 1; k < S.n; k++) { var oi = (S.cur + k) % S.n; opps.push(oi); }
+    for (var k = 1; k < S.n; k++) { var oi = (viewIdx + k) % S.n; opps.push(oi); }
     h += '<div class="sp-opps">';
     opps.forEach(function (pi) {
       var pl = S.players[pi];
@@ -1117,8 +1238,8 @@
         bonRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 카드 ' + n + '장">' + gemSvg(c, 13) + n + '</span>';
       });
       var viewing = (isOver && viewIdx === pi);
-      h += '<div class="sp-opp' + (isOver ? ' clickable' : '') + (viewing ? ' viewing' : '') + '" data-opp="' + pi + '"' + (isOver ? ' data-act="viewPlayer" data-pi="' + pi + '" title="눌러서 ' + esc(pl.name) + '의 카드 상황 보기"' : '') + ' style="--pcol:' + PLAYER_HUES[pi] + '">' +
-        '<div class="ol1"><span class="pdot" style="background:' + PLAYER_HUES[pi] + '"></span>' +
+      h += '<div class="sp-opp' + (isOver ? ' clickable' : '') + (viewing ? ' viewing' : '') + '" data-opp="' + pi + '"' + (isOver ? ' data-act="viewPlayer" data-pi="' + pi + '" title="눌러서 ' + esc(pl.name) + '의 카드 상황 보기"' : '') + ' style="--pcol:' + playerColor(pi) + '">' +
+        '<div class="ol1"><span class="pdot" style="background:' + playerColor(pi) + '"></span>' +
         '<span class="oname">' + esc(pl.name) + '</span><span class="onoble">👑' + pl.nobles.length + (pl.reserved.length ? ' 📌' + pl.reserved.length : '') + '</span><span class="oscore" data-oscore="' + pi + '" style="' + (sc >= 15 ? 'background:#d18100;' : '') + '">' + sc + '점</span></div>' +
         '<div class="opp-line" title="보유 토큰(황금 포함)"><span class="opp-lb">토큰</span>' + tokRow + '</div>' +
         '<div class="opp-line" title="개발 카드 보너스(보석별)"><span class="opp-lb">카드</span>' + bonRow + '</div>' +
@@ -1129,7 +1250,7 @@
     /* 현재 플레이어 상황판 — 현재 차례 플레이어 색 테두리 · 게임 종료 후에는 다른 플레이어를 눌러 카드 상황 전환 */
     var vp = S.players[viewIdx];
     var bn = bonusOf(vp), sc = scoreOf(vp), tt = totalTokens(vp);
-    var vcol = PLAYER_HUES[viewIdx];
+    var vcol = playerColor(viewIdx);
     h += '<div class="sp-me" data-me="' + viewIdx + '" style="--pcol:' + vcol + ';--pcold:' + shadeHex(vcol, -0.18) + ';--pcolsoft:' + hexToRgba(vcol, .18) + ';">';
     h += '<div class="sp-me-hd"><span class="pdot" style="background:' + vcol + '"></span>' +
       '<span class="mname">' + esc(vp.name) + '</span><span class="mturn">' + (viewIdx === S.cur ? '현재 차례' : '보는 중') + '</span>' +
@@ -1178,9 +1299,12 @@
       var cd = CARDS[rid];
       var isSel = S.sel && S.sel.where === 'reserved' && S.sel.pid === viewIdx && S.sel.idx === ri;
       var rpay = (viewIdx === S.cur && S.stage === 'action') ? canPay(vp, cd) : null;
-      var canBuy = !!(rpay && rpay.ok && !(S.rules && S.rules.showAfford === false));
       var rcls = ''; var rgold = 0;
-      if (canBuy) { if (rpay.gold > 0) { rcls = ' aff-gold'; rgold = rpay.gold; } else rcls = ' aff'; }
+      if (rpay && rpay.ok) {
+        if (rpay.gold > 0) { if (pr.showGold !== false) { rcls = ' aff-gold'; rgold = rpay.gold; } }
+        else if (pr.showAfford !== false) rcls = ' aff';
+      }
+      var canBuy = !!rcls;
       h += '<button class="sp-resc' + (isSel ? ' sel' : '') + rcls + '" style="background:' + cardBg(cd.bonus) + '" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '">' +
         (canBuy ? '<span class="canbuy">' + (rgold ? '황금 ' + rgold + '개 사용' : '구매 가능') + '</span>' : '') +
         '<div class="r-top"><span class="r-pts" style="color:' + (cd.bonus === 'white' ? '#2a3448' : '#fff') + ';text-shadow:0 1px 1px rgba(0,0,0,.25)">' + (cd.pv > 0 ? cd.pv : '') + '</span>' + gemSvg(cd.bonus, 26) +
@@ -1206,7 +1330,7 @@
     var bIdx = (S.stage === 'over' && S.viewP != null) ? S.viewP : S.cur;
     var bvp = S.players[bIdx];
     var h = '<div class="bg-sp-bar">';
-    h += '<div class="who"><span class="wdot" style="background:' + PLAYER_HUES[bIdx] + '"></span>' + esc(bvp.name) + (S.stage === 'over' && S.viewP != null ? ' 상황 보기' : ' 차례') + '</div>';
+    h += '<div class="who"><span class="wdot" style="background:' + playerColor(bIdx) + '"></span>' + esc(bvp.name) + (S.stage === 'over' && S.viewP != null ? ' 상황 보기' : ' 차례') + '</div>';
     var msg = '', btns = '';
     var have = totalTokens(p);
     if (S.stage === 'action') {
@@ -1235,10 +1359,14 @@
         var card = id ? CARDS[id] : null;
         if (card) {
           var pay = canPay(p, card);
+          var pRule = normRules(p.rules);
+          var goldHint = (pRule.showGold !== false) && pay.ok && pay.gold > 0;
+          var paidTok = GEMS.reduce(function (a, c) { return a + pay[c]; }, 0);
           msg = card.lvl + '단계 · ' + (card.pv > 0 ? card.pv + '점 · ' : '') + GEM_KO[card.bonus] + ' 보너스 · 비용 ' +
             GEMS.filter(function (c) { return card.cost[c] > 0; }).map(function (c) { return GEM_KO[c] + card.cost[c]; }).join(' ') +
-            (pay.ok ? ' → 지불: 토큰 ' + GEMS.reduce(function (a, c) { return a + pay[c]; }, 0) + ' + 황금 ' + pay.gold : ' (부족: 황금 ' + pay.short + '개 부족)');
-          btns += '<button class="sp-btn primary" data-act="buy"' + (pay.ok ? '' : ' disabled') + '>구매</button>';
+            (pay.ok ? ' → 지불: 토큰 ' + paidTok + (goldHint ? ' · 황금 ' + pay.gold + '개 사용' : '')
+              : (pRule.showGold !== false ? ' (부족: 황금 ' + pay.short + '개 부족)' : ' (토큰이 부족해요)'));
+          btns += '<button class="sp-btn ' + (goldHint ? 'gold' : 'primary') + '" data-act="buy"' + (pay.ok ? '' : ' disabled') + '>구매</button>';
           if (sel.where === 'open') btns += '<button class="sp-btn gold" data-act="reserve"' + (p.reserved.length >= 3 ? ' disabled' : '') + '>예약+황금</button>';
           btns += '<button class="sp-btn" data-act="selNone">취소</button>';
         }
@@ -1250,12 +1378,12 @@
       var overN = have - 10;
       msg = '토큰이 10개를 넘었어요 — 위 상황판의 토큰을 눌러 ' + overN + '개를 반납하세요 (지금 ' + have + '개)';
     } else if (S.stage === 'noble') {
-      msg = (S.rules && S.rules.autoNoble === false) ? '귀족 방문 — 받을 귀족을 골라 주세요' : '귀족이 방문할 수 있어요 — 받을 귀족 1명을 골라 주세요 (나머지는 테이블에 남아요)';
+      msg = normRules(p.rules).autoNoble === false ? '귀족 방문 — 받을 귀족을 골라 주세요' : '귀족이 방문할 수 있어요 — 받을 귀족 1명을 골라 주세요 (나머지는 테이블에 남아요)';
     } else if (S.stage === 'nobleVisit') {
       msg = '👑 귀족 방문! +3점 — 확인을 누르면 계속해요';
     } else if (S.stage === 'end') {
       msg = S.msg || '차례를 마쳤어요';
-      if (S.rules && S.rules.autoNoble === false) msg += ' · 귀족은 자기 차례에 직접 터치해 챙기세요';
+      if (normRules(p.rules).autoNoble === false) msg += ' · 귀족은 자기 차례에 직접 터치해 챙기세요';
       btns += '<button class="sp-btn primary" data-act="endTurn">턴 종료 ➜</button>';
     } else if (S.stage === 'over') {
       msg = S.overDismissed ? '게임 종료! — 다른 플레이어를 누르면 그 플레이어의 카드 상황을 볼 수 있어요' : '게임 종료! — 오른쪽 위 🔄 새 게임으로 다시 시작할 수 있어요';
@@ -1272,7 +1400,7 @@
       '<p>조건을 충족한 귀족이 여러 명이에요. 이번 차례에는 <b>1명만</b> 방문하며, 고르지 않은 귀족은 <b>테이블에 그대로 남아</b> 다음 차례에 다시 노릴 수 있어요.</p><div class="sp-noble-pick">';
     S.nobleChoices.forEach(function (nid) {
       var n = nobleById(nid), idx = parseInt(nid.slice(1), 10);
-      h += '<button class="sp-np-opt" data-act="chooseNoble" data-noble="' + nid + '">' + nobleSvg(idx, 52) +
+      h += '<button class="sp-np-opt" data-act="chooseNoble" data-noble="' + nid + '">' + nobleMedallion(idx, 52) +
         '<div style="display:flex;flex-direction:column;gap:2px;align-items:flex-start"><div class="nreq" style="display:flex;gap:3px">' +
         GEMS.filter(function (c) { return n.req[c] > 0; }).map(function (c) { return '<span style="display:inline-flex;align-items:center;font-size:12px;font-weight:900">' + n.req[c] + gemSvg(c, 14) + '</span>'; }).join('') +
         '</div><b>3점 · 방문 받기</b></div></button>';
@@ -1285,7 +1413,7 @@
     var v = S.visit; var n = nobleById(v.nid); var idx = parseInt(v.nid.slice(1), 10); var pl = S.players[v.pi];
     return '<div class="sp-overlay"><div class="sp-modal">' +
       '<h3>👑 귀족 방문!</h3>' +
-      '<div class="sp-visit-card"><div class="vc-art">' + nobleSvg(idx, 92) + '</div>' +
+      '<div class="sp-visit-card"><div class="vc-art">' + nobleMedallion(idx, 92) + '</div>' +
       '<div class="vc-txt"><b>' + esc(pl.name) + ' 님이 귀족을 맞이했어요!</b>' +
       '<span>+3점 · 방문한 귀족 타일은 테이블에 회색으로 남아요</span></div></div>' +
       '<p>하나의 귀족이 방문해 3점을 얻었어요. 조건을 채운 다른 귀족은 테이블에 그대로 남아 다음 차례에 다시 노릴 수 있어요.</p>' +
@@ -1298,7 +1426,7 @@
       '<p>15점 이상 달성 후 라운드가 모두 끝났어요. 점수가 가장 높은 사람이 승리! (동점이면 개발 카드가 적은 사람 승리)</p><div class="sp-rank">';
     S.rank.forEach(function (r, i) {
       h += '<div class="rk' + (r.win ? ' first' : '') + '"><span style="width:24px;font-size:17px">' + (r.win ? '🏆' : (i + 1) + '위') + '</span>' +
-        '<span class="pdot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + PLAYER_HUES[r.i] + '"></span>' +
+        '<span class="pdot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + playerColor(r.i) + '"></span>' +
         '<b>' + esc(r.name) + '</b><span style="font-size:12px;color:#6b7a94">개발 카드 ' + r.cards + '장 · 귀족 ' + r.nobles + '</span>' +
         '<span class="rs">' + r.score + '점</span></div>';
     });
@@ -1309,22 +1437,55 @@
   /* ================= 이벤트 ================= */
   function onClick(e) {
     var el = e.target.closest('[data-act]');
-    if (!el || el.disabled) return;
+    if (!el || el.disabled) {
+      /* 팔레트 바깥을 누르면 색 팔레트만 닫는다(재렌더 없이 — 이름 입력 포커스 유지) */
+      if (S && S.screen === 'setup' && S.paletteP != null && !(e.target.closest && e.target.closest('.sp-palette'))) {
+        S.paletteP = null;
+        var pe = els && els.root && els.root.querySelector('.sp-palette');
+        if (pe) pe.remove();
+      }
+      return;
+    }
     var act = el.getAttribute('data-act');
     if (act === 'home') { if (els.opts && typeof els.opts.onHome === 'function') els.opts.onHome(); return; }
     if (act === 'manual') { if (els.opts && typeof els.opts.openManual === 'function') els.opts.openManual(); return; }
     if (act === 'newgame') { newGame(); return; }
+    if (S && S.screen === 'setup' && S.paletteP != null && act !== 'palette' && act !== 'pickColor') S.paletteP = null;
     if (act === 'setN') { S.n = parseInt(el.getAttribute('data-n'), 10); render(); return; }
-    if (act === 'opt') {
-      var kk = el.getAttribute('data-k');
-      if (kk === 'showAfford' || kk === 'autoNoble') {
-        if (!S.rules) S.rules = { showAfford: true, autoNoble: true };
-        S.rules[kk] = !(S.rules[kk] !== false);
-        render();
-      }
-      return;
+    if (act === 'palette') {
+      var pp = parseInt(el.getAttribute('data-p'), 10);
+      S.paletteP = (S.paletteP === pp) ? null : pp;
+      render(); return;
     }
-    if (act === 'start') { clearSaved(); startGame(S.n, S.names.slice(0, S.n), (Date.now() % 2147483647)); return; }
+    if (act === 'pickColor') {
+      if (!S.colors) S.colors = PLAYER_PALETTE.slice(0, 4);
+      var ci = parseInt(el.getAttribute('data-p'), 10), cc = el.getAttribute('data-c');
+      var prevC = setupColorAt(ci), other = -1;
+      for (var cj = 0; cj < 4; cj++) { if (cj !== ci && S.colors[cj] === cc) { other = cj; break; } }
+      S.colors[ci] = cc;
+      if (other >= 0) S.colors[other] = prevC;   /* 중복 색은 자동 맞교환 */
+      S.paletteP = null;
+      render(); return;
+    }
+    if (act === 'popt') {
+      var pi = parseInt(el.getAttribute('data-p'), 10), pk = el.getAttribute('data-k');
+      if (!S.playerRules) S.playerRules = [defaultRules(), defaultRules(), defaultRules(), defaultRules()];
+      var pr = normRules(S.playerRules[pi]);
+      if (RULE_KEYS.indexOf(pk) >= 0) pr[pk] = !(pr[pk] !== false);
+      S.playerRules[pi] = pr;
+      render(); return;
+    }
+    if (act === 'gopt') {
+      /* 전체 적용: 일부 → 전체 ON → 전체 OFF 순환 */
+      var gk = el.getAttribute('data-k');
+      if (RULE_KEYS.indexOf(gk) < 0) return;
+      if (!S.playerRules) S.playerRules = [defaultRules(), defaultRules(), defaultRules(), defaultRules()];
+      var allOn = true, gi;
+      for (gi = 0; gi < S.n; gi++) { if (normRules(S.playerRules[gi])[gk] === false) allOn = false; }
+      for (gi = 0; gi < S.n; gi++) { var gr = normRules(S.playerRules[gi]); gr[gk] = !allOn; S.playerRules[gi] = gr; }
+      render(); return;
+    }
+    if (act === 'start') { S.paletteP = null; clearSaved(); startGame(S.n, S.names.slice(0, S.n), (Date.now() % 2147483647)); return; }
     if (act === 'resume') { var sv = loadSaved(); if (sv) { S = sv; S.history = S.history || []; render(); } return; }
     if (!S || S.screen !== 'play') return;
     if (act === 'pile') { clickPile(el.getAttribute('data-color')); return; }
@@ -1400,10 +1561,12 @@
     if (!S || S.screen === undefined) S = blankState();
     else if (S.screen === 'play') { /* 이전 화면 유지 */ }
     else if (S.screen !== 'setup') S = blankState();
+    migrateState(S);
+    preloadNobleArt();
     render();
     return {
       getState: function () { return S; },
-      setState: function (st) { S = st; S.history = S.history || []; render(); },
+      setState: function (st) { S = migrateState(st); S.history = S.history || []; render(); },
       controller: { startGame: startGame, render: render }
     };
   }
@@ -1420,7 +1583,7 @@
     mount: mount,
     newGame: newGame,
     _debug: {
-      CARDS: CARDS, NOBLES: NOBLES, nobleSvg: nobleSvg,
+      CARDS: CARDS, NOBLES: NOBLES, nobleMedallion: nobleMedallion,
       getState: function () { return S; },
       setState: function (st) { S = st; S.history = S.history || []; S.toastMsg = null; if (els && els.root) render(); }
     }

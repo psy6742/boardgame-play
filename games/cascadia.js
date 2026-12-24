@@ -149,7 +149,7 @@
       {
         heading: '한 차례 순서',
         lines: [
-          '① 과잉 공급 확인 — 선택지의 동물 토큰 4개가 모두 같으면 전부 교체합니다(해결될 때까지 반복). 3개가 같으면 차례를 시작하는 사람이 이번 차례에 한 번만, 원하면 그 3개를 교체합니다. 솔방울은 들지 않습니다.',
+          '① 과잉 공급 확인 — 선택지의 동물 토큰 4개가 모두 같으면 반드시 「4개 교체」 버튼을 눌러 전부 교체합니다(해결될 때까지 반복, 교체하기 전에는 선택지를 고를 수 없어요). 3개가 같으면 차례를 시작하는 사람이 이번 차례에 한 번만, 원하면 그 3개를 교체합니다. 솔방울은 들지 않습니다.',
           '② 솔방울 사용(선택) — 차례에 원하는 만큼 연속 사용할 수 있습니다. 1개로 ㉠ 타일 1장과 토큰 1개를 따로따로 원하는 대로 가져오기, 또는 ㉡ 동물 토큰을 원하는 만큼 치우고 새로 교체하기.',
           '③ 선택지의 4쌍 중 1쌍(타일 1장 + 토큰 1개)을 가져옵니다.',
           '④ 타일 배치 — 기존 타일(시작 타일 포함)과 변을 한 개 이상 맞닿게 빈 칸에 놓습니다. 60° 단위로 회전할 수 있고, 겹치거나 옮길 수 없으며, 지형이 꼭 이어질 필요는 없습니다.',
@@ -964,38 +964,41 @@
     slots.forEach(function (i) { game.display[i].token = drawToken(game.bag); });
     return aside;
   }
-  function autoResolveAll4(game) {
-    var asideAll = [], guard = 0;
-    while (allSame4(game.display.map(function (d) { return d.token; })) && guard < 100) {
-      asideAll = asideAll.concat(replaceSlots(game, [0, 1, 2, 3]));
-      guard++;
-    }
-    asideAll.forEach(function (sp) { if (sp) game.bag[sp]++; });
-    if (asideAll.length) game.overLog.push('4개 동일 → 자동 전부 교체');
-    return asideAll.length > 0;
+  /* v2.2: 과잉 공급(4개 동일)은 자동 교체하지 않는다 — 플레이어가 「4개 교체」 버튼을 눌러 직접 교체.
+     교체하기 전에는 공용 선택지(타일+토큰 쌍) 선택을 잠근다. */
+  function fourSameNow(game) {
+    return allSame4(game.display.map(function (d) { return d.token; }));
+  }
+  function useSupply4(game) {
+    if (!game || game.step !== 'select' || game.freeMode || game.replMode) return false;
+    if (!fourSameNow(game)) return false;
+    pushUndo(game);
+    var aside = replaceSlots(game, [0, 1, 2, 3]);
+    aside.forEach(function (sp) { if (sp) game.bag[sp]++; });
+    game.overLog.push('4개 동일 → 전부 교체');
+    if (fourSameNow(game)) game.notice = { kind: 'gold', text: '🌰 과잉 공급(4개 동일): 4개를 교체했는데 또 모두 같아요 — 다시 「4개 교체」를 눌러 주세요.' };
+    else game.notice = { kind: 'gold', text: '🌰 과잉 공급(4개 동일): 같은 동물 토큰 4개를 모두 교체했어요.' };
+    return true;
   }
   function startTurn(game) {
     game.step = 'select'; game.sel = null; game.rot = 0; game.pendingToken = null; game.tokenResolved = null;
     game.supply3Used = false; game.freeMode = null; game.replMode = null; game.notice = null;
     game.undo = [];
-    var fixed = autoResolveAll4(game);
-    if (fixed) game.notice = { kind: 'gold', text: '과잉 공급(4개 동일): 같은 동물 토큰 4개 → 전부 자동으로 교체했어요.' };
+    if (fourSameNow(game)) game.notice = { kind: 'gold', text: '과잉 공급(4개 동일): 같은 동물 토큰 4개 → 「4개 교체」를 누른 뒤 선택지에서 고르세요.' };
   }
 
   function useSupply3(game) {
     if (game.supply3Used || game.step !== 'select') return false;
+    if (fourSameNow(game)) return false;
     var info = threeSameInfo(game.display.map(function (d) { return d.token; }));
     if (!info) return false;
     pushUndo(game);
     game.supply3Used = true;
     var aside = replaceSlots(game, info.slots);
-    var guard = 0;
-    while (allSame4(game.display.map(function (d) { return d.token; })) && guard < 100) {
-      aside = aside.concat(replaceSlots(game, [0, 1, 2, 3])); guard++;
-    }
     aside.forEach(function (sp) { if (sp) game.bag[sp]++; });
     game.overLog.push('3개 동일 → 무료 1회 교체');
-    game.notice = { kind: 'gold', text: '🌰 과잉 공급(3개 동일): 같은 토큰 3개를 무료로 교체했어요.' };
+    if (fourSameNow(game)) game.notice = { kind: 'gold', text: '🌰 과잉 공급(3개 동일): 3개를 교체했는데 남은 토큰이 4개 모두 같아요 — 「4개 교체」를 눌러 주세요.' };
+    else game.notice = { kind: 'gold', text: '🌰 과잉 공급(3개 동일): 같은 토큰 3개를 무료로 교체했어요.' };
     return true;
   }
 
@@ -1016,18 +1019,16 @@
     pushUndo(game);
     p.pine -= 1;
     var aside = replaceSlots(game, game.replMode.slots.slice());
-    var guard = 0;
-    while (allSame4(game.display.map(function (d) { return d.token; })) && guard < 100) {
-      aside = aside.concat(replaceSlots(game, [0, 1, 2, 3])); guard++;
-    }
     aside.forEach(function (sp) { if (sp) game.bag[sp]++; });
     game.replMode = null;
-    game.notice = { kind: 'gold', text: '🌰 솔방울 1개로 동물 토큰 ' + n + '개를 교체했어요.' };
+    if (fourSameNow(game)) game.notice = { kind: 'gold', text: '🌰 솔방울 1개로 동물 토큰 ' + n + '개를 교체했어요. 그런데 4개가 모두 같아졌어요 — 「4개 교체」를 눌러 주세요.' };
+    else game.notice = { kind: 'gold', text: '🌰 솔방울 1개로 동물 토큰 ' + n + '개를 교체했어요.' };
     return true;
   }
 
   function startFreeMode(game) {
     if (game.step !== 'select') return false;
+    if (fourSameNow(game)) return false;
     if (game.players[game.turnIdx].pine < 1) return false;
     game.replMode = null;
     game.freeMode = { tileSlot: null, tokenSlot: null };
@@ -1060,6 +1061,7 @@
 
   function choosePair(game, slot) {
     if (game.step !== 'select' || game.freeMode || game.replMode) return false;
+    if (fourSameNow(game)) return false;   // v2.2: 4개 과잉 공급은 「4개 교체」를 누르기 전까지 선택 잠금
     if (!game.display[slot] || !game.display[slot].tile || !game.display[slot].token) return false;
     pushUndo(game);
     game.sel = { slot: slot, tileSlot: slot, tokenSlot: slot, free: false };
@@ -1582,9 +1584,12 @@
       pendingToken: g.pendingToken, view: app.ui.view, label: p.name + '의 서식지 판'
     };
 
+    var tokens = g.display.map(function (d) { return d.token; });
+    var supply4Lock = (g.step === 'select' && allSame4(tokens));
     var hint = '';
     if (g.freeMode) hint = '자유 조합: 오른쪽에서 타일 1장과 토큰 1개를 따로 고르세요';
     else if (g.replMode) hint = '바꿀 토큰을 고르고 「교체 실행」을 누르세요';
+    else if (supply4Lock) hint = '같은 동물 토큰 4개! 먼저 오른쪽 「4개 교체」를 눌러 주세요';
     else if (g.step === 'select') hint = '오른쪽 선택지에서 타일 + 토큰 1쌍을 고르세요' + (isSolo ? ' · 덱에서 가장 먼(아래쪽) 한 쌍은 차례 끝에 제거' : '');
     else if (g.step === 'tile') hint = '점선 칸을 누르면 타일이 놓여요 · ' + cands.length + '곳 · 60°씩 회전';
     else if (g.step === 'token') hint = ANI[g.pendingToken].name + ' 토큰을 놓을 타일을 고르세요 · ' + spots.length + '곳';
@@ -1609,14 +1614,16 @@
       '</div></section>';
 
     /* ---- 오른쪽: 선택지 ---- */
-    var tokens = g.display.map(function (d) { return d.token; });
     var t3 = threeSameInfo(tokens);
     var supply = '';
-    if (t3 && !g.supply3Used && g.step === 'select' && !g.freeMode && !g.replMode) {
+    if (supply4Lock) {
+      supply = '<div class="cs-supply four"><span class="cs-supply-txt">' + ic('ico-pinecone') + '<b>같은 토큰 4개!</b> 반드시 전부 교체</span><button class="cs-btn gold sm" data-act="supply4">4개 교체</button></div>';
+    } else if (t3 && !g.supply3Used && g.step === 'select' && !g.freeMode && !g.replMode) {
       supply = '<div class="cs-supply"><span class="cs-supply-txt">' + ic('ico-pinecone') + '<b>같은 토큰 3개!</b> 과잉 공급 — 무료 교체 1회</span><button class="cs-btn gold sm" data-act="supply3">3개 교체</button></div>';
     } else if (t3 && g.supply3Used) {
       supply = '<div class="cs-supply used">과잉 공급 3개 교체를 이미 사용했어요</div>';
     }
+    var lockMsg = supply4Lock ? '<div class="cs-lockmsg" role="status"><b>같은 동물 토큰 4개!</b> 「4개 교체」를 누르기 전에는 선택할 수 없어요</div>' : '';
 
     var pairHTML = g.display.map(function (d, i) {
       if (!d.tile || !d.token) return '';
@@ -1662,7 +1669,7 @@
         ? '<button class="' + tokBtnCls + '" data-act="' + (g.freeMode ? 'free-token' : 'repl-toggle') + '" data-v="' + i + '" aria-label="선택지 ' + (i + 1) + ' 토큰 고르기">' + tokenDisc(tok) + (replOn ? '<span class="cs-replx">✕</span>' : '') + '</button>'
         : '<div class="' + tokBtnCls + '">' + tokenDisc(tok) + '</div>';
       var pickBtn = (g.step === 'select' && !g.freeMode && !g.replMode)
-        ? '<button class="cs-pair-hit" data-act="pick" data-v="' + i + '" aria-label="선택지 ' + (i + 1) + ' 고르기"></button>' : '';
+        ? '<button class="cs-pair-hit' + (supply4Lock ? ' locked' : '') + '" data-act="pick" data-v="' + i + '"' + (supply4Lock ? ' disabled aria-disabled="true" title="같은 토큰 4개라 먼저 「4개 교체」가 필요해요"' : '') + ' aria-label="선택지 ' + (i + 1) + ' 고르기"></button>' : '';
       var flags = '';
       if (picked) flags += '<span class="cs-picked">' + ic('ico-check') + ' 선택됨</span>';
       if (tilePicked) flags += '<span class="cs-pickflag tile">타일 선택</span>';
@@ -1689,8 +1696,8 @@
         '<button class="cs-btn sm" data-act="repl-cancel">취소</button></div>';
     }
 
-    var canReplStart = g.step === 'select' && !g.freeMode && !g.replMode && p.pine > 0;
-    var canFreeStart = g.step === 'select' && !g.freeMode && !g.replMode && p.pine > 0;
+    var canReplStart = g.step === 'select' && !g.freeMode && !g.replMode && !supply4Lock && p.pine > 0;
+    var canFreeStart = g.step === 'select' && !g.freeMode && !g.replMode && !supply4Lock && p.pine > 0;
     var pineBar = g.step !== 'select' ? '' : ('<div class="cs-pinebar">' +
       '<div class="cs-pinehead">' + ic('ico-pinecone') + ' 솔방울 사용 <b>솔방울 보유 ' + p.pine + '개</b><small>남은 1개 = 1점</small></div>' +
       '<div class="cs-pinebtns">' +
@@ -1709,6 +1716,8 @@
       actMain = '<button class="cs-endturn wait" disabled><span class="cs-et-main">자유 조합 고르는 중</span><span class="cs-et-sub">타일과 토큰을 각각 고르고 「가져가기」</span></button>';
     } else if (g.replMode) {
       actMain = '<button class="cs-endturn wait" disabled><span class="cs-et-main">토큰 교체 고르는 중</span><span class="cs-et-sub">바꿀 토큰을 고르고 「교체 실행」</span></button>';
+    } else if (supply4Lock) {
+      actMain = '<button class="cs-endturn wait" disabled><span class="cs-et-main">4개 교체가 먼저 필요해요</span><span class="cs-et-sub">같은 토큰이 4개라 전부 교체해야 선택할 수 있어요</span></button>';
     } else {
       actMain = '<button class="cs-endturn wait" disabled><span class="cs-et-main">선택지에서 1쌍 고르기</span><span class="cs-et-sub">타일과 토큰을 고르면 타일을 놓을 수 있어요</span></button>';
     }
@@ -1720,13 +1729,13 @@
     var bigPick = g.step === 'tile' && !!g.sel;
 
     var side = '<aside class="cs-side">' +
-      '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : g.step === 'select' ? (isSolo ? '4쌍 중 1쌍 · 맨 아래(덱에서 가장 먼 쪽)' : '4쌍 중 1쌍을 고르세요') : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 끝내기만 남음') + '</span></div>' +
-      soloNote + supply +
-      '<div class="cs-pairs' + (bigPick ? ' tilepick' : '') + '">' + pairHTML + '</div>' +
+      '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : supply4Lock ? '같은 토큰 4개 — 먼저 4개 교체' : g.step === 'select' ? (isSolo ? '4쌍 중 1쌍 · 맨 아래(덱에서 가장 먼 쪽)' : '4쌍 중 1쌍을 고르세요') : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 끝내기만 남음') + '</span></div>' +
+      soloNote + supply + lockMsg +
+      '<div class="cs-pairs' + (bigPick ? ' tilepick' : '') + (supply4Lock ? ' locked' : '') + '">' + pairHTML + '</div>' +
       modeBar +
       pineBar +
       actHTML +
-      '<div class="cs-side-help"><div><b>차례</b> 선택지 1쌍 → 타일(60° 회전) → 동물 토큰</div><div><b>과잉 공급</b> 3개 같으면 1회 무료 교체 · 4개 같으면 자동</div><div><b>솔방울</b> 1개로 자유 조합·토큰 교체 · 핵심 타일 동물 +1</div></div>' +
+      '<div class="cs-side-help"><div><b>차례</b> 선택지 1쌍 → 타일(60° 회전) → 동물 토큰</div><div><b>과잉 공급</b> 3개 같으면 1회 무료 교체 · 4개 같으면 「4개 교체」를 눌러 전부 교체</div><div><b>솔방울</b> 1개로 자유 조합·토큰 교체 · 핵심 타일 동물 +1</div></div>' +
       '<div class="cs-side-foot">' + (isSolo ? '점수는 20턴을 마친 뒤 최종 점수표에서 공개돼요.' : '점수는 모두 20턴을 마친 뒤 최종 점수표에서 한 번에 공개돼요.') + '</div>' +
       '</aside>';
 
@@ -2198,13 +2207,14 @@
     if (act === 'cancel-pick') { if (cancelPick(g)) render(); return; }
     if (act === 'pick') { if (choosePair(g, parseInt(v, 10))) render(); return; }
     if (act === 'supply3') { if (useSupply3(g)) render(); return; }
+    if (act === 'supply4') { if (useSupply4(g)) render(); return; }
     if (act === 'rotate') { if (g.step === 'tile') { g.rot = (g.rot + 1) % 6; render(); } return; }
     if (act === 'return-token') { if (returnToken(g)) render(); return; }
     if (act === 'end-turn') { handleEndTurn(); return; }
     if (act === 'pass-ready') { app.screen = 'game'; resetView(); startTurn(g); render(); return; }
 
     if (act === 'repl-start') {
-      if (g.step === 'select' && !g.freeMode && g.players[g.turnIdx].pine > 0) {
+      if (g.step === 'select' && !g.freeMode && !fourSameNow(g) && g.players[g.turnIdx].pine > 0) {
         g.replMode = { slots: [] };
         g.notice = { kind: 'info', text: '바꿀 동물 토큰을 고르세요 (여러 개 가능). 고른 뒤 「교체 실행」을 누르세요.' };
         render();
@@ -2424,6 +2434,8 @@
       returnToken: returnToken,
       finishTurn: finishTurn,
       useSupply3: useSupply3,
+      useSupply4: useSupply4,
+      fourSameNow: fourSameNow,
       toggleReplSlot: toggleReplSlot,
       executeRepl: executeRepl,
       startFreeMode: startFreeMode,
@@ -2591,8 +2603,8 @@
     '.cs-hit{pointer-events:all;cursor:pointer;}' +
     '.cs-hit-cand:hover{fill:rgba(62,134,99,.15);}' +
     '.cs-cand{pointer-events:none;}' +
-    '.cs-spot-ring{pointer-events:none;animation:csPulse 1.5s ease-in-out infinite;}' +
-    '@keyframes csPulse{0%,100%{opacity:1}50%{opacity:.55}}' +
+    /* v2.2: 반짝임 애니메이션 제거 — 선명한 고정 점선 링 */
+    '.cs-spot-ring{pointer-events:none;}' +
     '.cs-float{position:absolute;}' +
     '.cs-zoom{right:10px;top:10px;display:flex;gap:4px;z-index:6;}' +
     '.cs-zoom button{height:27px;min-width:28px;padding:0 7px;border-radius:8px;background:#FFFDF7;border:1.5px solid #D5CDB9;font-weight:800;font-size:13px;color:#3C5345;box-shadow:0 1px 0 rgba(50,40,20,.06);}' +
@@ -2617,6 +2629,13 @@
     '.cs-supply-txt b{font-weight:800;flex:none;}' +
     '.cs-supply .cs-btn{height:26px;padding:0 9px;font-size:11.5px;flex:none;}' +
     '.cs-supply.used{padding:3px 8px;font-size:10px;font-weight:700;color:#7B6A45;background:#F5EFDF;border-color:#E0D6BE;}' +
+    '.cs-supply.four{background:linear-gradient(180deg,#FFD9C4,#FFB08F);border-color:#D9582A;box-shadow:0 0 0 3px rgba(217,88,42,.25);}' +
+    '.cs-supply.four .cs-btn{background:linear-gradient(180deg,#FF7A3D,#E04E12);border-color:#A63A0C;box-shadow:0 2px 0 #A63A0C;}' +
+    '.cs-lockmsg{flex:none;display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;background:#FDEDE6;border:1.5px solid #E0A38B;color:#8E2F16;font-size:11px;font-weight:700;line-height:1.3;white-space:normal;word-break:keep-all;}' +
+    '.cs-lockmsg b{font-weight:800;color:#B03A00;}' +
+    '.cs-pairs.locked .cs-pair-hit{cursor:not-allowed;}' +
+    '.cs-pair-hit:disabled{cursor:not-allowed;}' +
+    '.cs-pair-hit:disabled:hover{background:transparent;}' +
     '.cs-pairs{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;}' +
     '.cs-pair{position:relative;display:flex;align-items:center;gap:6px;flex:1 1 0;height:auto;min-height:52px;max-height:76px;padding:0 7px 0 5px;border-radius:12px;border:1.5px solid #E3DCC9;background:#FFFEFA;}' +
     '.cs-pair.on{border-color:#3E8663;background:#EFF7F1;box-shadow:0 0 0 2px rgba(62,134,99,.16);}' +

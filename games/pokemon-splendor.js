@@ -9,6 +9,10 @@
  *       터치 깜빡임 수정(loading=lazy 제거 · decoding=sync · 스프라이트 프리로드) · 최종 화면 상대 전환 viewIdx 수정 ·
  *       설정 화면 리디자인(전체 적용 바 · 플레이어별 포획/마스터볼/진화 ON/OFF · 이름 옆 색 점 팔레트·중복 시 맞교환) ·
  *       매 차례 플레이어별 도우미 표시 적용 · 무한 반짝임 애니메이션 제거.
+ * v2.3: 1·2·3단계 덱 뒷면 업그레이드(순수 CSS/SVG 몬스터볼 엠블럼 · 점수 점 · 남은 장수/예약 배지 · 미세 이중 테두리 · 애니메이션 0) ·
+ *       마스터볼 사용 카드 위 보라 강조 제거(선택 시 하단 바 알약 + 보라 잡기 버튼에만 표시 · showMaster OFF면 숨김) ·
+ *       희귀/전설·환상 덱 표시 톤 통일 · A-2 우측 패널 확대(테이블 722→630px, 우측 패널 430→~522px, 잡은 카드 글씨 확대 8.5px↑) ·
+ *       카드 안 세로 여백 축소 + 포켓몬 스프라이트 확대(92→106px) · 홈→재진입·새로고침 시 진행 중 게임 즉시 자동 복원(새 게임 버튼만 초기화).
  * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  */
 (function () {
@@ -355,41 +359,53 @@
 
 /* ── 플레이 배치 ── */
 .bg-pk-main{flex:1 1 auto;min-height:0;display:flex;gap:8px;}
-.bg-pk-board{flex:0 0 722px;min-width:0;min-height:0;padding-top:2px;}
-.pk-cols{display:flex;gap:8px;height:100%;min-height:0;}
-.pk-special-col{flex:0 0 128px;display:flex;flex-direction:column;gap:6px;min-height:0;}
+.bg-pk-board{flex:0 0 630px;min-width:0;min-height:0;padding-top:2px;}
+.pk-cols{display:flex;gap:6px;height:100%;min-height:0;}
+.pk-special-col{flex:0 0 114px;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:6px;min-height:0;}
 .pk-sp-block{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:0;}
-.pk-sp-head{flex:0 0 14px;display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:10.5px;font-weight:900;padding:0 2px;white-space:nowrap;overflow:hidden;line-height:14px;}
-.pk-sp-head .tag{padding:0 6px;border-radius:999px;line-height:13px;height:13px;}
-.pk-sp-block.leg .tag{background:#e9dbff;color:#4a2a86;}
-.pk-sp-block.rare .tag{background:#ffe0ee;color:#8a2a5c;}
-.pk-sp-head .left{font-size:9.5px;font-weight:800;color:#6b7a94;}
+.pk-sp-head{flex:0 0 14px;display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:10px;font-weight:900;padding:0 2px;white-space:nowrap;overflow:hidden;line-height:14px;border-radius:999px;}
+/* v2.3 — 희귀/전설·환상 덱 표시도 새 덱 뒷면과 같은 미세 포켓볼 점 패턴 톤으로 통일(크기·위치 변화 0) */
+.pk-sp-block.leg .pk-sp-head{background:radial-gradient(rgba(107,63,160,.17) 1px,rgba(107,63,160,0) 1.25px) 0 0/5px 5px,linear-gradient(90deg,rgba(222,206,248,.80),rgba(240,230,255,.12));}
+.pk-sp-block.rare .pk-sp-head{background:radial-gradient(rgba(176,62,116,.15) 1px,rgba(176,62,116,0) 1.25px) 0 0/5px 5px,linear-gradient(90deg,rgba(250,206,226,.82),rgba(255,232,242,.12));}
+.pk-sp-head .tag{padding:0 5px;border-radius:999px;line-height:13px;height:13px;}
+.pk-sp-block.leg .tag{background:linear-gradient(180deg,#f0e6ff,#e2d0fb);color:#4a2a86;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);}
+.pk-sp-block.rare .tag{background:linear-gradient(180deg,#ffe9f4,#ffd5e7);color:#8a2a5c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);}
+.pk-sp-head .left{font-size:9px;font-weight:800;color:#6b7a94;}
 .pk-sp-card{flex:1 1 0;min-height:0;display:flex;overflow:hidden;}
-.pk-sp-card .pk-card{height:172px;}
+.pk-sp-card .pk-card{height:178px;}
 .pk-evo-note{flex:1 1 0;min-height:0;border-radius:11px;padding:6px 7px;background:#f6f1ff;border:1.5px solid #d6c6f5;display:flex;flex-direction:column;gap:3px;overflow:hidden;}
 .pk-evo-note b{font-size:11.5px;color:#4a2a86;display:flex;align-items:center;gap:3px;}
 .pk-evo-note span{font-size:10px;font-weight:800;color:#5a4f7a;line-height:1.35;}
 .pk-evo-note .no{color:#b3261e;background:#ffe5e2;border-radius:5px;padding:0 4px;font-weight:900;}
 .pk-tiers{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;min-height:0;}
-.bg-pk-row{flex:1 1 0;min-height:0;display:flex;gap:5px;align-items:center;}
-.pk-deck{flex:0 0 54px;height:172px;border-radius:10px;border:2px solid #23346b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 0 #0f1f4e;}
-.pk-deck.l1{background:linear-gradient(160deg,#2f9d63,#166b40);border-color:#0e5a33;box-shadow:0 3px 0 #0a4426;}
-.pk-deck.l2{background:linear-gradient(160deg,#d98a1c,#a55f00);border-color:#8a4e00;box-shadow:0 3px 0 #6b3c00;}
-.pk-deck.l3{background:linear-gradient(160deg,#2a63e0,#1b46b0);border-color:#16388f;box-shadow:0 3px 0 #12307e;}
-.pk-deck .dl{font-size:14px;font-weight:900;line-height:1;}
-.pk-deck .dc{font-size:12px;font-weight:800;opacity:.92;}
-.pk-deck .dhint{font-size:9px;font-weight:800;opacity:.85;}
-.pk-deck:disabled{opacity:.45;}
-.pk-card{flex:1 1 0;min-width:0;height:172px;border-radius:11px;position:relative;overflow:hidden;display:flex;flex-direction:column;text-align:left;border:2px solid #c6cfdf;box-shadow:0 3px 0 rgba(20,30,60,.25);padding:0;}
+.bg-pk-row{flex:1 1 0;min-height:0;display:flex;gap:4px;align-items:center;}
+/* v2.3 — 1·2·3단계 덱 뒷면: 산뜻한 그라디언트 + 반투명 몬스터볼 엠블럼 + 점수 점 + 미세 이중 테두리 (순수 CSS/SVG · 외부 이미지 0 · 애니메이션 0) */
+.pk-deck{position:relative;flex:0 0 46px;height:180px;border-radius:11px;border:2px solid #23346b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;overflow:hidden;box-shadow:0 3px 0 #0f1f4e;cursor:pointer;font-family:inherit;}
+.pk-deck::before{content:"";position:absolute;inset:3px;border-radius:7.5px;border:1px solid rgba(255,255,255,.40);pointer-events:none;}
+.pk-deck::after{content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 36%,rgba(0,0,0,.12) 100%);}
+.pk-deck>*{position:relative;z-index:1;}
+.pk-deck.l1{background:radial-gradient(circle at 32% 12%,rgba(255,255,255,.36),rgba(255,255,255,0) 56%),radial-gradient(rgba(255,255,255,.17) 1px,rgba(255,255,255,0) 1.3px) 0 0/6px 6px,linear-gradient(165deg,#46c98f 0%,#24a46b 46%,#158555 100%);border-color:#0d6b43;box-shadow:0 3px 0 #0a5535;}
+.pk-deck.l2{background:radial-gradient(circle at 32% 12%,rgba(255,255,255,.34),rgba(255,255,255,0) 56%),radial-gradient(rgba(255,255,255,.17) 1px,rgba(255,255,255,0) 1.3px) 0 0/6px 6px,linear-gradient(165deg,#f6b34b 0%,#e18e23 46%,#c3720f 100%);border-color:#965709;box-shadow:0 3px 0 #7c4806;}
+.pk-deck.l3{background:radial-gradient(circle at 32% 12%,rgba(255,255,255,.34),rgba(255,255,255,0) 56%),radial-gradient(rgba(255,255,255,.16) 1px,rgba(255,255,255,0) 1.3px) 0 0/6px 6px,linear-gradient(165deg,#5c97f6 0%,#2f6ce7 46%,#1d48bb 100%);border-color:#173d9c;box-shadow:0 3px 0 #113180;}
+.pk-deck .dp{display:flex;align-items:center;justify-content:center;height:10px;font-size:16px;font-weight:900;line-height:0;letter-spacing:1.5px;padding-left:1.5px;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.30);}
+.pk-deck .dball{width:34px;height:34px;display:block;flex:0 0 auto;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.22));}
+.pk-deck .dl{font-size:12.5px;font-weight:900;line-height:1;letter-spacing:-.2px;text-shadow:0 1px 1px rgba(0,0,0,.28);}
+.pk-deck .dc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:30px;height:29px;padding:2px 4px 3px;border-radius:9px;background:rgba(10,30,44,.30);box-shadow:inset 0 0 0 1px rgba(255,255,255,.32);line-height:1;white-space:nowrap;}
+.pk-deck .dc i{font-style:normal;font-size:7.4px;font-weight:800;letter-spacing:.2px;opacity:.9;line-height:1.15;}
+.pk-deck .dc b{font-size:12px;font-weight:900;line-height:1.1;}
+.pk-deck .dhint{display:inline-flex;align-items:center;justify-content:center;height:17px;padding:0 7px;border-radius:999px;border:1px solid rgba(255,255,255,.62);background:rgba(255,255,255,.16);font-size:9px;font-weight:900;line-height:1;letter-spacing:.5px;white-space:nowrap;}
+.pk-deck:disabled{opacity:.45;cursor:default;}
+.pk-deck:active:not(:disabled){transform:translateY(1px);}
+.pk-card{flex:1 1 0;min-width:0;height:180px;border-radius:11px;position:relative;overflow:hidden;display:flex;flex-direction:column;text-align:left;border:2px solid #c6cfdf;box-shadow:0 3px 0 rgba(20,30,60,.25);padding:0;}
 .pk-card.empty{background:repeating-linear-gradient(135deg,#e9eef7 0 8px,#f6f8fc 8px 16px);border:2px dashed #c3cde0;box-shadow:none;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:800;color:#94a1b8;line-height:1.35;}
-.pk-card .ctop{flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:2px 6px 0;}
-.pk-card .cpts{font-size:27px;font-weight:900;line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.5);}
+.pk-card .ctop{flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:1px 6px 0;}
+.pk-card .cpts{font-size:26px;font-weight:900;line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.5);}
 .pk-card .cbon{display:flex;gap:2px;align-items:center;}
 .pk-card .cevo{flex:0 0 18px;display:flex;align-items:center;gap:2px;padding:0 5px;font-size:10.5px;font-weight:900;white-space:nowrap;overflow:hidden;background:rgba(255,255,255,.74);border-top:1px solid rgba(255,255,255,.9);border-bottom:1px solid rgba(0,0,0,.07);}
 .pk-card .cevo .arr{opacity:.7}
 .pk-card .cevo .req{display:inline-flex;align-items:center;gap:1px;padding:0 4px;border-radius:5px;background:#2a3448;color:#fff;font-size:10px;margin-left:2px;}
-.pk-card .cart{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding-bottom:14px;}
-.pk-card .cart img{width:92px;height:92px;object-fit:contain}
+.pk-card .cart{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding-bottom:12px;}
+.pk-card .cart img{width:106px;height:106px;object-fit:contain}
 .pk-card .ccost{position:absolute;left:0;bottom:0;background:rgba(255,255,255,.93);border-top-right-radius:10px;padding:3px 6px 3px 4px;display:flex;flex-direction:column;gap:1px;border-top:1.5px solid rgba(255,255,255,.9);border-right:1.5px solid rgba(255,255,255,.9);}
 .pk-cost-chip{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:900;line-height:1.05;}
 .pk-cost-chip.pk-cost-m{color:#4a2a86;}
@@ -582,7 +598,8 @@
 .bg-pk-bank{flex:0 0 60px;background:#FFFCF6;border:2px solid #E6D8C0;box-shadow:0 2px 0 #DCC9A8;}
 .pk-pile{background:#FBF4E8;border:2px solid #E9DCC4;}
 .pk-pile .pname{color:#7b6444;}
-.pk-pile .pcnt{color:#3b2c1c;}
+.pk-pile .pcnt{color:#3b2c1c;font-size:18px;}
+.pk-pile .pk-svg{width:28px;height:28px;display:block;}
 .pk-pile.on{border-color:#E8963A;background:#FFF4E0;box-shadow:0 0 0 2px #FFD49A inset;}
 .pk-pile.master{background:#F4ECFF;border-color:#CDB6EE;}
 .pk-pile:disabled{opacity:.5;}
@@ -600,7 +617,7 @@
 .pk-opp.clickable{cursor:pointer;}
 .pk-opp.clickable:hover{border-color:#C98A2E;background:#FFF6E2;}
 .pk-opp.viewing{border-color:var(--pcol,#C98A2E);box-shadow:0 0 0 2px rgba(201,138,46,.28),0 1.5px 0 #DCC9A8;background:#FFF8EA;}
-.pk-me{background:#FFFDF8;border:2.5px solid var(--pcol,#2a63e0);border-radius:14px;padding:4px 7px 5px;gap:2px;box-shadow:0 0 0 2px var(--pcolsoft,rgba(42,99,224,.15)),0 2px 0 #DCC9A8;}
+.pk-me{background:#FFFDF8;border:2.5px solid var(--pcol,#2a63e0);border-radius:14px;padding:4px 5px 5px;gap:2px;box-shadow:0 0 0 2px var(--pcolsoft,rgba(42,99,224,.15)),0 2px 0 #DCC9A8;}
 .pk-me-hd{flex:0 0 24px;}
 .pk-me-hd .mname{color:#3b2c1c;}
 .pk-me-hd .mturn{color:#fff;background:var(--pcol,#2a63e0);border-color:transparent;}
@@ -608,59 +625,60 @@
 .pk-me-hd .mscore.win{background:linear-gradient(180deg,#f2a900,#d18100);}
 .pk-trpill{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 2px;border-radius:999px;background:var(--tsoft,#f3ecff);border:1.5px solid var(--tline,#d6c6f5);font-size:10.5px;font-weight:900;color:#4a3a5a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .pk-trpill b{font-weight:900;overflow:hidden;text-overflow:ellipsis;}
-.pk-me-box{flex:0 0 34px;background:#FBF4E8;border:1.5px solid #E9DCC4;padding:2px 5px;}
+.pk-me-box{flex:0 0 34px;background:#FBF4E8;border:1.5px solid #E9DCC4;padding:1px 5px;}
 .pk-me-box.bon{background:#F8EFE0;border-color:#E3D4B8;}
 .me-lab{flex:0 0 32px;height:32px;font-size:10.5px;}
 .me-lab.tok{background:#EFE4D1;color:#6B4A33;border:1.5px solid #DCC9A8;}
 .me-lab.card{background:#FFEACB;color:#8A5200;border:1.5px solid #E5BF7C;}
-.pk-me .tokc{height:36px;max-width:48px;background:#FFFDF8;border-color:#DCC9A8;color:#3b2c1c;}
-.pk-me .tokc .pk-svg{width:17px;height:17px;}
+.pk-me .tokc{height:32px;max-width:48px;background:#FFFDF8;border-color:#DCC9A8;color:#3b2c1c;}
+.pk-me .tokc .pk-svg{width:15px;height:15px;}
 .pk-me .tokc b{font-size:12px;}
-.pk-me .bonc{height:36px;max-width:48px;background:linear-gradient(180deg,#ffffff,#F6EEDF);border-color:#DCC9A8;color:#3b2c1c;}
-.pk-me .bonc .pk-svg{width:17px;height:17px;}
+.pk-me .bonc{height:32px;max-width:48px;background:linear-gradient(180deg,#ffffff,#F6EEDF);border-color:#DCC9A8;color:#3b2c1c;}
+.pk-me .bonc .pk-svg{width:15px;height:15px;}
 .pk-me .bonc b{font-size:12px;}
 .me-tot{color:#7b6444;}
 .pk-sec{color:#6B5334;}
 
-/* 잡은 카드 모아보기 — A-1: 볼별 5열 세로 겹침, 카드 안 진화 대상 이름 잘림 0 */
+/* 잡은 카드 모아보기 — v2.3 A-2: 우측 패널 확대(430→~522px)로 볼별 5열 카드 글씨 확대(이름 10.5 · 대상 8.5 · 점수/개수 8.5↑) */
 .pk-owned{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;}
 .pk-caught-h{flex:0 0 20px;display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;}
-.pk-caught-h b{font-size:12.5px;font-weight:900;color:#6B4522;}
-.pk-caught-ready{flex:0 0 auto;font-size:10px;font-weight:900;color:#7A4200;background:linear-gradient(180deg,#FFE9A6,#FFD45E);border:1px solid #E0A21A;border-radius:999px;padding:0 7px;line-height:16px;}
-.pk-caught-evo{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;color:#7a6fa0;}
+.pk-caught-h b{font-size:13px;font-weight:900;color:#6B4522;}
+.pk-caught-ready{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#7A4200;background:linear-gradient(180deg,#FFE9A6,#FFD45E);border:1px solid #E0A21A;border-radius:999px;padding:0 7px;line-height:17px;}
+.pk-caught-evo{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;color:#7a6fa0;}
 .pk-cb{display:inline-flex;gap:2px;margin-left:2px;}
 .pk-cb i{display:block;width:8px;height:13px;border-radius:2px;background:linear-gradient(135deg,#8a4fc7,#4e2680);border:1px solid #3f1f66;box-shadow:inset 0 0 0 1.2px #c9b2f0;}
 .pk-cb i.more{width:auto;height:13px;padding:0 2px;font-style:normal;font-size:8px;font-weight:900;color:#5a2b8f;background:#efe6ff;border-color:#c9b2f0;box-shadow:none;display:inline-flex;align-items:center;}
 .caught{flex:1 1 auto;min-height:0;display:flex;gap:3px;min-width:0;}
 .bcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;min-height:0;border:1.5px solid var(--btline,#DCC9A8);border-radius:9px;background:#FFFCF6;overflow:hidden;}
-.bcol-h{flex:0 0 29px;height:29px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:1px 2px 0;background:var(--btint,#FBF4E8);border-bottom:1.5px solid var(--btline,#DCC9A8);line-height:1.12;overflow:hidden;}
-.bcol-h .bh1{display:flex;align-items:center;gap:2px;font-size:9.3px;font-weight:900;color:#3b2c1c;white-space:nowrap;}
-.bcol-h .bh1 .pk-svg{width:12px;height:12px;}
-.bcol-h small{font-size:8.2px;font-weight:800;color:#7b6444;white-space:nowrap;}
+.bcol-h{flex:0 0 28px;height:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:1px 2px 0;background:var(--btint,#FBF4E8);border-bottom:1.5px solid var(--btline,#DCC9A8);line-height:1.12;overflow:hidden;}
+.bcol-h .bh1{display:flex;align-items:center;gap:2px;font-size:10.5px;font-weight:900;color:#3b2c1c;white-space:nowrap;}
+.bcol-h .bh1 .pk-svg{width:14px;height:14px;}
+.bcol-h small{font-size:9.2px;font-weight:800;color:#7b6444;white-space:nowrap;}
 .bcol-h small b{color:#3b2c1c;}
-.bcol-cards{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:2px 2px 2px;overflow:hidden;}
-.acard{position:relative;flex:0 0 auto;height:44px;margin-top:-3px;padding:0.5px 3px 0 3px;border-radius:6px;border:1.5px solid #E9DCC4;border-left:3.5px solid var(--bt,#999);background:#FFFDF8;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;box-shadow:0 -1px 2px rgba(60,40,20,.10);}
+.bcol-cards{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:3px 3px 2px;overflow:hidden;}
+.acard{position:relative;flex:0 0 auto;height:48px;margin-top:-5px;padding:0.5px 4px 0 4px;border-radius:6px;border:1.5px solid #E9DCC4;border-left:4px solid var(--bt,#999);background:#FFFDF8;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;box-shadow:0 -1px 2px rgba(60,40,20,.10);}
 .acard:first-child{margin-top:0;}
 .acard.ready{border-left-color:var(--bt);box-shadow:0 0 0 1.5px var(--btline),0 -1px 2px rgba(60,40,20,.10);background:#FFFBF2;}
 .ac-top{display:flex;align-items:center;justify-content:space-between;gap:2px;height:11.5px;flex:none;}
-.ac-name{font-size:9.5px;font-weight:900;color:#33261A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px;line-height:1.1;}
-.ac-pv{flex:none;font-size:8px;font-weight:900;color:#fff;background:#2a63e0;border-radius:5px;padding:0 4px;line-height:1.4;}
-.ac-mid{display:flex;align-items:center;gap:2px;height:18px;min-width:0;flex:none;}
-.ac-spr{flex:none;width:17px;height:17px;border-radius:50%;background:var(--btint);border:1px solid var(--btline);display:flex;align-items:center;justify-content:center;}
-.ac-spr img{width:23px;height:23px;object-fit:contain;}
-.ac-spr .pk-spr-fb{font-size:8px;color:#a9b4c8;}
-.ac-arrow{flex:none;font-size:7px;font-weight:900;color:#C98A2E;line-height:1;margin-left:1px;}
-.ac-tgt{flex:none;font-size:7px;font-weight:900;color:#7A4200;letter-spacing:-.4px;white-space:nowrap;line-height:1;}
-.ac-notgt{flex:none;font-size:7px;font-weight:900;color:#A18B6E;letter-spacing:-.3px;white-space:nowrap;line-height:1;}
-.ac-bot{display:flex;align-items:center;justify-content:center;height:11.5px;flex:none;}
-.aevo{display:inline-flex;align-items:center;justify-content:center;gap:1px;font-size:7px;font-weight:900;white-space:nowrap;border-radius:5px;padding:0 5px;line-height:1.5;letter-spacing:-.3px;min-width:56px;}
+.ac-name{font-size:10.5px;font-weight:900;color:#33261A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px;line-height:1.0;}
+.ac-pv{flex:none;font-size:8.5px;font-weight:900;color:#fff;background:#2a63e0;border-radius:5px;padding:0 5px;line-height:1.3;}
+.ac-mid{display:flex;align-items:center;gap:2px;height:17px;min-width:0;flex:none;}
+.ac-spr{flex:none;width:18px;height:18px;border-radius:50%;background:var(--btint);border:1px solid var(--btline);display:flex;align-items:center;justify-content:center;}
+.ac-spr img{width:24px;height:24px;object-fit:contain;}
+.ac-spr .pk-spr-fb{font-size:9px;color:#a9b4c8;}
+.ac-arrow{flex:none;font-size:8.5px;font-weight:900;color:#C98A2E;line-height:1;margin-left:1px;}
+.ac-tgt{flex:none;font-size:8.5px;font-weight:900;color:#7A4200;letter-spacing:-.5px;white-space:nowrap;line-height:1;}
+.acard.ready .ac-tgt{color:#B06600;}
+.ac-notgt{flex:none;font-size:8px;font-weight:900;color:#A18B6E;letter-spacing:-.3px;white-space:nowrap;line-height:1;}
+.ac-bot{display:flex;align-items:center;justify-content:center;height:11px;flex:none;}
+.aevo{display:inline-flex;align-items:center;justify-content:center;gap:2px;font-size:8px;font-weight:900;white-space:nowrap;border-radius:6px;padding:0 7px;line-height:1.35;letter-spacing:-.3px;min-width:64px;}
 .aevo.ready{color:#fff;box-shadow:0 1px 0 rgba(0,0,0,.25);}
-.aevo.need{background:#EFE6D5;color:#6B563B;box-shadow:inset 0 0 0 1px #E0CFB2;}
+.aevo.need{background:#EFE6D5;color:#6B563B;box-shadow:inset 0 0 0 1.2px #E0CFB2;}
 .aevo.need b{color:#9C4424;}
-.aevo.need .pk-svg{width:8px;height:8px;}
-.aevo.none{background:#F3EAD9;color:#9A8466;box-shadow:inset 0 0 0 1px #E6D8C0;}
-.aevo.none .pk-svg{width:8px;height:8px;}
-.bcol-empty{font-size:9px;font-weight:800;color:#c4b498;text-align:center;margin:auto 0;}
+.aevo.need .pk-svg{width:10px;height:10px;}
+.aevo.none{background:#F3EAD9;color:#9A8466;box-shadow:inset 0 0 0 1.2px #E6D8C0;}
+.aevo.none .pk-svg{width:10px;height:10px;}
+.bcol-empty{font-size:10px;font-weight:800;color:#c4b498;text-align:center;margin:auto 0;}
 
 /* 예약 포켓몬 (축소) */
 .pk-resc{height:62px;border-color:#DCC9A8;box-shadow:0 2px 0 rgba(120,80,30,.16);}
@@ -1046,8 +1064,9 @@
     if (S.stage !== 'action') return;
     var p = curPlayer();
     if (p.reserved.length >= 3) { toast('예약 카드는 3장까지 보관할 수 있어요'); return; }
-    var id = drawDeck(tier); if (!id) { toast('덱에 카드가 없어요'); return; }
+    if (!S.decks[tier].length) { toast('덱에 카드가 없어요'); return; }
     snapshot();
+    var id = drawDeck(tier);
     p.reserved.push(id);
     var got = false;
     if (S.bank.master > 0) { S.bank.master--; p.tokens.master++; got = true; }
@@ -1237,7 +1256,7 @@
     { k: 'showCatch', label: '포획', full: '포획 표시', accent: '#2E8B4F', soft: '#EAF6EC', ob: '#A9D9B6', dark: '#1F6B3A', demo: '포획 가능', w: 98,
       on: '잡을 수 있는 포켓몬 카드에 <b>초록 테두리</b> + <b>포획 가능</b> 배지', off: '표시 없음 — 카드를 직접 보고 계산해요' },
     { k: 'showMaster', label: '마스터볼', full: '마스터볼', accent: '#7A3FA8', soft: '#F3E8FF', ob: '#C3A4E4', dark: '#52276F', demo: '마스터볼 1개 사용', w: 122,
-      on: '마스터볼을 내면 잡을 수 있는 카드에 <b>보라 테두리</b> + <b>마스터볼 N개 사용</b> 배지', off: '보라 강조 없음 — 직접 계산해요' },
+      on: '카드 선택 시 <b>잡기 버튼 보라 강조</b> + <b>마스터볼 N개 사용</b> 표시', off: '보라 강조 없음 — 직접 계산해요' },
     { k: 'showEvo', label: '진화', full: '진화 알림', accent: '#C25F00', soft: '#FFF4E4', ob: '#EDBA82', dark: '#8F4500', demo: '✨ 진화 가능 2장', w: 98,
       on: '진화 가능한 카드에 <b>강조 테두리 · 진화 배지 · 카운터</b>가 보여요', off: '강조·배지·카운터 숨김 — 자기 차례에 <b>직접 챙겨요</b>' }
   ];
@@ -1351,13 +1370,26 @@
       '</div></div>';
   }
 
+  /* v2.3 — 덱 뒷면 중앙 반투명 몬스터볼 엠블럼(순수 SVG · 외부 이미지 0) */
+  function deckEmblemSvg(lvl) {
+    var tint = lvl === 1 ? 'rgba(214,255,232,.22)' : (lvl === 3 ? 'rgba(212,230,255,.20)' : 'rgba(255,244,220,.22)');
+    return '<svg class="dball" viewBox="0 0 48 48" aria-hidden="true">' +
+      '<circle cx="24" cy="24" r="21" fill="rgba(255,255,255,.14)"/>' +
+      '<path d="M3 24a21 21 0 0 1 42 0Z" fill="rgba(255,255,255,.34)"/>' +
+      '<path d="M45 24a21 21 0 0 1-42 0Z" fill="' + tint + '"/>' +
+      '<rect x="3.6" y="21.5" width="40.8" height="5" fill="rgba(255,255,255,.64)"/>' +
+      '<circle cx="24" cy="24" r="8.2" fill="rgba(255,255,255,.30)" stroke="rgba(255,255,255,.82)" stroke-width="3.2"/>' +
+      '<circle cx="24" cy="24" r="21" fill="none" stroke="rgba(255,255,255,.74)" stroke-width="3"/>' +
+      '</svg>';
+  }
+
   function cardHtml(card, cls, attr, masterN) {
     if (!card) return '<button class="pk-card empty" disabled aria-label="빈 자리"></button>';
     var th = BALL_THEME[card.bonus];
     var aff = (cls || '').indexOf('affordable') >= 0;
-    var affM = (cls || '').indexOf('afford-master') >= 0;
+    /* v2.3 — 마스터볼 사용은 카드 자체가 아니라 선택 시 하단 바(알약·보라 잡기 버튼)에만 표시. 카드 위에는 '포획 가능'(초록)만 */
     var h = '<button class="pk-card ' + (cls || '') + '" style="background:linear-gradient(165deg,' + th.body1 + ' 0%,' + th.body2 + ' 100%)" ' + (attr || '') + '>' +
-      (affM ? '<span class="canbuy">마스터볼 ' + (masterN || 1) + '개 사용</span>' : (aff ? '<span class="canbuy">포획 가능</span>' : '')) +
+      (aff ? '<span class="canbuy">포획 가능</span>' : '') +
       '<div class="ctop" style="background:' + th.top + '">' +
       '<span class="cpts" style="color:' + th.ink + '">' + (card.pv > 0 ? card.pv : '') + '</span>' +
       '<span class="cbon">' + ballSvg(card.bonus, 26) + (card.bonusN > 1 ? ballSvg(card.bonus, 26) : '') + '</span></div>';
@@ -1383,16 +1415,13 @@
       var p = curPlayer();
       var cls = '';
       if (S.sel && S.sel.where === 'special' && S.sel.tier === kind) cls += ' sel';
-      var mN = 0;
       if (S.stage === 'action') {
         var srl = rulesOf(p);
         var spay = canPay(p, card);
-        if (spay.ok) {
-          if (spay.master > 0) { if (srl.showMaster !== false) { cls += ' afford-master'; mN = spay.master; } }
-          else if (srl.showCatch !== false) cls += ' affordable';
-        }
+        /* v2.3 — 마스터볼 사용 카드에는 카드 위 보라 강조·배지 없음. 포획 표시(showCatch)만 초록 강조 */
+        if (spay.ok && spay.master === 0 && srl.showCatch !== false) cls += ' affordable';
       }
-      h += cardHtml(card, cls, 'data-act="pickCard" data-where="special" data-tier="' + kind + '" data-idx="0"', mN);
+      h += cardHtml(card, cls, 'data-act="pickCard" data-where="special" data-tier="' + kind + '" data-idx="0"', 0);
     } else {
       h += '<div class="pk-card empty" style="flex:1 1 0">' + (kind === 'legend' ? '전설·환상' : '희귀') + ' 더미<br>모두 소진</div>';
     }
@@ -1440,22 +1469,24 @@
     h += '<div class="pk-tiers">';
     [3, 2, 1].forEach(function (lvl) {
       h += '<div class="bg-pk-row" data-tier="' + lvl + '">';
-      h += '<button class="pk-deck l' + lvl + '" data-act="reserveDeck" data-tier="' + lvl + '"' + (S.decks[lvl].length ? '' : ' disabled') + ' title="덱 맨 위 카드 예약(마스터볼 1개)">' +
-        '<span class="dl">' + lvl + '단계</span><span class="dc">' + S.decks[lvl].length + '장</span><span class="dhint">예약</span></button>';
+      var dleft = S.decks[lvl].length;
+      h += '<button class="pk-deck l' + lvl + '" data-act="reserveDeck" data-tier="' + lvl + '"' + (dleft ? '' : ' disabled') + ' title="덱 맨 위 카드 예약(마스터볼 1개)" aria-label="' + lvl + '단계 덱 · ' + lvl + '점 · 남은 ' + dleft + '장 · 예약">' +
+        '<span class="dp" aria-hidden="true">' + (lvl === 3 ? '•••' : lvl === 2 ? '••' : '•') + '</span>' +
+        deckEmblemSvg(lvl) +
+        '<span class="dl">' + lvl + '단계</span>' +
+        '<span class="dc"><i>남은</i><b>' + dleft + '장</b></span>' +
+        '<span class="dhint">예약</span></button>';
       for (var i = 0; i < 4; i++) {
         var id = S.open[lvl][i];
         var card = id ? CARDS[id] : null;
         var cls = '';
         if (card && S.sel && S.sel.where === 'open' && S.sel.tier === lvl && S.sel.idx === i) cls += ' sel';
-        var gmN = 0;
         if (card && S.stage === 'action') {
           var bpay = canPay(p, card);
-          if (bpay.ok) {
-            if (bpay.master > 0) { if (showMaster) { cls += ' afford-master'; gmN = bpay.master; } }
-            else if (showCatch) cls += ' affordable';
-          }
+          /* v2.3 — 마스터볼 사용 카드에는 카드 위 보라 강조·배지 없음(힌트는 선택 시 하단 바에만). 포획 표시만 초록 강조 */
+          if (bpay.ok && bpay.master === 0 && showCatch) cls += ' affordable';
         }
-        h += cardHtml(card, cls, card ? 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"' : 'disabled', gmN);
+        h += cardHtml(card, cls, card ? 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"' : 'disabled', 0);
       }
       h += '</div>';
     });
@@ -1592,13 +1623,11 @@
       var isSel = S.sel && S.sel.where === 'reserved' && S.sel.pid === viewIdx && S.sel.idx === ri;
       var rpay = (viewIdx === S.cur && S.stage === 'action') ? canPay(vp, cd) : null;
       var canBuy = !!(rpay && rpay.ok);
-      var rcls = '', rg = 0, rBadge = false;
-      if (canBuy) {
-        if (rpay.master > 0) { if (vShowMaster) { rcls = ' aff-master'; rg = rpay.master; rBadge = true; } }
-        else if (vShowCatch) { rcls = ' aff'; rBadge = true; }
-      }
+      var rcls = '', rBadge = false;
+      /* v2.3 — 예약 카드 타일에도 마스터볼 강조(보라 테두리·배지) 없음. 포획 표시(초록)만 */
+      if (canBuy && rpay.master === 0 && vShowCatch) { rcls = ' aff'; rBadge = true; }
       h += '<button class="pk-resc' + (isSel ? ' sel' : '') + rcls + '" style="background:linear-gradient(165deg,' + th.body1 + ',' + th.body2 + ')" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '">' +
-        (rBadge ? '<span class="canbuy">' + (rg ? '마스터볼 ' + rg + '개 사용' : '포획 가능') + '</span>' : '') +
+        (rBadge ? '<span class="canbuy">포획 가능</span>' : '') +
         '<div class="rc-top">' + (cd.pv > 0 ? '<span class="rc-pv">' + cd.pv + '점</span>' : '') +
         '<span class="rc-name">' + esc(cd.name) + '</span>' + ballSvg(cd.bonus, 16) + '</div>' +
         '<div class="rc-mid">' + spriteImg(cd.dex, '', cd.name) +
@@ -1857,8 +1886,12 @@
     els = { root: root, opts: opts || {} };
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
-    if (!S || S.screen === undefined) S = blankState();
-    else if (S.screen !== 'setup' && S.screen !== 'play') S = blankState();
+    /* v2.3 — 홈에서 돌아오거나 새로고침해도 진행 중이던 게임(screen==='play')을 설정 화면 없이 그대로 자동 복원.
+       헤더 '새 게임' 버튼(newGame → clearSaved)이나 새 게임 시작 때만 초기화되고 설정 화면이 뜬다. */
+    if (!S || S.screen === undefined) S = loadSaved() || blankState();
+    else if (S.screen !== 'setup' && S.screen !== 'play') S = loadSaved() || blankState();
+    if (S.screen !== 'play') { var svM = loadSaved(); if (svM) S = svM; }
+    S.history = S.history || [];
     normalizeState(S);
     preloadSprites();
     render();

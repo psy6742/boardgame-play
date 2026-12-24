@@ -390,6 +390,7 @@
     pickCup = null;
     if (S.phase === 'place' && S.history.length === 0) {
       // 아직 아무 말도 놓지 않았으면 '배치 전 취소' → 설정 화면으로
+      clearSaved();
       S = null;
       if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
       flashMsg = null;
@@ -1423,7 +1424,7 @@
       if (act === 'endback') { S.finalSeat = null; render(); return; }
       if (act === 'undo') { undoLast(); return; }
       if (act === 'again') { startGame(); return; }
-      if (act === 'tosetup') { S = null; pickCup = null; render(); return; }
+      if (act === 'tosetup') { clearSaved(); S = null; pickCup = null; render(); return; }
       return;
     }
 
@@ -1975,6 +1976,45 @@
 </ul>
 `;
 
+  /* ------------------------------------------------------------------ *
+   *  진행 중인 게임 자동 저장 (localStorage: cr_save_v1)
+   *  홈에 갔다가 다시 들어와도 하던 그대로 이어서 하도록 S 전체를 저장한다.
+   *  삭제는 새 게임으로 초기화할 때만 한다.
+   * ------------------------------------------------------------------ */
+  var SAVE_KEY = 'cr_save_v1';
+  function clearSaved() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
+  function saveNow() {
+    if (!S) return;
+    try {
+      var json = JSON.stringify({ v: 1, ts: Date.now(), state: S });
+      try { localStorage.setItem(SAVE_KEY, json); }
+      catch (e1) {
+        /* 저장 공간이 부족하면 undo 기록만 빼고 다시 시도 */
+        var slim = {};
+        for (var k in S) if (k !== 'history') slim[k] = S[k];
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, ts: Date.now(), state: slim }));
+      }
+    } catch (e) { }
+  }
+  function loadSaved() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      var s = (o && o.state) ? o.state : o;
+      if (!s || typeof s !== 'object') return null;
+      if (s.phase !== 'place' && s.phase !== 'play' && s.phase !== 'end') return null;
+      if (!s.players || !s.players.length || s.n !== s.players.length) return null;
+      if (!Array.isArray(s.board) || s.board.length !== 4) return null;
+      if (!Array.isArray(s.deck)) return null;
+      if (s.phase === 'place' && (!s.placement || !Array.isArray(s.placement.order))) return null;
+      if (s.phase === 'play' && (!s.turn || typeof s.turn !== 'object')) return null;
+      if (!Array.isArray(s.history)) s.history = [];
+      if (s.finalSeat === undefined) s.finalSeat = null;
+      return s;
+    } catch (e) { return null; }
+  }
+
   function render() {
     if (!rootEl) return;
     if (!S) rootEl.innerHTML = setupHTML();
@@ -1982,6 +2022,7 @@
     else rootEl.innerHTML = gameHTML();
     if (S && S.phase === 'play' && pickCup) rootEl.insertAdjacentHTML('beforeend', pickCupHTML());
     if (ownManualOpen) rootEl.insertAdjacentHTML('beforeend', ownManualHTML());
+    saveNow();
   }
 
   var clickHandler = null, inputHandler = null;
@@ -1990,7 +2031,6 @@
     injectCSS();
     opts = o || {};
     rootEl = container;
-    S = null;
     pickCup = null;
     ownManualOpen = false;
     if (clickHandler) rootEl.removeEventListener('click', clickHandler);
@@ -1999,10 +2039,20 @@
     inputHandler = onRootInput;
     rootEl.addEventListener('click', clickHandler);
     rootEl.addEventListener('input', inputHandler);
+    /* cr_save_v1에 진행 중인 게임이 있으면 설정 화면 대신 하던 화면 그대로 복원 */
+    var saved = loadSaved();
+    if (saved) {
+      if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+      flashMsg = null;
+      S = saved;
+    } else {
+      S = null;
+    }
     render();
   }
 
   function newGame() {
+    clearSaved();
     if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
     flashMsg = null;
     S = null;

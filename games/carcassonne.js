@@ -43,7 +43,7 @@ function RR(e, a){ return { e:e, a:a }; }
 def('B00', { edges:'FFFF', count:4, cloister:{a:[0.50,0.42]}, fields:[ F([['F',0],['F',1],['F',2],['F',3]], [], [0.50,0.82]) ] });
 /* v2.1: 수도승(수도원) 자리 = 들판에 수도원 건물 하나만 있는 타일(B00)뿐.
    길이 건물로 이어진 타일(B12)은 수도원이 아니라 길 끝 마을(집)이라 수도승 자리가 아니다. */
-def('B12', { edges:'FFRF', count:2, house:{a:[0.50,0.36], s:1.15}, roads:[RR([2],[0.512,0.720])],
+def('B12', { edges:'FFRF', count:2, house:{a:[0.50,0.36], s:1.15}, roads:[RR([2],[0.493,0.710])],
              fields:[ F([['F',0],['F',1],['F',3],['R',2,0],['R',2,1]], [], [0.18,0.80]) ] });
 def('B01', { edges:'CFFF', count:5, cities:[CC([0],{a:[0.50,0.20]})],
              fields:[ F([['F',1],['F',2],['F',3]], [0], [0.50,0.70]) ] });
@@ -64,9 +64,9 @@ def('B08', { edges:'CCFC', count:3, cities:[CC([0,1,3],{a:[0.50,0.34]})],
 def('B09', { edges:'CCFC', count:1, cities:[CC([0,1,3],{p:true,a:[0.50,0.34]})],
              fields:[ F([['F',2]],[0],[0.50,0.90]) ] });
 def('B10', { edges:'CCCC', count:1, cities:[CC([0,1,2,3],{p:true,a:[0.50,0.50]})], fields:[] });
-def('B13', { edges:'CCRC', count:1, cities:[CC([0,1,3],{a:[0.50,0.30]})], roads:[RR([2],[0.508,0.870])],
+def('B13', { edges:'CCRC', count:1, cities:[CC([0,1,3],{a:[0.50,0.30]})], roads:[RR([2],[0.500,0.870])],
              fields:[ F([['R',2,0]],[0],[0.78,0.92]), F([['R',2,1]],[0],[0.22,0.92]) ] });
-def('B14', { edges:'CCRC', count:2, cities:[CC([0,1,3],{p:true,a:[0.50,0.30]})], roads:[RR([2],[0.508,0.870])],
+def('B14', { edges:'CCRC', count:2, cities:[CC([0,1,3],{p:true,a:[0.50,0.30]})], roads:[RR([2],[0.500,0.870])],
              fields:[ F([['R',2,0]],[0],[0.78,0.92]), F([['R',2,1]],[0],[0.22,0.92]) ] });
 def('B15', { edges:'FRFR', count:8, roads:[RR([1,3],[0.50,0.50])],
              fields:[ F([['F',0],['R',3,1],['R',1,0]],[],[0.50,0.20]), F([['F',2],['R',3,0],['R',1,1]],[],[0.50,0.80]) ] });
@@ -76,7 +76,7 @@ def('B17', { edges:'CRFR', count:4, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR(
              fields:[ F([['R',3,1],['R',1,0]],[0],[0.16,0.33]), F([['F',2],['R',3,0],['R',1,1]],[],[0.50,0.80]) ] });
 def('B18', { edges:'CFRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([2,3],[0.347,0.652])],
              fields:[ F([['R',3,0],['R',2,1]],[],[0.12,0.90]), F([['F',1],['R',3,1],['R',2,0]],[0],[0.70,0.52]) ] });
-def('B19', { edges:'CRRF', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1,2],[0.652,0.652])],
+def('B19', { edges:'CRRF', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1,2],[0.653,0.652])],
              fields:[ F([['R',1,1],['R',2,0]],[],[0.88,0.90]), F([['F',3],['R',1,0],['R',2,1]],[0],[0.30,0.52]) ] });
 def('B20', { edges:'CRRC', count:3, cities:[CC([0,3],{a:[0.26,0.26]})], roads:[RR([1,2],[0.645,0.645])],
              fields:[ F([['R',1,1],['R',2,0]],[],[0.90,0.90]), F([['R',1,0],['R',2,1]],[0],[0.92,0.38]) ] });
@@ -84,11 +84,11 @@ def('B21', { edges:'CRRC', count:2, cities:[CC([0,3],{p:true,a:[0.26,0.26]})], r
              fields:[ F([['R',1,1],['R',2,0]],[],[0.90,0.90]), F([['R',1,0],['R',2,1]],[0],[0.92,0.38]) ] });
 /* v2.1: 갈림길 타일(B22·B23·B24)은 갈라진 가지마다 도로가 따로 끝나는 별개의 길이다.
    → 가지별로 road 세그먼트를 따로 두어 각각 미플을 놓고, 각각 완성 판정·점수처리한다. */
-def('B22', { edges:'FRRR', count:4, roads:[RR([1],[0.790,0.512]), RR([2],[0.512,0.790]), RR([3],[0.210,0.488])],
+def('B22', { edges:'FRRR', count:4, roads:[RR([1],[0.821,0.552]), RR([2],[0.448,0.821]), RR([3],[0.179,0.448])],
              fields:[ F([['F',0],['R',3,1],['R',1,0]],[],[0.50,0.20]), F([['R',3,0],['R',2,1]],[],[0.18,0.84]), F([['R',1,1],['R',2,0]],[],[0.82,0.84]) ] });
-def('B23', { edges:'CRRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1],[0.790,0.512]), RR([2],[0.512,0.790]), RR([3],[0.210,0.488])],
+def('B23', { edges:'CRRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1],[0.821,0.552]), RR([2],[0.448,0.821]), RR([3],[0.179,0.552])],
              fields:[ F([['R',3,1]],[0],[0.18,0.35]), F([['R',1,0]],[0],[0.82,0.35]), F([['R',3,0],['R',2,1]],[],[0.18,0.84]), F([['R',1,1],['R',2,0]],[],[0.82,0.84]) ] });
-def('B24', { edges:'RRRR', count:1, roads:[RR([0],[0.512,0.210]), RR([1],[0.790,0.512]), RR([2],[0.488,0.790]), RR([3],[0.210,0.488])],
+def('B24', { edges:'RRRR', count:1, roads:[RR([0],[0.552,0.179]), RR([1],[0.821,0.552]), RR([2],[0.448,0.821]), RR([3],[0.179,0.448])],
              fields:[ F([['R',0,1],['R',1,0]],[],[0.84,0.16]), F([['R',1,1],['R',2,0]],[],[0.84,0.84]), F([['R',2,1],['R',3,0]],[],[0.16,0.84]), F([['R',3,1],['R',0,0]],[],[0.16,0.16]) ] });
 
 /* --- 강 확장 (12장) ---
@@ -99,7 +99,7 @@ def('RSRC', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F'
 def('RLAK', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3],['V',2,0],['V',2,1]], [], [0.50,0.22]) ] });
 def('R25',  { edges:'RVRV', count:1, river:[1,3], riverSeg:[[1,3]], house:{a:[0.24,0.26], s:0.95}, roads:[RR([0,2],[0.50,0.50])],
               fields:[ F([['R',0,0],['V',3,1]],[],[0.12,0.10]), F([['R',0,1],['V',1,0]],[],[0.82,0.14]), F([['R',2,0],['V',1,1]],[],[0.82,0.88]), F([['R',2,1],['V',3,0]],[],[0.18,0.88]) ] });
-def('R26',  { edges:'CVRV', count:1, cities:[CC([0],{a:[0.50,0.16]})], river:[1,3], riverSeg:[[1,3]], roads:[RR([2],[0.512,0.784])],
+def('R26',  { edges:'CVRV', count:1, cities:[CC([0],{a:[0.50,0.16]})], river:[1,3], riverSeg:[[1,3]], roads:[RR([2],[0.470,0.819])],
               fields:[ F([['V',1,0],['V',3,1]],[0],[0.50,0.34]), F([['R',2,0],['V',1,1]],[],[0.82,0.88]), F([['R',2,1],['V',3,0]],[],[0.18,0.88]) ] });
 def('R27',  { edges:'FVFV', count:2, river:[1,3], riverSeg:[[1,3]],
               fields:[ F([['F',0],['V',1,0],['V',3,1]],[],[0.50,0.14]), F([['F',2],['V',1,1],['V',3,0]],[],[0.50,0.86]) ] });
@@ -300,41 +300,42 @@ var CITY_ART = {
   R29: [function(){ return cityCap(0,false,42); }, function(){ return cityCap(2,false,42); }],
   R30: [function(){ return cityCorner(90,false,true); }]
 };
-/* v2.2: 길 타일 — 타일 안쪽은 자연스럽게 살짝 구불거리는 3차 베지어(C) 곡선,
-   테두리에 닿는 끝점은 반드시 변의 정중앙(50)에서 수직·수평 접선으로 맞물린다.
-   (타일 밖으로 넘치던 -4/104·y=46 끝점을 0/100·50으로 바로잡아 옆 타일과 정확히 연결) */
+/* v2.3: 길 타일 — A안 자연스러운 곡선(직선 타일 S 굽이 ±7.6px, 모서리 타일은 S자로 한 번 굽이침).
+   테두리에 닿는 끝점은 반드시 변의 정중앙(0/100, 50)에서 수직·수평 접선으로 맞물린다.
+   제약 유지: B20·B21(모퉁이 성+굽은 길)은 성벽 침범을 막기 위해 v2.2 곡선 그대로,
+   B23(성+세 갈래 길)은 W팔만 아래로 반전, R25·R31 강은 180° 반전 위상(왼쪽 반은 아래로 굽음),
+   RSRC·RLAK 강은 연못 아래쪽에서만 굽는다. (downloads/carcassonne-curve-preview/source/curves.js 의 a 블록) */
 var ROAD_ART = {
-  B12: function(){ return roadPath('M50,100 C50,84 53,62 50,44'); },
-  B13: function(){ return roadPath('M50,100 C50,92 52,82 50,74'); },
-  B14: function(){ return roadPath('M50,100 C50,92 52,82 50,74'); },
-  B15: function(){ return roadPath('M0,50 C24,50 36,46 50,50 C64,54 76,50 100,50'); },
-  B16: function(){ return roadPath('M0,50 C26,50 50,74 50,100'); },
-  B17: function(){ return roadPath('M0,50 C24,50 36,46 50,50 C64,54 76,50 100,50'); },
-  B18: function(){ return roadPath('M0,50 C26,50 50,74 50,100'); },
-  B19: function(){ return roadPath('M100,50 C74,50 50,74 50,100'); },
+  B12: function(){ return roadPath('M50,100 C50,87.68 59.52,86.56 50,72 C40.48,57.44 50,56.32 50,44'); },
+  B13: function(){ return roadPath('M50,100 C50,94.28 54.42,93.76 50,87 C45.58,80.24 50,79.72 50,74'); },
+  B14: function(){ return roadPath('M50,100 C50,94.28 54.42,93.76 50,87 C45.58,80.24 50,79.72 50,74'); },
+  B15: function(){ return roadPath('M0,50 C22,50 24,33 50,50 C76,67 78,50 100,50'); },
+  B16: function(){ return roadPath('M0,50 C12,50 24.7,47.88 34.7,65.2 C44.7,82.52 50,88 50,100'); },
+  B17: function(){ return roadPath('M0,50 C22,50 24,33 50,50 C76,67 78,50 100,50'); },
+  B18: function(){ return roadPath('M0,50 C12,50 24.7,47.88 34.7,65.2 C44.7,82.52 50,88 50,100'); },
+  B19: function(){ return roadPath('M100,50 C88,50 75.3,47.88 65.3,65.2 C55.3,82.52 50,88 50,100'); },
   B20: function(){ return roadPath('M100,50 C72,50 50,72 50,100'); },
   B21: function(){ return roadPath('M100,50 C72,50 50,72 50,100'); },
-  B22: function(){ return roadPath('M0,50 C16,50 34,46 50,50') + roadPath('M100,50 C84,50 66,54 50,50') + roadPath('M50,100 C50,84 54,66 50,50') + junction(); },
-  B23: function(){ return roadPath('M0,50 C16,50 34,46 50,50') + roadPath('M100,50 C84,50 66,54 50,50') + roadPath('M50,100 C50,84 54,66 50,50') + junction(); },
-  B24: function(){ return roadPath('M50,0 C50,16 54,34 50,50') + roadPath('M100,50 C84,50 66,54 50,50') + roadPath('M50,100 C50,84 46,66 50,50') + roadPath('M0,50 C16,50 34,46 50,50') + junction(); },
-  R25: function(){ return roadPath('M50,0 C50,24 53,44 50,50 C47,56 50,76 50,100') + bridge(); },
-  R26: function(){ return roadPath('M50,52 C54,64 50,82 50,100') + bridge(); },
-  R31: function(){ return roadPath('M50,0 C50,24 53,44 50,50 C47,56 50,76 50,100') + bridge(); },
-  R32: function(){ return roadPath('M50,0 C50,26 74,50 100,50'); }
+  B22: function(){ return roadPath('M100,50 C84,50 76,67 50,50') + roadPath('M50,100 C50,84 33,76 50,50') + roadPath('M0,50 C16,50 24,33 50,50') + junction(); },
+  B23: function(){ return roadPath('M100,50 C84,50 76,67 50,50') + roadPath('M50,100 C50,84 33,76 50,50') + roadPath('M0,50 C16,50 24,67 50,50') + junction(); },
+  B24: function(){ return roadPath('M50,0 C50,16 67,24 50,50') + roadPath('M100,50 C84,50 76,67 50,50') + roadPath('M50,100 C50,84 33,76 50,50') + roadPath('M0,50 C16,50 24,33 50,50') + junction(); },
+  R25: function(){ return roadPath('M50,0 C50,22 67,24 50,50 C33,76 50,78 50,100') + bridge(); },
+  R26: function(){ return roadPath('M50,52 C50,62.56 58.16,63.52 50,76 C41.84,88.48 50,89.44 50,100') + bridge(); },
+  R31: function(){ return roadPath('M50,0 C50,22 67,24 50,50 C33,76 50,78 50,100') + bridge(); },
+  R32: function(){ return roadPath('M50,0 C50,12 47.88,24.7 65.2,34.7 C82.52,44.7 88,50 100,50'); }
 };
-/* v2.2: 강 타일 — 모든 테두리 끝점을 정확히 50(0/100 경계, 수직·수평 접선)에 맞춤.
-   R28·R30·R32의 y=46 4px 오차를 없애고, 곧게 긋던 강도 부드러운 3차 베지어 곡선으로 */
+/* v2.3: 강 타일 — A안 자연스러운 곡선. 모든 테두리 끝점은 정확히 50(0/100 경계, 수직·수평 접선)에 맞춤. */
 var RIVER_ART = {
-  RSRC: function(){ return pond(false) + riverPath('M50,54 C46,68 50,84 50,100'); },
-  RLAK: function(){ return pond(true) + riverPath('M50,57 C48,70 50,84 50,100'); },
-  R25:  function(){ return riverPath('M0,50 C22,50 34,44 50,50 C66,56 78,50 100,50'); },
-  R26:  function(){ return riverPath('M0,50 C22,50 34,44 50,50 C66,56 78,50 100,50'); },
-  R27:  function(){ return riverPath('M0,50 C22,50 34,44 50,50 C66,56 78,50 100,50'); },
-  R28:  function(){ return riverPath('M0,50 C26,50 50,74 50,100'); },
-  R29:  function(){ return riverPath('M0,50 C22,50 34,44 50,50 C66,56 78,50 100,50'); },
-  R30:  function(){ return riverPath('M0,50 C26,50 50,74 50,100'); },
-  R31:  function(){ return riverPath('M0,50 C22,50 34,44 50,50 C66,56 78,50 100,50'); },
-  R32:  function(){ return riverPath('M0,50 C26,50 50,74 50,100'); }
+  RSRC: function(){ return pond(false) + riverPath('M50,54 C37,60 50,82 50,100'); },
+  RLAK: function(){ return pond(true) + riverPath('M50,57 C37,63 50,82 50,100'); },
+  R25:  function(){ return riverPath('M0,50 C18,50 24,67 50,50 C76,33 82,50 100,50'); },
+  R26:  function(){ return riverPath('M0,50 C18,50 24,33 50,50 C76,67 82,50 100,50'); },
+  R27:  function(){ return riverPath('M0,50 C18,50 24,33 50,50 C76,67 82,50 100,50'); },
+  R28:  function(){ return riverPath('M0,50 C12,50 24.7,47.88 34.7,65.2 C44.7,82.52 50,88 50,100'); },
+  R29:  function(){ return riverPath('M0,50 C18,50 24,33 50,50 C76,67 82,50 100,50'); },
+  R30:  function(){ return riverPath('M0,50 C12,50 24.7,47.88 34.7,65.2 C44.7,82.52 50,88 50,100'); },
+  R31:  function(){ return riverPath('M0,50 C18,50 24,33 50,50 C76,67 82,50 100,50'); },
+  R32:  function(){ return riverPath('M0,50 C12,50 24.7,47.88 34.7,65.2 C44.7,82.52 50,88 50,100'); }
 };
 
 var ART_CACHE = {};
@@ -373,6 +374,17 @@ function svgMeeple(colorKey, plain){
         '<ellipse cx="27" cy="11" rx="4" ry="2.6" fill="#ffffff" opacity=".22" transform="rotate(-24 27 11)"/>' +
       '</g>';
   return '<svg viewBox="0 0 64 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + body + '</svg>';
+}
+/* v2.3: 미플 자리 마커 — 흰색 반투명 고스트 미플(중립색 · 유채색 없음).
+   실루엣 외곽선은 svgMeeple 4개 도형(머리 원 + 양팔 + 몸통)의 합집합 경계를 한 붙임선으로 뽑은 것
+   (downloads/carcassonne-marker-preview/audit/meeple_outline.txt · 64×68 viewBox).
+   흰 점선 외곽 + 아주 얇은 어두운 테두리 보조로 밝은 들판·성 위에서도 또렷하게 보인다. */
+var MEEPLE_OUTLINE = 'M29.6,4.5 L34.0,4.4 L38.0,6.1 L40.9,9.3 L42.4,12.8 L42.4,16.8 L41.6,19.3 L38.3,23.4 L35.6,25.0 L40.5,26.4 L43.0,27.6 L43.8,29.6 L57.0,35.1 L58.9,36.8 L59.4,38.0 L58.6,41.8 L57.5,43.1 L55.8,43.9 L53.5,43.6 L44.4,40.3 L45.1,46.0 L44.9,58.5 L43.6,61.3 L40.5,62.9 L35.3,62.9 L34.0,62.4 L32.4,60.3 L32.0,56.4 L31.4,60.3 L29.8,62.4 L28.5,62.9 L23.3,62.9 L21.3,62.1 L19.1,59.5 L18.6,56.8 L18.6,46.0 L19.4,40.3 L10.3,43.6 L8.0,43.9 L5.6,42.5 L4.4,39.8 L4.9,36.8 L6.8,35.1 L20.0,29.6 L20.4,28.0 L23.3,26.4 L28.1,25.0 L25.5,23.4 L22.1,19.3 L21.4,16.8 L21.4,12.8 L23.1,8.8 L25.8,6.1 Z';
+function ghostSVG(){
+  return '<svg viewBox="0 0 64 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<path d="' + MEEPLE_OUTLINE + '" fill="none" stroke="#16210d" stroke-opacity=".5" stroke-width="6" stroke-linejoin="round"/>' +
+    '<path d="' + MEEPLE_OUTLINE + '" fill="#ffffff" fill-opacity=".55"/>' +
+    '<path d="' + MEEPLE_OUTLINE + '" fill="none" stroke="#ffffff" stroke-width="2.9" stroke-linejoin="round" stroke-dasharray="7 6"/></svg>';
 }
 
 /* =========================================================
@@ -446,7 +458,8 @@ function startGame(){
   S.lastPlaced = { x:0, y:0 };
   drawNext();
   renderGame();
-  requestAnimationFrame(function(){ autoFit(); });
+  saveGame();
+  requestAnimationFrame(function(){ autoFit(); saveGame(); });
 }
 
 function key(x,y){ return x + ',' + y; }
@@ -764,6 +777,87 @@ function restoreState(sn){
   S.dragMoved = false;
   S.opts = (S.step === 'meeple' && S.placed) ? meepleOptions() : [];
 }
+/* =========================================================
+   4c. 진행 중 게임 자동 저장 · 복원 (localStorage cg_save_v1)
+   - 타일 배치 · 미플 배치/건너뛰기 · 되돌리기 · 회전 · 종료 등 상태가 바뀔 때마다 저장
+   - mount() 시 진행 중('game') 또는 종료('over') 게임이 있으면 설정 화면 대신 바로 그 화면 복원
+   - 헤더·종료 화면의 「새 게임」을 눌렀을 때만 지우고 설정 화면으로 돌아간다
+   ========================================================= */
+var SAVE_KEY = 'cg_save_v1';
+var SAVE_HIST_MAX = 60;
+function serializeGame(){
+  if (!S || (S.screen !== 'game' && S.screen !== 'over')) return null;
+  var sn = snapshotState();
+  if (!sn) return null;
+  sn.screen = S.screen;
+  sn.view = S.view ? { tx:S.view.tx, ty:S.view.ty, scale:S.view.scale } : { tx:0, ty:0, scale:1 };
+  sn.over = S.over ? cloneData(S.over) : null;
+  sn.finalEvents = cloneData(S.finalEvents || []);
+  return sn;
+}
+function saveGame(){
+  if (!S) return;
+  if (S.screen !== 'game' && S.screen !== 'over') return;
+  try {
+    var sn = serializeGame();
+    if (!sn) return;
+    var payload = {
+      v: 1, savedAt: Date.now(),
+      prefs: { n:prefs.n, colors:prefs.colors.slice(), river:!!prefs.river, farmers:!!prefs.farmers, names:(prefs.names || []).slice() },
+      S: sn, history: history.slice(-SAVE_HIST_MAX)
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); }
+    catch (eQuota) { payload.history = []; localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); }
+  } catch (e) { }
+}
+function clearSavedGame(){ try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
+function loadSavedGame(){
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    var data = JSON.parse(raw);
+    var sn = data && data.S;
+    if (!sn || (sn.screen !== 'game' && sn.screen !== 'over')) return null;
+    if (!Array.isArray(sn.board) || !sn.board.length) return null;
+    if (!Array.isArray(sn.players) || !sn.players.length) return null;
+    return data;
+  } catch (e) { return null; }
+}
+function resumeSavedGame(){
+  var data = loadSavedGame();
+  if (!data) return false;
+  var sn = data.S;
+  try {
+    if (data.prefs && typeof data.prefs === 'object'){
+      if (typeof data.prefs.n === 'number' && data.prefs.n >= 2 && data.prefs.n <= 5) prefs.n = data.prefs.n;
+      if (Array.isArray(data.prefs.colors)) prefs.colors = data.prefs.colors.slice();
+      if (Array.isArray(data.prefs.names)) prefs.names = data.prefs.names.slice();
+      if (typeof data.prefs.river === 'boolean') prefs.river = data.prefs.river;
+      if (typeof data.prefs.farmers === 'boolean') prefs.farmers = data.prefs.farmers;
+      ensurePrefsColors();
+    }
+    S = { screen:'game', riverOn: !!sn.riverOn, farmersOn: sn.farmersOn !== false };
+    restoreState(sn);
+    history = Array.isArray(data.history) ? data.history.slice(-HISTORY_MAX) : [];
+    var vw = (sn.view && isFinite(sn.view.tx) && isFinite(sn.view.ty) && isFinite(sn.view.scale) && sn.view.scale > 0) ? sn.view : null;
+    S.view = vw ? { tx:vw.tx, ty:vw.ty, scale:vw.scale } : { tx:0, ty:0, scale:1 };
+    if (sn.screen === 'over' && sn.over){
+      S.screen = 'over';
+      S.over = sn.over;
+      S.finalEvents = Array.isArray(sn.finalEvents) ? sn.finalEvents : [];
+      renderOver();
+    } else {
+      S.screen = 'game';
+      renderGame();
+      if (vw && (vw.tx || vw.ty || vw.scale !== 1)) keepView();
+      else requestAnimationFrame(function(){ autoFit(); });
+    }
+    return true;
+  } catch (e) {
+    console.error(e);
+    return false;
+  }
+}
 function canUndo(){ return !!(S && history.length); }
 function undo(){
   if (!S || !history.length) return false;
@@ -777,6 +871,7 @@ function undo(){
     /* v2.1: 되돌리기·타일 배치 후에도 현재 카메라 팬/줌 중심 유지 (autoFit으로 시점이 튀지 않음) */
     updateAll();
   }
+  saveGame();
   return true;
 }
 
@@ -811,6 +906,7 @@ function placeTile(x, y){
   updateAll();
   keepView();
   fitNow();      // v2.2: 새 타일과 마커가 가장자리·확대 버튼에 잘리지 않게 시점을 최소한만 민다
+  saveGame();
 }
 function placeMeeple(node){
   if (!S || S.step !== 'meeple') return;
@@ -841,6 +937,7 @@ function finishTurn(){
   if (!S.current){ endGame(); return; }
   updateAll();
   keepView();
+  saveGame();
 }
 
 /* v2.1: 현재 카메라 팬/줌 중심 유지 — 새 타일을 놓거나 차례가 넘어가도 시점을 다시 맞추지 않는다.
@@ -891,6 +988,7 @@ function endGame(){
   S.over = { ranking:ranking, winners: ranking.filter(function(r){ return r.total === top; }).map(function(r){ return r.idx; }) };
   S.screen = 'over';
   renderOver();
+  saveGame();
 }
 
 /* ---------- 드로잉 타일 확인용 헬퍼 ---------- */
@@ -955,7 +1053,7 @@ function injectStyle(){
     /* 게임 레이아웃 */
     '.cg-game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 292px;grid-template-rows:minmax(0,1fr) 50px;gap:8px;padding:8px 10px 10px;overflow:hidden;}',
     '.cg-board-wrap{grid-column:1;grid-row:1;position:relative;border-radius:18px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 28% 18%,#d5e8b6 0%,#b3d48d 48%,#93bc6a 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),inset 0 8px 26px rgba(40,70,20,.2),0 8px 20px rgba(92,64,30,.14);}',
-    '.cg-plane{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;--mkbase:16px;}',
+    '.cg-plane{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;--mkw:15.2px;--mkh:16px;}',
     '.cg-tile{position:absolute;width:64px;height:64px;border-radius:2px;overflow:hidden;}',
     /* v2.2: 반짝임 애니메이션 없이 선명한 고정 테두리 */
     '.cg-tile.last::after{content:"";position:absolute;inset:0;border:3px solid rgba(255,255,255,.96);border-radius:3px;box-shadow:0 0 0 2px rgba(30,60,30,.45) inset,0 0 14px 3px rgba(255,255,255,.55);pointer-events:none;opacity:1;}',
@@ -969,38 +1067,27 @@ function injectStyle(){
     '.cg-meeple.farmer .cg-mbody{transform:rotate(90deg) scale(.92);}',
     '.cg-mbadge{position:absolute;right:-5px;bottom:-4px;width:17px;height:17px;border-radius:50%;background:#fff;border:2px solid var(--kc,#888);font-size:9.5px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.4);}',
     '.cg-meeple.farmer .cg-mbadge{right:auto;left:50%;bottom:-13px;margin-left:-8.5px;}',
-    /* v2.2: 놓기 전 선택지 — 이름표 없이 지형 실제 앵커 자리에 점·고리 마커만 (성 파랑·길 주황·수도원 보라·들판 초록) */
-    '.cg-mk{--mk:var(--mkbase,16px);position:absolute;width:var(--mk);height:var(--mk);margin:calc(var(--mk) / -2) 0 0 calc(var(--mk) / -2);border-radius:50%;z-index:8;pointer-events:auto;cursor:pointer;background:radial-gradient(circle at 34% 28%,#ffffff 0 16%,var(--kc,#B8731E) 26% 100%);border:2px solid #ffffff;box-shadow:0 0 0 2px var(--kc,#B8731E),0 0 0 4px rgba(255,255,255,.5),0 0 11px 3px rgba(255,255,255,.6),0 2px 5px rgba(0,0,0,.45);}',
-    '.cg-mk::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid rgba(255,255,255,.78);}',
-    '.cg-mk.dim{opacity:.3;filter:saturate(.55);}',
-    '.cg-mk.hov{box-shadow:0 0 0 2px #ffffff,0 0 0 4.5px var(--kc,#B8731E),0 0 12px 5px rgba(255,255,255,.85),0 3px 8px rgba(0,0,0,.45);z-index:11;}',
-    '.cg-mk.hov::after{inset:-8px;border:2px solid #ffffff;}',
-    '.cg-mk.hov::before{content:"";position:absolute;inset:-9px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.9);}',
-    '.cg-mk.snap{--mk:calc(var(--mkbase,16px) * 1.32);box-shadow:0 0 0 2.5px #ffffff,0 0 0 6px var(--kc,#B8731E),0 0 18px 7px rgba(255,255,255,.9),0 4px 9px rgba(0,0,0,.45);z-index:12;}',
-    '.cg-mk.snap::after{inset:-11px;border:2px dashed #ffffff;}',
-    '.cg-mk .mk-ring{display:none;}',
+    /* v2.3: 놓기 전 선택지 — 흰색 반투명 고스트 미플(중립색 · 유채색 없음) · 흰 점선 외곽 + 아주 얇은 어두운 테두리 보조
+       크기는 64px 타일에서 15.2×16px(타일과 같은 비율), 들판은 실제 농부처럼 90° 눕힘. ::after는 넓힌 투명 터치 영역 */
+    '.cg-mk{position:absolute;width:var(--mkw,15.2px);height:var(--mkh,16px);margin:calc(var(--mkh,16px) / -2) 0 0 calc(var(--mkw,15.2px) / -2);z-index:8;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 1.3px rgba(0,0,0,.55));}',
+    '.cg-mk svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;}',
+    '.cg-mk.is-field svg{transform:rotate(90deg) scale(.92);transform-origin:50% 50%;}',
+    '.cg-mk::after{content:"";position:absolute;inset:-3px;border-radius:5px;}',
+    '.cg-mk.dim{opacity:.26;}',
+    '.cg-mk.hov{filter:drop-shadow(0 0 2.5px #fff) drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 1px 1.5px rgba(0,0,0,.65));z-index:11;transform:scale(1.2);}',
+    '.cg-mk.snap{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px rgba(255,255,255,1)) drop-shadow(0 1px 1.5px rgba(0,0,0,.65));z-index:12;transform:scale(1.34);}',
     /* v2.2: 끌고 있는 미플(반투명) + 손가락 점 + 스냅 연결선 */
     '.cg-dragmeeple{position:absolute;width:32px;height:35px;margin:-29px 0 0 -16px;z-index:14;pointer-events:none;opacity:.9;filter:drop-shadow(0 7px 6px rgba(0,0,0,.4));transform:rotate(-7deg) scale(1.06);transform-origin:50% 70%;}',
     '.cg-dragmeeple svg{display:block;width:100%;height:100%;}',
     '.cg-touch{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;z-index:13;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.5) 0%,rgba(255,255,255,.26) 46%,rgba(255,255,255,0) 70%);border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 4px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.18);}',
     '.cg-snap-line{position:absolute;left:0;top:0;overflow:visible;z-index:12;pointer-events:none;}',
-    /* v2.2: 하단 바 (남은 미플 토큰 + 역할 표시 + 미플 건너뛰기) */
-    '.cg-mbar{grid-column:1 / span 2;grid-row:2;display:flex;align-items:center;gap:12px;padding:0 10px 0 8px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#FBF3E4);border:1.5px solid #E6D6BC;box-shadow:0 4px 10px rgba(92,64,30,.10);min-width:0;}',
-    '.cg-mbar-tok{flex:0 0 auto;display:flex;align-items:center;gap:9px;height:40px;padding:0 12px 0 6px;border-radius:13px;background:#FFF9EF;border:1.5px solid #E7D8BF;}',
-    '.cg-mbar-tok.draggable{cursor:grab;touch-action:none;}',
-    '.cg-mbar-tok.draggable:active{cursor:grabbing;}',
-    '.cg-mbar-tok .tok-mp{width:26px;height:28px;display:block;flex:0 0 auto;}',
-    '.cg-mbar-tok .tok-mp svg{display:block;width:100%;height:100%;}',
-    '.cg-mbar-tok .tok-tx{display:flex;flex-direction:column;line-height:1.16;}',
-    '.cg-mbar-tok .tok-tx b{font-size:12.5px;font-weight:900;color:#4A3418;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.cg-mbar-tok .tok-tx small{font-size:11px;font-weight:800;color:#8A7354;}',
-    '.cg-mbar-tok.empty{background:#F7EFE2;border-style:dashed;border-color:#D8C5A5;}',
-    '.cg-mbar-tok.empty .tok-mp{opacity:.22;filter:grayscale(1);}',
+    /* v2.3: 하단 바 — 역할 미리보기 문구 + 미플 건너뛰기 버튼 전용(끌기는 오른쪽 패널의 내 미플에서 시작) */
+    '.cg-mbar{grid-column:1 / span 2;grid-row:2;display:flex;align-items:center;gap:12px;padding:0 8px 0 14px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#FBF3E4);border:1.5px solid #E6D6BC;box-shadow:0 4px 10px rgba(92,64,30,.10);min-width:0;}',
     '.cg-mbar-mid{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;}',
     '.mbar-hint{font-size:13.5px;font-weight:800;color:#7A5E38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.role-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 15px 0 11px;border-radius:999px;background:linear-gradient(180deg,#FFFDF9,#FFF4E0);border:2px solid var(--kc,#B8731E);color:#2B2118;font-size:15.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;box-shadow:0 2px 0 rgba(90,60,20,.18),0 0 0 3px rgba(255,255,255,.8);}',
-    '.role-pill i{width:14px;height:14px;border-radius:50%;display:block;background:radial-gradient(circle at 34% 28%,#fff 0 16%,var(--kc,#B8731E) 30% 100%);border:2px solid #fff;box-shadow:0 0 0 2px var(--kc,#B8731E);flex:0 0 auto;}',
-    '.role-sub{font-size:13px;font-weight:800;color:#8A7354;white-space:nowrap;}',
+    '.role-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 15px 0 11px;border-radius:999px;background:linear-gradient(180deg,#FFFDF9,#FFF4E0);border:2px solid #A98455;color:#2B2118;font-size:15.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;box-shadow:0 2px 0 rgba(90,60,20,.18),0 0 0 3px rgba(255,255,255,.8);}',
+    '.role-pill i{width:13px;height:13px;border-radius:50%;display:block;background:#C9A97A;border:2px solid #fff;box-shadow:0 0 0 2px #A98455;flex:0 0 auto;}',
+    '.role-sub{font-size:13px;font-weight:800;color:#8A7354;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '.cg-skipbtn{flex:0 0 auto;height:38px;padding:0 16px;border-radius:12px;font-size:13.5px;font-weight:900;background:linear-gradient(180deg,#CF6C42,#B1502A);border:1.5px solid #8E3C1C;color:#fff;box-shadow:0 3px 0 #7B3115;}',
     '.cg-skipbtn:active{transform:translateY(1px);box-shadow:none;}',
     '.cg-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:5px;z-index:9;}',
@@ -1033,14 +1120,30 @@ function injectStyle(){
     '.cg-deck-row b{font-size:19px;color:#3A2A17;font-variant-numeric:tabular-nums;}',
     '.cg-deck-river b{color:#1d6fb8;}',
     '.cg-players{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden;}',
-    '.cg-prow{display:grid;grid-template-columns:15px minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:4px 6px;border-radius:11px;border:1.5px solid transparent;}',
+    '.cg-prow{display:grid;grid-template-columns:15px minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:3px 6px;border-radius:11px;border:1.5px solid transparent;}',
     '.cg-prow.cur{background:#FFF2E2;border-color:#E9C7A0;}',
     '.cg-prow .cg-pname{font-size:12.5px;font-weight:900;color:#4A3418;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    /* v2.2: 남은 미플 현황 — 점 7개 대신 통통한 미플 SVG 7개(사용분은 아주 흐리게) */
-    '.cg-mpips{display:flex;align-items:center;gap:0;}',
-    '.cg-mpips .mp{width:19px;height:20.2px;display:block;flex:0 0 auto;margin:0 -0.5px;}',
-    '.cg-mpips .mp svg{display:block;width:100%;height:100%;}',
-    '.cg-mpips .mp.used svg{opacity:.16;filter:grayscale(1);}',
+    /* v2.3: 다른 플레이어 줄은 색 점 + 이름 + 남은 미플 수 배지(×N) + 점수만 (미플 7개 그림 나열 X) */
+    '.cg-pcnt{flex:0 0 auto;height:20px;min-width:32px;padding:0 6px;border-radius:999px;background:#F4E7D2;border:1.5px solid #E2CFAF;color:#7A5E38;font-size:11.5px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;white-space:nowrap;}',
+    '.cg-prow.cur .cg-pcnt{background:#fff;border-color:#D9B98F;color:#4A3418;}',
+    /* v2.3: 현재 차례 플레이어의 남은 미플만 크게(26px 미플 SVG) — 여기서 바로 보드로 끌어 놓는다 */
+    '.cg-mytray{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:12px;background:#FFF7EC;border:1.5px dashed #DCC5A2;min-height:39px;}',
+    '.cg-mytlab{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#7A5E38;line-height:1.15;white-space:nowrap;}',
+    '.cg-mytlab b{display:block;font-size:11px;color:#4A3418;font-variant-numeric:tabular-nums;}',
+    '.cg-myrow{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:1px;overflow:hidden;}',
+    '.cg-pmeeple{flex:0 0 auto;width:28px;height:31px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.72);border:1.5px solid rgba(160,120,70,.3);touch-action:none;cursor:default;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}',
+    '.cg-pmeeple svg{display:block;width:26px;height:28px;pointer-events:none;}',
+    '.cg-mytray.can-drag .cg-pmeeple{background:#fff;border-color:#CDA878;box-shadow:0 2px 0 rgba(150,110,60,.28);cursor:grab;}',
+    '.cg-mytray.can-drag .cg-pmeeple:active{cursor:grabbing;}',
+    '.cg-mytempty{font-size:11px;font-weight:800;color:#95805F;padding:0 2px;}',
+    /* v2.3: 4~5명일 때도 오른쪽 패널 안에 다 들어가게 조금 더 좁힘 */
+    '.cg-players.many{gap:3px;}',
+    '.cg-players.many .cg-prow{padding:1px 6px;}',
+    '.cg-players.many .cg-score{font-size:18px;min-width:28px;}',
+    '.cg-players.many .cg-pcnt{height:18px;min-width:29px;font-size:11px;}',
+    '.cg-players.many .cg-mytray{min-height:36px;padding:2px 6px;}',
+    '.cg-players.many .cg-pmeeple{width:25px;height:28px;}',
+    '.cg-players.many .cg-pmeeple svg{width:23px;height:25px;}',
     '.cg-score{font-size:21px;font-weight:900;color:#3A2A17;font-variant-numeric:tabular-nums;min-width:32px;text-align:right;}',
     '.cg-log{flex:0 0 auto;height:64px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;}',
     '.cg-log div{font-size:11.5px;font-weight:800;color:#7A6444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
@@ -1219,8 +1322,8 @@ function meepleHTML(m){
 var MD = null;        // 미플 끌어놓기 상태 { pid, node, proxy, touch, line, lineEl }
 var SNAP_PX = 54;     // 자석 스냅 반경(화면 px)
 function markerHTML(o, x, y){
-  var meta = KIND_META[o.kind] || KIND_META.field;
-  return '<div class="cg-mk" data-node="' + o.node + '" data-kind="' + o.kind + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;--kc:' + meta.color + '" title="' + htmlEsc(o.label) + '" role="button" aria-label="' + htmlEsc(o.label) + '"><span class="mk-ring"></span></div>';
+  var cls = 'cg-mk' + (o.kind === 'field' ? ' is-field' : '');
+  return '<div class="' + cls + '" data-node="' + o.node + '" data-kind="' + o.kind + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px" title="' + htmlEsc(o.label) + '" role="button" aria-label="' + htmlEsc(o.label) + '">' + ghostSVG() + '</div>';
 }
 function findOpt(node){
   if (!S || !S.opts) return null;
@@ -1231,15 +1334,9 @@ function dragAllowed(){
   return !!(S && S.screen === 'game' && S.step === 'meeple' && S.placed && S.opts && S.opts.length && S.players[S.cur].meeples > 0);
 }
 function refreshBar(){
-  if (!S || !ui.mbar) return;
-  var pl = S.players[S.cur];
+  if (!S || !ui.mbarMid) return;
   var meepleStep = (S.step === 'meeple');
   var dragging = !!MD;
-  ui.mbarMp.innerHTML = svgMeeple(pl.color);
-  ui.mbarName.textContent = pl.name;
-  ui.mbarTok.classList.toggle('empty', dragging);
-  ui.mbarTok.classList.toggle('draggable', !dragging && dragAllowed());
-  ui.mbarLeft.textContent = dragging ? '끌어서 놓는 중…' : ('남은 미플 ' + pl.meeples + '개');
   if (ui.skip) ui.skip.hidden = !meepleStep;
   var node = null, sub = '';
   if (dragging){ node = MD.node; sub = node ? '손을 떼면 여기에 놓여요' : ''; }
@@ -1247,11 +1344,11 @@ function refreshBar(){
   var opt = (meepleStep && node) ? findOpt(node) : null;
   if (opt){
     var k = KIND_META[opt.kind] || KIND_META.field;
-    ui.mbarMid.innerHTML = '<span class="role-pill" style="--kc:' + k.color + '"><i></i>' + k.terrain + ' · ' + k.label + '</span>' +
-      '<span class="role-sub">' + sub + '</span>';
+    ui.mbarMid.innerHTML = '<span class="role-pill"><i></i>' + k.terrain + ' · ' + k.label + '</span>' +
+      (sub ? '<span class="role-sub">' + sub + '</span>' : '');
   } else {
     var hint;
-    if (meepleStep) hint = dragging ? '가까운 자리로 미플을 끌어다 놓으세요' : '빛나는 자리를 탭하거나, 내 미플을 끌어다 놓으세요';
+    if (meepleStep) hint = dragging ? '빛나는 자리 가까이로 미플을 끌어다 놓으세요' : '빛나는 자리를 탭하거나, 오른쪽 내 미플을 보드로 끌어다 놓으세요';
     else hint = '타일을 놓으면 미플 자리가 여기에 표시돼요';
     ui.mbarMid.innerHTML = '<span class="mbar-hint">' + hint + '</span>';
   }
@@ -1380,8 +1477,6 @@ function renderGame(){
         '<section class="cg-log" id="cgLog"></section>' +
       '</aside>' +
       '<div class="cg-mbar" id="cgMbar">' +
-        '<div class="cg-mbar-tok" id="cgMbarTok"><span class="tok-mp" id="cgMbarMp" aria-hidden="true"></span>' +
-          '<span class="tok-tx"><b id="cgMbarName"></b><small id="cgMbarLeft"></small></span></div>' +
         '<div class="cg-mbar-mid" id="cgMbarMid"></div>' +
         '<button type="button" class="cg-skipbtn" id="cgSkip" hidden>미플 건너뛰기</button>' +
       '</div>' +
@@ -1407,10 +1502,6 @@ function renderGame(){
     players: root.querySelector('#cgPlayers'),
     log: root.querySelector('#cgLog'),
     mbar: root.querySelector('#cgMbar'),
-    mbarTok: root.querySelector('#cgMbarTok'),
-    mbarMp: root.querySelector('#cgMbarMp'),
-    mbarName: root.querySelector('#cgMbarName'),
-    mbarLeft: root.querySelector('#cgMbarLeft'),
     mbarMid: root.querySelector('#cgMbarMid'),
     hoverNode: null
   };
@@ -1420,12 +1511,16 @@ function renderGame(){
     if (!S || S.step !== 'place' || !S.current) return;
     S.rot = (S.rot + 1) % 4;
     updateAll();
+    saveGame();
   });
   ui.skip.addEventListener('click', skipMeeple);
 
-  /* v2.2: 하단 바의 내 미플 토큰을 끌어오면 자석 스냅 — 끄는 동안 보드 패닝은 잠금 */
-  ui.mbarTok.addEventListener('pointerdown', function(e){
+  /* v2.3: 오른쪽 패널에 크게 보이는 '내 미플'에서 끌어 보드에 놓는다(아래에서 끌면 iPadOS 홈 제스처에 먹힘).
+     touch-action:none 은 .cg-pmeeple CSS에 적용 — 끄는 동안 보드 패닝은 잠금 */
+  ui.players.addEventListener('pointerdown', function(e){
     if (!dragAllowed()) return;
+    var mp = e.target.closest ? e.target.closest('.cg-pmeeple') : null;
+    if (!mp) return;
     beginMeepleDrag(e);
   });
 
@@ -1523,7 +1618,7 @@ function updatePanel(){
       stepMsg = '① 반짝이는 칸을 눌러 타일을 놓으세요. (⟳ 회전)';
     }
   } else {
-    stepMsg = '② 빛나는 자리에 미플을 끌어다 놓거나 탭하세요. 안 놓으려면 「미플 건너뛰기」.';
+    stepMsg = '② 빛나는 자리를 탭하거나, 오른쪽 내 미플을 끌어다 놓으세요. 안 놓으려면 「미플 건너뛰기」.';
   }
   ui.stepText.textContent = stepMsg;
 
@@ -1547,19 +1642,32 @@ function updatePanel(){
   if (S.riverDeck.length){ ui.deckRiver.hidden = false; ui.deckRiverN.textContent = S.riverDeck.length; }
   else ui.deckRiver.hidden = true;
 
+  /* v2.3: 오른쪽 패널 — 다른 플레이어는 색 점 · 이름 · 남은 미플 수 배지(×N) · 점수만,
+     현재 차례 플레이어만 남은 미플을 크게(미플 SVG) 보여 주고 거기서 바로 끌어 보드에 놓는다. */
   var ph = '';
   S.players.forEach(function(p, i){
     var c = COLORS[p.color];
-    var pips = '';
-    for (var k=0;k<7;k++) pips += '<span class="mp' + (k < p.meeples ? '' : ' used') + '">' + svgMeeple(p.color) + '</span>';
-    ph += '<div class="cg-prow' + (i === S.cur ? ' cur' : '') + '" title="' + c.name + '">' +
+    var isCur = (i === S.cur);
+    ph += '<div class="cg-prow' + (isCur ? ' cur' : '') + '" data-p="' + i + '" title="' + c.name + '">' +
       '<span class="cg-dot" style="background:' + c.main + '"></span>' +
       '<span class="cg-pname">' + htmlEsc(p.name) + '</span>' +
-      '<span class="cg-mpips" title="남은 미플 ' + p.meeples + '/7">' + pips + '</span>' +
+      '<span class="cg-pcnt" title="남은 미플 ' + p.meeples + '/7">×' + p.meeples + '</span>' +
       '<span class="cg-score">' + p.score + '</span>' +
       '</div>';
+    if (isCur){
+      var canDrag = dragAllowed();
+      var tray = '';
+      for (var k = 0; k < p.meeples; k++){
+        tray += '<span class="cg-pmeeple" data-pmeeple="' + (k + 1) + '" aria-hidden="true">' + svgMeeple(p.color) + '</span>';
+      }
+      if (!p.meeples) tray = '<span class="cg-mytempty">남은 미플이 없어요</span>';
+      ph += '<div class="cg-mytray' + (canDrag ? ' can-drag' : '') + '" id="cgMyTray">' +
+        '<span class="cg-mytlab">내 미플<b>' + p.meeples + '개</b></span>' +
+        '<div class="cg-myrow">' + tray + '</div></div>';
+    }
   });
   ui.players.innerHTML = ph;
+  ui.players.classList.toggle('many', S.players.length >= 4);
 
   var lh = '';
   var shown = 0;
@@ -1580,10 +1688,12 @@ function htmlEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, funct
 function applyView(){
   if (!ui.plane || !S) return;
   ui.plane.style.transform = 'translate(' + S.view.tx + 'px,' + S.view.ty + 'px) scale(' + S.view.scale + ')';
-  /* v2.2: 마커는 화면에서 항상 비슷한 크기로 보이도록 시점 배율에 맞춰 크기를 조절(최소 12 ~ 최대 20 plane px) */
+  /* v2.3: 고스트 미플 마커는 타일과 같은 비율(64px 타일에서 15.2×16px)로 보이고,
+     아주 축소했을 때만 화면 최소 11px이 되도록 조금 키운다(최대 19 plane px) */
   var sc = S.view.scale || 1;
-  var mk = Math.max(11, Math.min(20, 26 / sc));
-  ui.plane.style.setProperty('--mkbase', mk.toFixed(2) + 'px');
+  var mkw = Math.max(15.2, Math.min(19, 11 / sc));
+  ui.plane.style.setProperty('--mkw', mkw.toFixed(2) + 'px');
+  ui.plane.style.setProperty('--mkh', (mkw * 16 / 15.2).toFixed(2) + 'px');
 }
 function boardBBox(includeMarks){
   var minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
@@ -1773,7 +1883,7 @@ function renderOver(){
   S.view = { tx:0, ty:0, scale:1 };
   requestAnimationFrame(function(){ autoFit(); });
   var again = root.querySelector('#cgOverAgain');
-  if (again) again.addEventListener('click', function(){ renderSetup(); });
+  if (again) again.addEventListener('click', function(){ newGame(); });
   var home = root.querySelector('#cgOverHome');
   if (home) home.addEventListener('click', function(){ if (cb.onHome) cb.onHome(); });
   var back = root.querySelector('#cgOverUndo');
@@ -1873,8 +1983,9 @@ var MANUAL_HTML = '' +
 '<h2>📱 이 앱 사용법</h2><ul>' +
 '<li><b>타일 옮기기</b>: 게임판을 손가락으로 끌면(드래그) 판이 움직여요. 두 손가락으로 벌리면(핀치) 확대·축소, 오른쪽 아래 <b>＋ － ⤢</b> 버튼으로도 조절할 수 있어요.</li>' +
 '<li><b>회전</b>: 오른쪽 「⟳ 회전」 버튼을 누를 때마다 타일이 90°씩 돌아가요. 반짝이는 칸을 누르면 그 자리에 타일이 놓여요.</li>' +
-'<li><b>미플</b>: 타일을 놓으면 놓을 수 있는 지형의 실제 자리(길·성·수도원·들판)에 작은 점·고리 마커가 보여요 — <b>🛡 성·기사(파랑) · 🛣 길·강도(주황) · ⛪ 수도원·수도승(보라) · 🌾 들판·농부(초록)</b>. 마커를 탭하거나, 하단 바의 내 미플을 그 자리로 끌어다 놓으면(가까운 자리에 자석처럼 붙어요) 그 지형에 미플이 놓여요. 고르는 동안 하단 바에 역할이 표시되고, 안 놓으려면 오른쪽 「미플 건너뛰기」를 눌러요. 놓은 미플은 플레이어 색 입체 미플에 역할 배지가 붙고, 농부는 옆으로 눕혀 보여요. 오른쪽 점수판의 미플 7개로 남은 미플을 알 수 있어요.</li>' +
+'<li><b>미플</b>: 타일을 놓으면 놓을 수 있는 지형의 실제 자리(길·성·수도원·들판)에 작은 <b>흰색 고스트 미플 마커</b>가 보여요(들판 자리는 농부처럼 옆으로 누운 모양). 마커를 탭하면 바로 그 지형에 미플이 놓여요. 또는 <b>오른쪽 패널에 현재 차례 플레이어의 남은 미플이 크게 보이고</b>, 그 미플을 보드의 자리로 끌어다 놓아도 가까운 자리에 자석처럼 붙어요. 끌거나 마커 위에 올리면 하단 바에 역할(<b>성·기사 / 길·강도 / 수도원·수도승 / 들판·농부</b>)이 미리 보이고, 안 놓으려면 오른쪽 「미플 건너뛰기」를 눌러요. 놓은 미플은 플레이어 색 입체 미플에 역할 배지가 붙고, 농부는 옆으로 눕혀 보여요. 오른쪽 점수판의 이름 옆 <b>×숫자</b> 배지로 남은 미플 수를 알 수 있어요.</li>' +
 '<li><b>배치 취소 · 되돌리기</b>: 타일을 놓은 직후에는 「↩ 타일 배치 취소」로 놓기 전으로 돌아가 다른 칸에 놓을 수 있어요. 오른쪽 「↩ 되돌리기」 버튼은 미플 놓기·건너뛰기·점수·게임 종료 직후까지 모든 상황에서 직전으로 되돌려요.</li>' +
+'<li><b>이어서 하기</b>: 진행 중인 게임은 이 기기에 자동으로 저장돼요. 홈으로 갔다가 다시 들어오거나 페이지를 새로고침해도 하던 게임이 그대로 이어져요. 새로 시작하려면 오른쪽 위 「🔄 새 게임」을 누르세요.</li>' +
 '<li><b>강 확장 · 농부 규칙</b>: 설정 화면의 확장 규칙에서 각각 켜고 끌 수 있어요. 농부 규칙을 끄면 들판에 미플을 놓지 않아요.</li>' +
 '<li><b>점수</b>: 오른쪽 점수판에 항상 실시간 점수가 보여요. 완성된 길·성·수도원은 즉시 점수가 오르고 미플이 돌아와요.</li>' +
 '<li><b>농부 점수</b>: 들판의 농부 점수는 게임이 끝난 뒤 마지막 종료 화면에서 합산해요.</li></ul>';
@@ -1886,9 +1997,13 @@ function mount(container, callbacks){
   root = container;
   cb = callbacks || {};
   injectStyle();
+  /* v2.3: 진행 중(또는 종료) 게임이 저장돼 있으면 설정 화면을 건너뛰고 바로 그 게임을 복원한다 */
+  if (resumeSavedGame()) return;
   renderSetup();
 }
 function newGame(){
+  /* v2.3: 헤더·종료 화면의 「새 게임」만 저장을 지우고 설정 화면으로 돌아간다 */
+  clearSavedGame();
   renderSetup();
 }
 function unmount(){
@@ -1932,7 +2047,12 @@ window.BG_GAMES.carcassonne = {
     snapshotState: snapshotState,
     renderSetup: renderSetup,
     tileSVG: tileSVG,
-    svgMeeple: svgMeeple
+    svgMeeple: svgMeeple,
+    ghostSVG: ghostSVG,
+    meepleOutline: MEEPLE_OUTLINE,
+    saveGame: saveGame,
+    clearSavedGame: clearSavedGame,
+    SAVE_KEY: SAVE_KEY
   }
 };
 })();

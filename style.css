@@ -118,6 +118,13 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
   border-radius:10px; background:#fff;
   box-shadow:0 10px 18px rgba(58,36,10,.3), 0 2px 0 rgba(255,255,255,.6);
 }
+/* v2.3 — 박스 사진을 딱 박스 본체만 크롭한 뒤, 5종 박스가 화면에서 차지하는 시각 면적을 ≈32,000px²(178×180 기준)로 맞춤.
+   상자마다 원래 가로:세로 비율이 달라 억지로 늘이지 않고 max-height만 조절해 비율은 원본 그대로 보존(카드 안 폭 178px 한도). */
+.home-grid .card[data-game="cascadia"]         .cover img{ max-height:181px; }
+.home-grid .card[data-game="coffee-rush"]      .cover img{ max-height:202px; }
+.home-grid .card[data-game="splendor"]         .cover img{ max-height:203px; }
+.home-grid .card[data-game="pokemon-splendor"] .cover img{ max-height:212px; }
+.home-grid .card[data-game="carcassonne"]      .cover img{ max-height:217px; }
 .home-grid .card .cname{flex:0 0 auto; padding:9px 2px 2px; font-size:17px; font-weight:900; letter-spacing:-.45px; color:#3A2A17; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .home-grid .card .cname small{display:block; font-size:11px; font-weight:700; color:#A08A6B; letter-spacing:.1px; margin-top:1px;}
 .home-grid .card .cta{

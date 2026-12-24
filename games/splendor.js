@@ -33,7 +33,84 @@
       '<circle cx="12" cy="12" r="10.4" fill="' + st.bg + '" stroke="' + st.ring + '" stroke-width="1.8"/>' + glyph + '</svg>';
   }
 
-  function gemLogo(size) {
+  /* 다면체 보석 SVG — 유화 카드 상단 띠·비용·귀족 조건용 (5색 즉시 구분 · 흰 다이아몬드는 은회색 테두리) */
+  function gemFacetSvg(c, size) {
+    var s = size || 24, g = '';
+    if (c === 'white') {
+      g = '<polygon points="20,3 31.5,12.5 36.5,17.5 20,37 3.5,17.5 8.5,12.5" fill="#e6eef7"/>' +
+        '<polygon points="20,3 8.5,12.5 20,17.5" fill="#ffffff"/>' +
+        '<polygon points="20,3 31.5,12.5 20,17.5" fill="#f4f9ff"/>' +
+        '<polygon points="3.5,17.5 8.5,12.5 20,17.5" fill="#d6e2ef"/>' +
+        '<polygon points="36.5,17.5 31.5,12.5 20,17.5" fill="#bfcede"/>' +
+        '<polygon points="3.5,17.5 20,17.5 20,37" fill="#d0dcea"/>' +
+        '<polygon points="36.5,17.5 20,17.5 20,37" fill="#aebfd2"/>' +
+        '<polygon points="14,17.5 20,17.5 20,28" fill="#ffffff" opacity=".85"/>' +
+        '<path d="M20 3V17.5V37M3.5 17.5H36.5M8.5 12.5H31.5" fill="none" stroke="#7c899b" stroke-width="1.1"/>' +
+        '<polygon points="20,3 31.5,12.5 36.5,17.5 20,37 3.5,17.5 8.5,12.5" fill="none" stroke="#5c697c" stroke-width="2.2" stroke-linejoin="round"/>';
+    } else if (c === 'blue') {
+      g = '<polygon points="20,3 28.5,6.5 34.5,13 36,20 34.5,27 28.5,33.5 20,37 11.5,33.5 5.5,27 4,20 5.5,13 11.5,6.5" fill="#1f5ed6"/>' +
+        '<polygon points="20,3 28.5,6.5 27,13 20,10" fill="#7fb3fc"/>' +
+        '<polygon points="20,3 11.5,6.5 13,13 20,10" fill="#5b9bfa"/>' +
+        '<polygon points="28.5,6.5 34.5,13 29.5,20 27,13" fill="#3b7cee"/>' +
+        '<polygon points="11.5,6.5 5.5,13 10.5,20 13,13" fill="#4f90f7"/>' +
+        '<polygon points="34.5,13 36,20 34.5,27 29.5,20" fill="#1543a8"/>' +
+        '<polygon points="5.5,13 4,20 5.5,27 10.5,20" fill="#1a4fbd"/>' +
+        '<polygon points="29.5,20 34.5,27 28.5,33.5 27,27" fill="#123c9c"/>' +
+        '<polygon points="10.5,20 5.5,27 11.5,33.5 13,27" fill="#1646ad"/>' +
+        '<polygon points="20,37 28.5,33.5 27,27 20,30" fill="#0f3590"/>' +
+        '<polygon points="20,37 11.5,33.5 13,27 20,30" fill="#123c9c"/>' +
+        '<polygon points="20,10 27,13 29.5,20 27,27 20,30 13,27 10.5,20 13,13" fill="#4f90f7" stroke="#1a48ac" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<polygon points="20,10 27,13 20,20 13,13" fill="#8fc0ff"/>' +
+        '<polygon points="27,13 29.5,20 20,20" fill="#6aa6fb"/>' +
+        '<polygon points="20,20 29.5,20 27,27 20,30" fill="#2f6fe0"/>' +
+        '<polygon points="20,20 13,27 10.5,20" fill="#3f82ee"/>' +
+        '<path d="M20 10L20 30M13 13L27 27M27 13L13 27" fill="none" stroke="#1a48ac" stroke-width="1"/>' +
+        '<polygon points="20,3 28.5,6.5 34.5,13 36,20 34.5,27 28.5,33.5 20,37 11.5,33.5 5.5,27 4,20 5.5,13 11.5,6.5" fill="none" stroke="#0e368c" stroke-width="2.2" stroke-linejoin="round"/>';
+    } else if (c === 'green') {
+      g = '<polygon points="11,4 29,4 36,11 36,29 29,36 11,36 4,29 4,11" fill="#17915a"/>' +
+        '<polygon points="11,4 29,4 13,9 13,9" fill="#17915a"/>' +
+        '<polygon points="11,4 29,4 31,13 13,13" fill="#0f7a4b"/>' +
+        '<polygon points="4,11 11,4 13,13 9,13" fill="#2bb673"/>' +
+        '<polygon points="36,11 29,4 27,9 31,13" fill="#0c6840"/>' +
+        '<polygon points="13,9 27,9 31,13 31,27 27,31 13,31 9,27 9,13" fill="#2bb673" stroke="#0b6b3f" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<polygon points="13,9 27,9 13,13 9,13" fill="#58d695"/>' +
+        '<polygon points="15,13 25,13 27,15 27,25 25,27 15,27 13,25 13,15" fill="#58d695" stroke="#0b6b3f" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<polygon points="15,13 25,13 17,15 15,24 13,25 13,15" fill="#9af0c2"/>' +
+        '<polygon points="25,13 27,15 27,25 17,15" fill="#3fc886"/>' +
+        '<polygon points="15,27 25,27 27,25 17,25" fill="#128451" opacity=".55"/>' +
+        '<path d="M4,11L9,13M36,11L31,13M4,29L9,27M36,29L31,27M11,36L13,31M29,36L27,31M11,4L13,9M29,4L27,9" fill="none" stroke="#0b6b3f" stroke-width="1.1"/>' +
+        '<polygon points="11,4 29,4 36,11 36,29 29,36 11,36 4,29 4,11" fill="none" stroke="#075030" stroke-width="2.2" stroke-linejoin="round"/>';
+    } else if (c === 'red') {
+      g = '<polygon points="9,3.5 31,3.5 36.5,9 36.5,31 31,36.5 9,36.5 3.5,31 3.5,9" fill="#c92434"/>' +
+        '<polygon points="9,3.5 31,3.5 27,11 13,11" fill="#ff7f8a"/>' +
+        '<polygon points="36.5,9 31,3.5 27,11 29,13" fill="#f25664"/>' +
+        '<polygon points="36.5,9 36.5,31 29,27 29,13" fill="#e64352"/>' +
+        '<polygon points="36.5,31 31,36.5 27,29 29,27" fill="#a21725"/>' +
+        '<polygon points="31,36.5 9,36.5 13,29 27,29" fill="#8d1220"/>' +
+        '<polygon points="3.5,31 9,36.5 13,29 11,27" fill="#cf2c3c"/>' +
+        '<polygon points="3.5,9 3.5,31 11,27 11,13" fill="#e03846"/>' +
+        '<polygon points="3.5,9 9,3.5 13,11 11,13" fill="#ff9aa2"/>' +
+        '<polygon points="13,11 27,11 29,13 29,27 27,29 13,29 11,27 11,13" fill="#e64352" stroke="#8e1522" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<polygon points="13,11 27,11 20,20 11,13" fill="#ffb3ba"/>' +
+        '<polygon points="27,11 29,13 29,27 20,20" fill="#d12b3b"/>' +
+        '<polygon points="27,29 13,29 20,20" fill="#a21725"/>' +
+        '<polygon points="11,27 11,13 20,20" fill="#f06a76"/>' +
+        '<path d="M13 11L29 27M27 11L11 27M20 11V29" fill="none" stroke="#8e1522" stroke-width="1"/>' +
+        '<polygon points="9,3.5 31,3.5 36.5,9 36.5,31 31,36.5 9,36.5 3.5,31 3.5,9" fill="none" stroke="#6e0c18" stroke-width="2.2" stroke-linejoin="round"/>';
+    } else {
+      /* black — 오닉스 (은테 원형 캐보숑) */
+      g = '<circle cx="20" cy="20" r="15.5" fill="#1c212b" stroke="#8e97a8" stroke-width="2.2"/>' +
+        '<circle cx="20" cy="20" r="12.6" fill="#262c38" stroke="#0b0e14" stroke-width="1.1"/>' +
+        '<polygon points="9.5,13.5 20,6 30.5,10.5 21,16.5" fill="#4d5668"/>' +
+        '<polygon points="24.5,17 34,15.5 31,26 24,24" fill="#3a4252"/>' +
+        '<polygon points="11,23.5 20,17 24,24 15.5,31.5" fill="#2f3644"/>' +
+        '<path d="M12.2 14.2A10.4 10.4 0 0 1 21 8.2" fill="none" stroke="#c8d0dd" stroke-width="2.1" stroke-linecap="round"/>' +
+        '<circle cx="26.5" cy="12.5" r="1.4" fill="#e6ecf5"/>';
+    }
+    return '<svg class="gemf" viewBox="0 0 40 40" width="' + s + '" height="' + s + '" aria-hidden="true">' + g + '</svg>';
+  }
+
+  function gemLogo(size) { 
     var s = size || 26;
     return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' +
       '<path d="M7 3.6h10l4.4 5.2L12 20.6 2.6 8.8Z" fill="#4f8df7" stroke="#1f4bb8" stroke-width="1.6" stroke-linejoin="round"/>' +
@@ -104,6 +181,33 @@
     return '<span class="nmedal" style="width:' + s + 'px;height:' + s + 'px;background-image:url(\'' + nobleArtUrl(idx) + '\')" aria-hidden="true"></span>';
   }
 
+  /* ================= 개발 카드 아트 (르네상스 유화풍 15장 · 448×628 WebP q72) =================
+     assets/cards/t{1..3}-{white|blue|green|red|black}.webp — 텍스트·숫자·테두리 없는 풀블리드 유화
+     assets/backs/deck{1..3}.webp — 실물 스타일 덱 뒷면(보석을 쥔 손 + 금색 Splendor 레터링 + 금색 점) */
+  var CARD_ART_DIR = 'assets/cards/';
+  var DECK_BACK_DIR = 'assets/backs/';
+  var GEM_FILE = { white: 'diamond', blue: 'sapphire', green: 'emerald', red: 'ruby', black: 'onyx' };
+  function cardArtUrl(card) { return CARD_ART_DIR + 't' + card.lvl + '-' + GEM_FILE[card.bonus] + '.webp'; }
+  function deckBackUrl(lvl) { return DECK_BACK_DIR + 'deck' + lvl + '.webp'; }
+  var CARD_ART_URLS = (function () {
+    var a = [];
+    [1, 2, 3].forEach(function (l) { GEMS.forEach(function (c) { a.push(CARD_ART_DIR + 't' + l + '-' + GEM_FILE[c] + '.webp'); }); });
+    a.push(DECK_BACK_DIR + 'deck1.webp', DECK_BACK_DIR + 'deck2.webp', DECK_BACK_DIR + 'deck3.webp');
+    return a;
+  })();
+  var cardArtPreloaded = false;
+  var _cardArtCache = [];
+  function preloadCardArt() {
+    if (cardArtPreloaded || typeof Image === 'undefined') return;
+    cardArtPreloaded = true;
+    CARD_ART_URLS.forEach(function (u) {
+      var im = new Image();
+      im.src = u;
+      _cardArtCache.push(im);
+      if (im.decode) { try { im.decode().catch(function () { }); } catch (e) { } }
+    });
+  }
+
   /* ================= 도우미 ================= */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -165,7 +269,7 @@
   function costChips(cost, extra) {
     var h = '';
     GEMS.forEach(function (c) {
-      if (cost[c] > 0) h += '<span class="sp-cost-chip' + (extra || '') + '"><b>' + cost[c] + '</b>' + gemSvg(c, 15) + '</span>';
+      if (cost[c] > 0) h += '<span class="sp-cost-chip' + (extra || '') + '"><b>' + cost[c] + '</b>' + gemFacetSvg(c, 15) + '</span>';
     });
     return h;
   }
@@ -513,11 +617,7 @@
 .own-card .oc-gem{flex:0 0 auto;display:inline-flex;line-height:0;}
 .own-card .oc-lvl{margin-left:auto;font-size:9px;font-weight:900;opacity:.78;}
 
-/* 살 수 있는 카드 — 일반(초록) / 황금 사용(금색) 구분 */
-.sp-card.afford-gold{border:4px solid #D99A24;box-shadow:0 0 0 2px #FFE08A,0 0 10px rgba(255,193,7,.55),0 3px 0 rgba(120,80,30,.2);}
-.sp-card.afford-gold .canbuy{background:linear-gradient(180deg,#F2B640,#DD8F00);color:#3d2600;}
-.sp-resc.aff-gold{border:3px solid #D99A24;box-shadow:0 0 0 2px #FFE08A,0 0 12px rgba(255,193,7,.6),0 2px 0 rgba(120,80,30,.18);}
-.sp-resc.aff-gold .canbuy{background:linear-gradient(180deg,#F2B640,#DD8F00);color:#3d2600;}
+/* (v2.3) 황금 사용 힌트는 카드 위 강조를 없앴다 — 선택 시 하단 바에서만 표시 */
 .sp-card.affordable .canbuy,.sp-resc.aff .canbuy{background:#12903f;}
 
 /* 귀족 — 방문한 귀족 회색 처리 / 수동 모드 터치 가능 */
@@ -534,6 +634,90 @@
 .sp-visit-card .vc-txt{flex:1 1 auto;min-width:0;}
 .sp-visit-card .vc-txt b{display:block;font-size:19px;font-weight:900;color:#6B4522;}
 .sp-visit-card .vc-txt span{font-size:13.5px;font-weight:800;color:#8a6408;}
+
+/* ═══════════ v2.3 — 르네상스 유화 개발 카드 15장 · 상단 반투명 크림 띠 · 풀블리드 귀족 C안 · 실물 스타일 덱 뒷면 ═══════════ */
+/* 개발 카드 — 유화가 카드 전체를 꽉 채움 (풀블리드) */
+.sp-card{display:block;padding:0;border:2px solid #b9a37c;background:#1c140c;box-shadow:0 2px 0 rgba(46,32,14,.34),0 4px 9px rgba(46,32,14,.22);}
+.sp-card .card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:0;display:block;pointer-events:none;}
+.sp-card::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 92% at 50% 48%,rgba(0,0,0,0) 58%,rgba(16,9,3,.30) 100%);}
+.sp-card::after{content:"";position:absolute;inset:3px;z-index:5;pointer-events:none;border-radius:8px;border:1px solid rgba(255,247,228,.5);box-shadow:0 0 0 1px rgba(40,24,8,.16);}
+.sp-card.empty::before,.sp-card.empty::after{display:none;}
+/* 상단 띠: 밝은 반투명 크림(흐림) 유리 — 왼쪽 진한 세리프 점수 · 오른쪽 큼직한 다면체 보석 */
+.sp-card .ctop{position:absolute;left:0;right:0;top:0;z-index:3;height:35px;display:flex;align-items:center;justify-content:space-between;padding:1px 5px 2px 7px;background:rgba(255,250,238,.78);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-bottom:1px solid rgba(255,255,255,.62);box-shadow:0 1px 0 rgba(70,45,12,.16),inset 0 1px 0 rgba(255,255,255,.5);}
+.sp-card .cpts{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:26px;font-weight:900;line-height:1;color:#2a1f12;min-width:15px;letter-spacing:-.02em;text-shadow:0 1px 0 rgba(255,255,255,.7);}
+.sp-card .cgem-top{display:flex;align-items:center;line-height:0;filter:drop-shadow(0 1px 1.5px rgba(40,26,8,.42));}
+.sp-card .cgem-top svg{display:block;width:31px;height:31px;}
+.sp-card .cart{display:none;}
+/* 좌하단 띠: 같은 반투명 크림 띠 위 비용 숫자 + 보석 점 세로 정렬 */
+.sp-card .ccost{position:absolute;left:0;bottom:0;z-index:3;display:flex;flex-direction:column;gap:1px;padding:4px 8px 4px 6px;border-top-right-radius:11px;background:rgba(255,250,238,.80);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.62),0 -1px 0 rgba(70,45,12,.12);}
+.sp-cost-chip{display:inline-flex;align-items:center;gap:3px;font-size:14px;font-weight:900;line-height:1;color:#2a1f12;text-shadow:0 1px 0 rgba(255,255,255,.6);}
+.sp-cost-chip b{font-weight:900;}
+.sp-cost-chip svg{display:block;flex:none;}
+.sp-card .clvl{position:absolute;right:5px;bottom:4px;z-index:3;font-size:9px;font-weight:900;color:#3d2f1c;background:rgba(255,250,238,.82);border-radius:6px;padding:1px 5px;box-shadow:0 1px 2px rgba(40,24,8,.2);}
+.sp-card .canbuy{top:2px;z-index:6;font-size:9.5px;line-height:16px;height:16px;padding:0 7px;box-shadow:0 1px 3px rgba(0,0,0,.45);}
+.sp-card.affordable{border:3px solid #1f9d55;box-shadow:0 0 0 1.5px #86efac,0 0 11px rgba(28,190,100,.5),0 3px 0 rgba(15,80,45,.3);}
+.sp-card.affordable::after{inset:2px;}
+.sp-card.affordable .canbuy,.sp-resc.aff .canbuy{background:linear-gradient(180deg,#2bbd6c,#128a46);color:#fff;border:1px solid rgba(214,255,228,.85);}
+/* 황금 표시 — 카드가 아니라 '선택 시 하단 바'의 알약 + 구매 버튼 금색만 */
+.sp-gold-pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:linear-gradient(180deg,#FFE7A6,#F5C24E);border:1.5px solid #D99A16;color:#4A3200;font-size:11.5px;font-weight:900;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.6);}
+
+/* 예약 카드 — 같은 유화 풀블리드 + 반투명 크림 띠 */
+.sp-resc{display:block;padding:0;border:2px solid #b09a74;background:#1c140c;box-shadow:0 2px 0 rgba(46,32,14,.3);}
+.sp-resc .card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:0;pointer-events:none;}
+.sp-resc::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 95% at 50% 50%,rgba(0,0,0,0) 55%,rgba(16,9,3,.3) 100%);}
+.sp-resc .r-top{position:absolute;left:0;right:0;top:0;z-index:3;height:26px;display:flex;align-items:center;gap:3px;padding:1px 4px 0 5px;background:rgba(255,250,238,.78);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-bottom:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);}
+.sp-resc .r-pts{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:19px;font-weight:900;line-height:1;color:#2a1f12;min-width:11px;text-shadow:0 1px 0 rgba(255,255,255,.7);}
+.sp-resc .r-pts:empty{min-width:4px;}
+.sp-resc .r-top svg{display:block;flex:none;filter:drop-shadow(0 1px 1px rgba(40,26,8,.4));}
+.sp-resc .r-lvl{margin-left:auto;font-size:8.5px;font-weight:900;color:#3d2f1c;background:rgba(255,255,255,.55);border-radius:5px;padding:0 4px;line-height:14px;}
+.sp-resc .r-cost{position:absolute;left:0;bottom:0;z-index:3;margin:0;display:flex;flex-direction:column;gap:1px;padding:3px 6px 3px 5px;border-top-right-radius:9px;background:rgba(255,250,238,.80);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6);}
+.sp-resc .r-cost .sp-cost-chip{font-size:12.5px;}
+.sp-resc .r-cost .sp-cost-chip svg{width:13px;height:13px;}
+.sp-resc .canbuy{top:28px;z-index:6;font-size:9px;line-height:15px;height:15px;padding:0 6px;}
+.sp-resc.aff{border:3px solid #1f9d55;box-shadow:0 0 0 1.5px #86efac,0 0 10px rgba(28,190,100,.5),0 2px 0 rgba(15,80,45,.28);}
+
+/* 귀족 타일 — C안(풀블리드 초상) + 왼쪽 반투명 크림 띠 위 3점 · 보석 조건 세로 정렬 */
+.sp-noble{display:block;padding:0;border:1.5px solid #c9bba4;border-radius:10px;background:#d6cbbb;box-shadow:0 2px 0 rgba(90,66,26,.32),0 1px 3px rgba(70,50,20,.18);overflow:hidden;}
+.sp-noble .nart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 20%;z-index:0;display:block;pointer-events:none;filter:none;}
+.sp-noble::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(30,18,6,.05) 0%,rgba(30,18,6,0) 30%,rgba(30,18,6,.22) 100%);}
+.sp-noble::after{content:"";position:absolute;inset:3px;z-index:4;pointer-events:none;border-radius:7px;border:1px solid rgba(255,250,239,.55);box-shadow:0 0 0 1px rgba(70,50,25,.10);}
+.sp-noble .ninfo{position:absolute;left:0;top:0;bottom:0;z-index:3;width:49px;padding:3px 5px 3px 6px;display:flex;flex-direction:column;justify-content:center;gap:1px;background:linear-gradient(90deg,rgba(255,250,238,.92) 0%,rgba(255,250,238,.86) 72%,rgba(255,250,238,0) 100%);}
+.sp-noble .npts{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:15.5px;font-weight:900;line-height:1;color:#2a1f12;white-space:nowrap;letter-spacing:-.2px;text-shadow:0 1px 0 rgba(255,255,255,.7);}
+.sp-noble .npts small{font-family:inherit;font-size:8.5px;font-weight:800;color:#5f503d;margin-left:1px;}
+.sp-noble .nreq{display:flex;flex-direction:column;gap:0;flex-wrap:nowrap;}
+.sp-noble .nreq span{display:inline-flex;align-items:center;gap:1px;font-size:10px;font-weight:900;line-height:13px;color:#2e2418;background:transparent;padding:0;border-radius:0;text-shadow:0 1px 0 rgba(255,255,255,.55);}
+.sp-noble .nreq svg{display:block;flex:none;width:12px;height:12px;}
+.sp-noble.qual{border-color:#f0a000;background:#2a1d0e;box-shadow:0 0 0 2px #ffd257,0 0 10px rgba(255,170,0,.55),0 2px 0 #d9b855;}
+.sp-noble .nqual{bottom:3px;left:auto;right:4px;transform:none;z-index:6;font-size:8.5px;padding:1px 6px;background:#d97400;}
+.sp-noble .nwho{z-index:6;right:4px;top:4px;font-size:8.5px;padding:0 6px;line-height:15px;}
+.sp-noble.visited{background:#b9ad9a;border-color:#8f8370;box-shadow:none;}
+.sp-noble.visited .nart{filter:grayscale(1) brightness(.92);opacity:.55;}
+.sp-noble.visited .ninfo{filter:grayscale(1);opacity:.72;}
+.sp-noble.manual{padding:0;cursor:pointer;}
+.sp-noble.manual:hover{filter:brightness(1.04);box-shadow:0 0 0 2px #FFD257,0 2px 0 #d9b855;}
+
+/* 덱 타일 — 실물 스타일 유화 뒷면 위에 단계·남은 장수·금색 점·예약만 깔끔하게 */
+.sp-deck{overflow:hidden;padding:0 2px;gap:0;border:1.5px solid #17305e;isolation:isolate;}
+.sp-deck .deck-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:0;pointer-events:none;}
+.sp-deck::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(10,8,4,.62) 0%,rgba(10,8,4,.10) 30%,rgba(10,8,4,.08) 62%,rgba(10,8,4,.68) 100%);}
+.sp-deck::after{content:"";position:absolute;inset:2px;z-index:2;pointer-events:none;border-radius:8px;border:1px solid rgba(255,232,170,.35);}
+.sp-deck>span{position:relative;z-index:3;text-shadow:0 1px 2px rgba(0,0,0,.85);}
+.sp-deck .dl{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR','Liberation Serif',serif;font-size:14px;font-weight:900;line-height:1;color:#ffe9b0;}
+.sp-deck .dc{font-size:13px;font-weight:900;margin-top:2px;}
+.sp-deck .dback{display:flex;gap:2px;margin-top:3px;}
+.sp-deck .dback i{width:7px;height:7px;border-radius:50%;background:#ffd257;box-shadow:0 0 0 1px rgba(60,36,0,.5);}
+.sp-deck .dhint{margin-top:3px;font-size:8.5px;font-weight:900;opacity:.96;background:rgba(0,0,0,.36);border-radius:999px;padding:1px 6px;text-shadow:none;}
+.sp-deck.l1{border-color:#0e5a33;box-shadow:0 3px 0 #0a4426;}
+.sp-deck.l2{border-color:#8a4e00;box-shadow:0 3px 0 #6b3c00;}
+.sp-deck.l3{border-color:#16388f;box-shadow:0 3px 0 #12307e;}
+
+/* 내 개발 카드 — 작은 유화 칩 (상단 띠 느낌의 크림 그라디언트 위 점수·보석·단계) */
+.own-card{background:#1c140c;border:1px solid rgba(255,244,220,.5);}
+.own-card .oc-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;z-index:0;pointer-events:none;}
+.own-card .oc-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(255,250,238,.92) 0%,rgba(255,250,238,.76) 52%,rgba(255,250,238,.10) 100%);}
+.own-card .oc-pts,.own-card .oc-gem,.own-card .oc-lvl{position:relative;z-index:2;color:#2a1f12;}
+.own-card .oc-gem svg{display:block;}
+.own-card .oc-lvl{background:rgba(255,250,238,.78);border-radius:5px;padding:0 3px;line-height:14px;}
 
 `;
 
@@ -638,6 +822,7 @@
     S.screen = 'play';
     S.n = n; S.names = S.names.map(function (x, i) { return (names && names[i]) || x; });
     preloadNobleArt();
+    preloadCardArt();
     S.seed = seed || 0;
     S.players = players; S.bank = bank; S.decks = decks; S.open = open; S.nobles = nobles;
     S.cur = 0; S.stage = 'action'; S.turn = 1;
@@ -993,7 +1178,7 @@
   function legendCardHtml() {
     var legend = [
       { k: 'showAfford', on: '살 수 있는 카드에 <b>초록 테두리</b> + <b>구매 가능</b> 배지', off: '표시 없음 — 직접 보고 계산해요' },
-      { k: 'showGold', on: '황금 쓰면 사는 카드에 <b>금색 테두리</b>·<b>황금 N개 사용</b> 배지 (구매 버튼도 금색)', off: '금색 강조 없음 — 직접 계산해요' },
+      { k: 'showGold', on: '카드를 선택하면 하단 바에 <b>황금 N개 사용</b> 알약 + <b>구매 버튼 금색</b> 강조 (카드 위 표시 없음)', off: '카드 선택 시 황금 강조 없음 — 직접 계산해요' },
       { k: 'autoNoble', on: '조건을 채우면 차례 끝에 <b>귀족 자동 방문</b> + 팝업', off: '알림 없음 — 자기 차례에 귀족 타일을 <b>직접 터치</b>' }
     ];
     return legend.map(function (lg) {
@@ -1128,18 +1313,15 @@
     return h;
   }
 
-  function cardHtml(card, cls, extraAttr, goldN) {
+  function cardHtml(card, cls, extraAttr) {
     if (!card) return '<button class="sp-card empty" disabled aria-label="빈 자리"></button>';
-    var st = GEM_STYLE[card.bonus];
-    var topBg = cardTopBg(card.bonus);
     var aff = (cls || '').indexOf('affordable') >= 0;
-    var affG = (cls || '').indexOf('afford-gold') >= 0;
-    var h = '<button class="sp-card ' + (cls || '') + '" style="background:' + cardBg(card.bonus) + '" ' + (extraAttr || '') + '>' +
-      (affG ? '<span class="canbuy">' + (goldN ? '황금 ' + goldN + '개 사용' : '황금 사용') + '</span>' : (aff ? '<span class="canbuy">구매 가능</span>' : '')) +
-      '<div class="ctop" style="background:' + topBg + '">' +
-      '<span class="cpts" style="color:' + (card.bonus === 'white' ? '#2a3448' : '#fff') + '">' + (card.pv > 0 ? card.pv : '') + '</span>' +
-      '<span class="cgem-top">' + gemSvg(card.bonus, 28) + '</span></div>' +
-      '<div class="cart">' + gemSvg(card.bonus, 54) + '</div>' +
+    var h = '<button class="sp-card ' + (cls || '') + '" ' + (extraAttr || '') + '>' +
+      '<img class="card-art" src="' + cardArtUrl(card) + '" alt="" decoding="sync" draggable="false">' +
+      (aff ? '<span class="canbuy">구매 가능</span>' : '') +
+      '<div class="ctop">' +
+      '<span class="cpts">' + (card.pv > 0 ? card.pv : '') + '</span>' +
+      '<span class="cgem-top">' + gemFacetSvg(card.bonus, 30) + '</span></div>' +
       '<div class="ccost">' + costChips(card.cost) + '</div>' +
       '<span class="clvl">' + card.lvl + '단계</span>' +
       '</button>';
@@ -1152,10 +1334,10 @@
     var autoN = !(p && p.rules && p.rules.autoNoble === false);
     var q = (owner == null) && autoN && nobleQual(p, n);
     var idx = parseInt(nid.slice(1), 10);
-    var inner = '<div class="nart">' + nobleMedallion(idx, artSize || 46) + '</div>' +
+    var inner = '<img class="nart" src="' + nobleArtUrl(idx) + '" alt="" decoding="sync" draggable="false">' +
       '<div class="ninfo"><div class="npts">3<small>점</small></div><div class="nreq">' +
       GEMS.filter(function (c) { return n.req[c] > 0; }).map(function (c) {
-        return '<span>' + n.req[c] + gemSvg(c, 13) + '</span>';
+        return '<span>' + n.req[c] + gemFacetSvg(c, 13) + '</span>';
       }).join('') + '</div></div>';
     if (owner != null) {
       return '<div class="sp-noble visited" data-noble="' + nid + '" data-noble-owner="' + owner + '" title="' + esc(S.players[owner].name) + ' 방문 완료">' + inner +
@@ -1187,6 +1369,7 @@
     [3, 2, 1].forEach(function (lvl) {
       h += '<div class="bg-sp-row" data-tier="' + lvl + '">';
       h += '<button class="sp-deck l' + lvl + '" data-act="reserveDeck" data-tier="' + lvl + '"' + (S.decks[lvl].length ? '' : ' disabled') + ' title="덱 맨 위 카드 예약(황금 1개)">' +
+        '<img class="deck-art" src="' + deckBackUrl(lvl) + '" alt="" decoding="sync" draggable="false">' +
         '<span class="dl">' + lvl + '단계</span><span class="dc">' + S.decks[lvl].length + '장</span>' +
         '<span class="dback">' + new Array(lvl + 1).join('<i></i>') + '</span><span class="dhint">예약</span></button>';
       for (var i = 0; i < 4; i++) {
@@ -1194,15 +1377,13 @@
         var card = id ? CARDS[id] : null;
         var cls = '';
         if (card && S.sel && S.sel.where === 'open' && S.sel.tier === lvl && S.sel.idx === i) cls += ' sel';
-        var payG = 0;
         if (card && S.stage === 'action') {
+          /* 카드 자체에는 '토큰만으로 살 수 있음(구매 가능)' 초록 강조만 붙인다.
+             황금을 쓰면 살 수 있다는 힌트는 카드에 절대 표시하지 않는다(선택 시 하단 바에서만). */
           var cpay = canPay(p, card);
-          if (cpay.ok) {
-            if (cpay.gold > 0) { if (pr.showGold !== false) { cls += ' afford-gold'; payG = cpay.gold; } }
-            else if (pr.showAfford !== false) cls += ' affordable';
-          }
+          if (cpay.ok && cpay.gold === 0 && pr.showAfford !== false) cls += ' affordable';
         }
-        h += cardHtml(card, cls, 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"', payG);
+        h += cardHtml(card, cls, 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"');
       }
       h += '</div>';
     });
@@ -1283,9 +1464,9 @@
       if (!list.length) cardsH = '<span class="own-col-empty">—</span>';
       else list.forEach(function (id) {
         var cd = CARDS[id];
-        var ink = (c === 'white') ? '#2a3448' : '#fff';
-        cardsH += '<span class="own-card" style="background:' + cardTopBg(c) + ';color:' + ink + '" data-card="' + id + '" title="' + cd.lvl + '단계 · ' + GEM_KO[c] + ' 보너스' + (cd.pv ? ' · ' + cd.pv + '점' : '') + '">' +
-          '<span class="oc-pts">' + (cd.pv > 0 ? cd.pv : '·') + '</span><span class="oc-gem">' + gemSvg(c, 15) + '</span><span class="oc-lvl">' + cd.lvl + '단계</span></span>';
+        cardsH += '<span class="own-card" data-card="' + id + '" title="' + cd.lvl + '단계 · ' + GEM_KO[c] + ' 보너스' + (cd.pv ? ' · ' + cd.pv + '점' : '') + '">' +
+          '<img class="oc-art" src="' + cardArtUrl(cd) + '" alt="" decoding="sync" draggable="false"><span class="oc-shade"></span>' +
+          '<span class="oc-pts">' + (cd.pv > 0 ? cd.pv : '·') + '</span><span class="oc-gem">' + gemFacetSvg(c, 15) + '</span><span class="oc-lvl">' + cd.lvl + '단계</span></span>';
       });
       h += '<div class="own-col own-' + c + '"><div class="own-col-h">' + gemSvg(c, 13) + '<b>' + list.length + '</b></div><div class="own-col-c">' + cardsH + '</div></div>';
     });
@@ -1299,15 +1480,13 @@
       var cd = CARDS[rid];
       var isSel = S.sel && S.sel.where === 'reserved' && S.sel.pid === viewIdx && S.sel.idx === ri;
       var rpay = (viewIdx === S.cur && S.stage === 'action') ? canPay(vp, cd) : null;
-      var rcls = ''; var rgold = 0;
-      if (rpay && rpay.ok) {
-        if (rpay.gold > 0) { if (pr.showGold !== false) { rcls = ' aff-gold'; rgold = rpay.gold; } }
-        else if (pr.showAfford !== false) rcls = ' aff';
-      }
+      var rcls = '';
+      if (rpay && rpay.ok && rpay.gold === 0 && pr.showAfford !== false) rcls = ' aff';
       var canBuy = !!rcls;
-      h += '<button class="sp-resc' + (isSel ? ' sel' : '') + rcls + '" style="background:' + cardBg(cd.bonus) + '" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '">' +
-        (canBuy ? '<span class="canbuy">' + (rgold ? '황금 ' + rgold + '개 사용' : '구매 가능') + '</span>' : '') +
-        '<div class="r-top"><span class="r-pts" style="color:' + (cd.bonus === 'white' ? '#2a3448' : '#fff') + ';text-shadow:0 1px 1px rgba(0,0,0,.25)">' + (cd.pv > 0 ? cd.pv : '') + '</span>' + gemSvg(cd.bonus, 26) +
+      h += '<button class="sp-resc' + (isSel ? ' sel' : '') + rcls + '" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '">' +
+        '<img class="card-art" src="' + cardArtUrl(cd) + '" alt="" decoding="sync" draggable="false">' +
+        (canBuy ? '<span class="canbuy">구매 가능</span>' : '') +
+        '<div class="r-top"><span class="r-pts">' + (cd.pv > 0 ? cd.pv : '') + '</span>' + gemFacetSvg(cd.bonus, 22) +
         '<span class="r-lvl">' + cd.lvl + '단계</span></div>' +
         '<div class="r-cost">' + costChips(cd.cost) + '</div></button>';
     }
@@ -1364,10 +1543,12 @@
           var paidTok = GEMS.reduce(function (a, c) { return a + pay[c]; }, 0);
           msg = card.lvl + '단계 · ' + (card.pv > 0 ? card.pv + '점 · ' : '') + GEM_KO[card.bonus] + ' 보너스 · 비용 ' +
             GEMS.filter(function (c) { return card.cost[c] > 0; }).map(function (c) { return GEM_KO[c] + card.cost[c]; }).join(' ') +
-            (pay.ok ? ' → 지불: 토큰 ' + paidTok + (goldHint ? ' · 황금 ' + pay.gold + '개 사용' : '')
+            (pay.ok ? ' → 지불: 토큰 ' + paidTok
               : (pRule.showGold !== false ? ' (부족: 황금 ' + pay.short + '개 부족)' : ' (토큰이 부족해요)'));
+          /* 황금 강조는 오직 카드를 선택했을 때 하단 바에서만 — 알약 + 구매 버튼 금색 */
+          if (goldHint) btns += '<span class="sp-gold-pill">황금 ' + pay.gold + '개 사용</span>';
           btns += '<button class="sp-btn ' + (goldHint ? 'gold' : 'primary') + '" data-act="buy"' + (pay.ok ? '' : ' disabled') + '>구매</button>';
-          if (sel.where === 'open') btns += '<button class="sp-btn gold" data-act="reserve"' + (p.reserved.length >= 3 ? ' disabled' : '') + '>예약+황금</button>';
+          if (sel.where === 'open') btns += '<button class="sp-btn' + (pRule.showGold !== false ? ' gold' : '') + '" data-act="reserve"' + (p.reserved.length >= 3 ? ' disabled' : '') + '>예약+황금</button>';
           btns += '<button class="sp-btn" data-act="selNone">취소</button>';
         }
       } else {
@@ -1558,11 +1739,18 @@
     els = { root: root, opts: opts || {} };
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
-    if (!S || S.screen === undefined) S = blankState();
-    else if (S.screen === 'play') { /* 이전 화면 유지 */ }
-    else if (S.screen !== 'setup') S = blankState();
+    /* 진행 중인 게임은 홈 → 재진입 · 새로고침 후에도 설정 화면 없이 바로 복원한다.
+       설정 화면은 헤더 '새 게임' 버튼(clearSaved)이나 게임 시작 때만 나온다. */
+    if (!S || S.screen === undefined) {
+      var savedPlay = loadSaved();
+      S = savedPlay || blankState();
+    } else if (S.screen === 'setup') {
+      var savedPlay2 = loadSaved();
+      if (savedPlay2) { S = savedPlay2; S.history = S.history || []; }
+    }
     migrateState(S);
     preloadNobleArt();
+    preloadCardArt();
     render();
     return {
       getState: function () { return S; },

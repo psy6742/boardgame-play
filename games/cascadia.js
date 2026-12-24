@@ -2050,6 +2050,111 @@
     var arr = hofLoad(); arr.push(entry); hofSave(hofSort(arr));
   }
 
+  /* ---------- 진행 중인 게임 자동 저장 (localStorage: cs_save_v1) ----------
+     홈에 갔다가 다시 들어와도 하던 그대로 이어서 하도록 전체 상태를 저장한다.
+     cs_solo_hof_v1(명예의 전당)과는 별개 키. 삭제는 새 게임으로 초기화할 때만 한다. */
+  var SAVE_KEY = 'cs_save_v1';
+  function csClearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
+  function csPackSnap(snap){
+    var players = (snap.players || []).map(function (p) {
+      var entries = [];
+      if (p.board && typeof p.board.forEach === 'function') p.board.forEach(function (c, k) { entries.push([k, c]); });
+      return { name: p.name, color: p.color, pine: p.pine || 0, turns: p.turns || 0, starterId: p.starterId, board: entries };
+    });
+    return {
+      count: snap.count, names: (snap.names || []).slice(), mode: snap.mode, cards: clonePlain(snap.cards), corridor: snap.corridor !== false,
+      players: players, deck: (snap.deck || []).slice(), bag: clonePlain(snap.bag || {}), display: clonePlain(snap.display || []),
+      turnIdx: snap.turnIdx || 0, totalTurnsDone: snap.totalTurnsDone || 0, step: snap.step || 'select',
+      sel: snap.sel ? { slot: snap.sel.slot, tileSlot: snap.sel.tileSlot, tokenSlot: snap.sel.tokenSlot, free: !!snap.sel.free } : null,
+      rot: snap.rot || 0, pendingToken: snap.pendingToken || null, tokenResolved: snap.tokenResolved || null,
+      supply3Used: !!snap.supply3Used,
+      freeMode: snap.freeMode ? { tileSlot: snap.freeMode.tileSlot, tokenSlot: snap.freeMode.tokenSlot } : null,
+      replMode: snap.replMode ? { slots: (snap.replMode.slots || []).slice() } : null,
+      notice: snap.notice ? { kind: snap.notice.kind, text: snap.notice.text } : null,
+      overLog: (snap.overLog || []).slice()
+    };
+  }
+  function csPackGame(g){
+    var out = csPackSnap(snapshotGame(g));
+    out.undo = (g.undo || []).map(csPackSnap);
+    return out;
+  }
+  function csUnpackSnap(o){
+    o = o || {};
+    var g = {};
+    g.count = clamp(parseInt(o.count, 10) || 3, 1, 4);
+    g.names = (o.names || []).slice();
+    g.mode = (o.mode === 'family' || o.mode === 'intermediate') ? o.mode : 'standard';
+    g.cards = o.cards || { bear: 'A', elk: 'A', salmon: 'A', hawk: 'A', fox: 'A' };
+    g.corridor = o.corridor !== false;
+    g.players = (o.players || []).map(function (p) {
+      var b = new Map();
+      (p.board || []).forEach(function (e) { if (e && e.length === 2) b.set(e[0], e[1]); });
+      return { name: p.name, color: p.color, pine: p.pine || 0, turns: p.turns || 0, starterId: p.starterId, board: b };
+    });
+    g.deck = o.deck || []; g.bag = o.bag || {}; g.display = o.display || [];
+    g.turnIdx = o.turnIdx || 0; g.totalTurnsDone = o.totalTurnsDone || 0; g.step = o.step || 'select';
+    g.sel = o.sel || null; g.rot = o.rot || 0; g.pendingToken = o.pendingToken || null; g.tokenResolved = o.tokenResolved || null;
+    g.supply3Used = !!o.supply3Used; g.freeMode = o.freeMode || null; g.replMode = o.replMode || null;
+    g.notice = o.notice || null; g.overLog = o.overLog || [];
+    return g;
+  }
+  function csUnpackGame(o){
+    var g = csUnpackSnap(o);
+    g.undo = (o && o.undo ? o.undo : []).map(csUnpackSnap);
+    return g;
+  }
+  function csValidGame(g){
+    try {
+      if (!g || !g.players || !g.players.length || g.players.length > 4) return false;
+      for (var i = 0; i < g.players.length; i++) {
+        var p = g.players[i];
+        if (!p || !(p.board instanceof Map) || !p.board.size) return false;
+      }
+      if (!Array.isArray(g.deck) || !Array.isArray(g.display) || g.display.length !== 4) return false;
+      for (var j = 0; j < g.display.length; j++) if (!g.display[j] || !g.display[j].tile) return false;
+      if (g.turnIdx < 0 || g.turnIdx >= g.players.length) return false;
+      if (['select', 'tile', 'token', 'done'].indexOf(g.step) < 0) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  function csLoadSave(){
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.game) return null;
+      if (o.screen !== 'game' && o.screen !== 'pass' && o.screen !== 'end') return null;
+      var g = csUnpackGame(o.game);
+      if (!csValidGame(g)) return null;
+      if (o.screen === 'end' && (!o.result || !o.result.players || !o.result.players.length || !o.result.winners)) return null;
+      return {
+        screen: o.screen, setup: o.setup || null, view: o.view || null,
+        result: (o.screen === 'end') ? o.result : null,
+        game: g
+      };
+    } catch (e) { return null; }
+  }
+  function csSaveNow(){
+    if (!app || !app.game) return;
+    if (app.screen !== 'game' && app.screen !== 'pass' && app.screen !== 'end') return;
+    try {
+      var payload = {
+        v: 1, ts: Date.now(), screen: app.screen,
+        setup: clonePlain(app.setup), view: clonePlain(app.ui.view),
+        result: app.result ? clonePlain(app.result) : null,
+        game: csPackGame(app.game)
+      };
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); }
+      catch (e1) {
+        /* 저장 공간이 부족하면 undo 기록을 줄여 다시 시도 */
+        payload.game.undo = (payload.game.undo || []).slice(-6);
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); }
+        catch (e2) { payload.game.undo = []; localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); }
+      }
+    } catch (e) { }
+  }
+
   function updateCompact() {
     if (!root) return;
     var h = root.clientHeight || 0;
@@ -2066,6 +2171,7 @@
     root.setAttribute('data-screen', app.screen);
     root.innerHTML = '<style>' + CSS + '</style>' + defsSVG() + body + modalHTML();
     updateCompact();
+    csSaveNow();
   }
 
   /* ---------- 설명서 연결 ---------- */
@@ -2180,7 +2286,7 @@
     }
     if (act === 'setup-corridor') { app.setup.corridor = !app.setup.corridor; render(); return; }
     if (act === 'start') { startNewGame(); return; }
-    if (act === 'restart') { app.screen = 'setup'; app.game = null; app.result = null; app.modal = null; resetView(); render(); return; }
+    if (act === 'restart') { csClearSave(); app.screen = 'setup'; app.game = null; app.result = null; app.modal = null; resetView(); render(); return; }
 
     if (act === 'overview') { if (g) { app.modal = 'overview'; render(); } return; }
     if (act === 'cards') { if (g) { app.modal = 'cards'; render(); } return; }
@@ -2380,6 +2486,29 @@
     root.setAttribute('data-screen', 'setup');
     container.innerHTML = '';
     container.appendChild(root);
+    /* cs_save_v1에 진행 중인 게임이 있으면 설정 화면 대신 하던 플레이 화면 그대로 복원 */
+    var restored = csLoadSave();
+    if (restored) {
+      var sv = restored.setup;
+      if (sv) {
+        try {
+          if (typeof sv.count === 'number') app.setup.count = clamp(parseInt(sv.count, 10) || 3, 1, 4);
+          if (Array.isArray(sv.names)) for (var si = 0; si < 4; si++) if (typeof sv.names[si] === 'string') app.setup.names[si] = sv.names[si];
+          if (Array.isArray(sv.custom)) for (var ci = 0; ci < 4; ci++) app.setup.custom[ci] = !!sv.custom[ci];
+          if (sv.mode === 'standard' || sv.mode === 'family' || sv.mode === 'intermediate') app.setup.mode = sv.mode;
+          if (sv.cards && typeof sv.cards === 'object') ANI_KEYS.forEach(function (a) { if (CARD_KEYS.indexOf(sv.cards[a]) >= 0) app.setup.cards[a] = sv.cards[a]; });
+          if (typeof sv.corridor === 'boolean') app.setup.corridor = sv.corridor;
+        } catch (e0) { }
+      }
+      if (restored.view && typeof restored.view.k === 'number') {
+        app.ui.view = { k: restored.view.k, tx: restored.view.tx || 0, ty: restored.view.ty || 0 };
+      }
+      app.game = restored.game;
+      app.result = restored.result || null;
+      app.finalBoard = null;
+      app.modal = null;
+      app.screen = restored.screen;
+    }
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.addEventListener('wheel', onWheel, { passive: false });
@@ -2409,6 +2538,7 @@
   }
 
   function newGame() {
+    csClearSave();
     if (!app || !root) return;
     app.screen = 'setup'; app.game = null; app.result = null; app.modal = null; app.finalBoard = null;
     resetView(); updateCompact(); render();

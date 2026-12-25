@@ -303,6 +303,7 @@
       current: s,
       closed: false,
       endReasons: [],
+      endNotice: null,          // v2.6: 종료 조건(더미 소진·싫어요 5장)을 처음 달성한 순간의 1회성 알림 팝업 { by: seat }
       phase: 'place',
       placement: { order: order, pos: 0, pending: null },
       turn: null,
@@ -635,8 +636,19 @@
     render();
   }
   function setClosed(reason) {
+    var first = !S.closed;
     S.closed = true;
     if (S.endReasons.indexOf(reason) < 0) S.endReasons.push(reason);
+    /* v2.6: 처음 달성한 순간 — 1회성 알림 팝업 플래그(달성자 = 지금 차례 플레이어) */
+    if (first && !S.endNotice) S.endNotice = { by: S.current };
+  }
+  /* v2.6: 알림 팝업의 확인 — 팝업만 닫으면 남은 마지막 라운드가 이어지고(이미 다음 차례 시작됨),
+     라운드 마지막 사람이 달성했으면 phase가 'end'라서 바로 점수판이 보인다. */
+  function confirmEndNotice() {
+    if (!S || !S.endNotice) return;
+    S.endNotice = null;
+    pickCup = null;
+    render();
   }
   function finishOrders() {
     var t = S.turn;
@@ -1008,6 +1020,14 @@
     }
 
     var hint = '', acts = '', legend = '';
+    if (S.phase === 'end') {
+      /* v2.6: 종료 조건 달성 팝업을 기다리는 마지막 차례 화면(정적) */
+      return '<div class="cr-panel cr-status">' +
+        '<div class="cr-status-line"><span class="cr-curbadge pc' + p.color + '"><i></i>' + esc(p.name) + '</span>' +
+        '<span class="cr-hint"><b>마지막 라운드 종료</b> — 확인을 누르면 결산 화면으로 넘어가요</span></div>' +
+        '<div class="cr-legend">시작 토큰이 CLOSED로 뒤집혔어요 — 모든 플레이어가 이번 라운드 차례를 마쳤어요</div>' +
+        '</div>';
+    }
     var standing = (t.pawnIdx !== null && t.stepsTaken > 0) ? pawnOnOther(p, t.pawnIdx) : false;
 
     if (t.step === 1) {
@@ -1061,7 +1081,7 @@
       if (isCur) {
         if (S.phase === 'place') ptag = '배치';
         else if (S.phase === 'play') ptag = '차례';
-        else ptag = '보는 중';
+        else ptag = (S.finalSeat === null || S.finalSeat === undefined) ? '종료' : '보는 중';
       }
       h += '<div class="cr-player pc' + p.color + (isCur ? ' cur' : '') + '">' +
         '<div class="cr-pl1"><span class="cr-pdot"></span>' +
@@ -1265,6 +1285,45 @@
       '</div>';
   }
 
+  /* v2.6 — 게임 종료 조건(주문 카드 더미 소진 · 싫어요 카드 5장) 달성 알림 팝업: 종료 사유 + 플레이어별 남은 차례 */
+  function endNoticeHTML() {
+    var n = S.n, start = S.startSeat || 0, by = S.endNotice.by;
+    function pos(i) { return (i - start + n) % n; }
+    var posT = pos(by), remain = n - 1 - posT, lastSeat = (start + n - 1) % n;
+    var byP = S.players[by];
+    var rows = '';
+    for (var k = 0; k < n; k++) {
+      var i = (start + k) % n, pl = S.players[i];
+      var done = pos(i) <= posT;
+      rows += '<div class="cr-endn-row pc' + pl.color + (done ? ' done' : ' remain') + '">' +
+        '<span class="cr-pdot"></span><b class="cr-endn-name">' + esc(pl.name) + '</b>' +
+        (i === start ? '<span class="cr-endn-badge first">' + crownSvg(12) + ' 시작</span>' : '') +
+        (i === by ? '<span class="cr-endn-badge hit">달성</span>' : '') +
+        '<span class="cr-endn-st">' + (done ? '종료' : '1차례 남음') + '</span></div>';
+    }
+    var hasD = S.endReasons.indexOf('dislike') >= 0, hasK = S.endReasons.indexOf('deck') >= 0;
+    var reasons = S.endReasons.map(function (r) { return END_REASON_TEXT[r] || r; }).join(' · ');
+    var why;
+    if (hasD && hasK) why = '<b>' + esc(byP.name) + '</b> 님 차례에 주문 카드 더미가 바닥났고, 싫어요 카드도 <b>5장</b>이 됐어요';
+    else if (hasD) why = '<b>' + esc(byP.name) + '</b> 님의 싫어요 카드가 <b>5장</b>이 됐어요';
+    else why = '<b>' + esc(byP.name) + '</b> 님 차례에 주문 카드 더미가 바닥났어요';
+    var note;
+    if (remain <= 0) {
+      note = '<div class="cr-endn-note">추가 차례 없음 · 확인을 누르면 바로 점수판으로 이동해요</div>';
+    } else {
+      var nextP = S.players[(by + 1) % n], lastP = S.players[lastSeat];
+      note = '<div class="cr-endn-note"><span>이번 라운드는 <b>' + esc(lastP.name) + '</b> 님 차례까지예요 — 남은 ' + remain + '명이 한 차례씩 더 둔 뒤 결산해요</span>' +
+        '<small>확인을 누르면 ' + esc(nextP.name) + ' 님 차례가 이어져요</small></div>';
+    }
+    return '<div class="cr-pop cr-endn" data-act="endn-bg"><div class="cr-endn-box">' +
+      '<div class="cr-endn-title">🔔 종료 조건 달성 — ' + esc(reasons || '게임 종료') + '</div>' +
+      '<div class="cr-endn-sub">' + why + '. 시작 토큰이 <b>CLOSED</b>로 뒤집혔어요 — 이번 라운드가 끝나면 영업을 종료하고 결산해요.</div>' +
+      '<div class="cr-endn-list">' + rows + '</div>' + note +
+      '<div class="cr-endn-actions"><button type="button" class="cr-btn ghost" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>' +
+      '<button type="button" class="cr-btn primary" data-act="endNoticeOk">확인</button></div>' +
+      '</div></div>';
+  }
+
   /* ------------------------------------------------------------------ *
    *  7. 화면 그리기 — 종료 · 최종 점수 · 최종 플레이 상태
    * ------------------------------------------------------------------ */
@@ -1417,6 +1476,10 @@
       }
       return;
     }
+
+    /* --- 종료 조건 달성 알림 팝업 (v2.6) --- */
+    if (act === 'endn-bg') return;
+    if (act === 'endNoticeOk') { confirmEndNotice(); return; }
 
     /* --- 종료 화면 · 최종 플레이 상태 --- */
     if (S.phase === 'end') {
@@ -1717,6 +1780,27 @@
 .cr-pickrec{display:flex; gap:3px;}
 .cr-pickgo{font-size:12.5px; font-weight:800; color:#2E7A40;}
 
+/* ───── v2.6 — 종료 조건 달성 알림 팝업 ───── */
+.cr-endn{z-index:70;}
+.cr-endn-box{width:min(560px,100%); background:#FFFBF4; border:3px solid #E2B64B; border-radius:18px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; box-shadow:0 18px 40px rgba(0,0,0,.35);}
+.cr-endn-title{font-size:19px; font-weight:800; color:#6B4426; text-align:center;}
+.cr-endn-sub{font-size:13px; color:var(--ink2); text-align:center; line-height:1.45;}
+.cr-endn-sub b{color:#B4463A;}
+.cr-endn-list{display:flex; flex-direction:column; gap:5px; width:100%;}
+.cr-endn-row{display:flex; align-items:center; gap:7px; padding:6px 10px; border-radius:11px; border:2px solid var(--line); background:#FFF9EE; font-size:14px; font-weight:800; color:var(--ink); min-width:0;}
+.cr-endn-row.remain{border-color:#E4BC63; background:#FFF7E0;}
+.cr-endn-row .cr-endn-name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cr-endn-badge{flex:0 0 auto; display:inline-flex; align-items:center; gap:2px; font-size:10.5px; font-weight:800; border-radius:999px; padding:1px 7px; white-space:nowrap; line-height:1.45;}
+.cr-endn-badge.first{background:#FFEA9E; border:1.5px solid #A97610; color:#553400;}
+.cr-endn-badge.hit{background:#B4463A; color:#fff;}
+.cr-endn-st{margin-left:auto; flex:0 0 auto; font-size:12.5px; font-weight:800; border-radius:999px; padding:2px 10px; white-space:nowrap; line-height:1.35;}
+.cr-endn-row.remain .cr-endn-st{background:#2E7A40; color:#fff;}
+.cr-endn-row.done .cr-endn-st{background:#E9DFCE; color:#8B7555;}
+.cr-endn-note{display:flex; flex-direction:column; gap:2px; width:100%; text-align:center; font-size:13px; font-weight:800; color:#8A4A10;}
+.cr-endn-note b{color:#6B4426;}
+.cr-endn-note small{font-size:12px; font-weight:700; color:var(--muted);}
+.cr-endn-actions{display:flex; justify-content:flex-end; gap:8px; width:100%; margin-top:2px;}
+
 /* ───── 설정 화면 ───── */
 .cr-cafe.cr-setup{padding:6px 12px 8px; gap:6px;}
 .cr-ssub{flex:0 0 22px; font-size:13.5px; color:var(--ink2); line-height:1.3; display:flex; align-items:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -2011,6 +2095,7 @@
       if (s.phase === 'play' && (!s.turn || typeof s.turn !== 'object')) return null;
       if (!Array.isArray(s.history)) s.history = [];
       if (s.finalSeat === undefined) s.finalSeat = null;
+      if (s.endNotice === undefined) s.endNotice = null;
       return s;
     } catch (e) { return null; }
   }
@@ -2018,8 +2103,9 @@
   function render() {
     if (!rootEl) return;
     if (!S) rootEl.innerHTML = setupHTML();
-    else if (S.phase === 'end') rootEl.innerHTML = (S.finalSeat !== null && S.finalSeat !== undefined) ? finalViewHTML() : endHTML();
+    else if (S.phase === 'end') rootEl.innerHTML = (S.finalSeat !== null && S.finalSeat !== undefined) ? finalViewHTML() : (S.endNotice ? gameHTML() : endHTML());
     else rootEl.innerHTML = gameHTML();
+    if (S && S.endNotice) rootEl.insertAdjacentHTML('beforeend', endNoticeHTML());
     if (S && S.phase === 'play' && pickCup) rootEl.insertAdjacentHTML('beforeend', pickCupHTML());
     if (ownManualOpen) rootEl.insertAdjacentHTML('beforeend', ownManualHTML());
     saveNow();
@@ -2075,7 +2161,7 @@
   function debugState() {
     if (!S) return { phase: 'setup', cfg: JSON.parse(JSON.stringify(CFG)) };
     return JSON.parse(JSON.stringify({
-      phase: S.phase, n: S.n, current: S.current, startSeat: S.startSeat, closed: S.closed, endReasons: S.endReasons,
+      phase: S.phase, n: S.n, current: S.current, startSeat: S.startSeat, closed: S.closed, endReasons: S.endReasons, endNotice: S.endNotice ? { by: S.endNotice.by } : null,
       deck: S.deck.length, board: S.board, placement: S.placement, turn: S.turn, finalSeat: S.finalSeat,
       undo: S.history.length,
       players: S.players.map(function (p) {

@@ -1283,7 +1283,8 @@ function placeTile(x, y){
   if (S.players[S.cur].meeples <= 0 || !S.opts.length){
     if (S.players[S.cur].meeples <= 0) S.log.unshift('미플이 없어서 ' + playerName(S.cur) + '는 건너뛰어요');
     else if (!res.events.length) S.log.unshift('');
-    finishTurn();
+    /* v2.6: 미플을 놓을 자리가 없어도 자동으로 넘기지 않고 「차례 넘기기 ➜」를 누를 때까지 기다린다 */
+    beginTurnEnd();
     return;
   }
   updateAll();
@@ -1305,9 +1306,27 @@ function placeMeeple(node){
     if (ev.kind === 'field') return;
     S.log.unshift(eventText(ev));
   });
+  beginTurnEnd();
+}
+function skipMeeple(){ if (S && S.step === 'meeple'){ pushHistory(); beginTurnEnd(); } }
+
+/* v2.6: 수동 차례 넘기기 — 타일 놓기·미플 놓기/건너뛰기(점수 계산 포함)를 마치면 'end' 단계에서 기다린다.
+   하단 바의 「차례 넘기기 ➜」 버튼을 사용자가 누를 때 nextTurn()이 다음 플레이어로 넘긴다.
+   (차례 넘기기는 따로 history에 쌓지 않으므로, 넘긴 뒤 ↩ 되돌리기 = 방금 전 미플 놓기 전 그 플레이어 차례로 복귀) */
+function beginTurnEnd(){
+  if (!S || S.screen !== 'game') return;
+  S.step = 'end';
+  S.opts = [];
+  if (ui) ui.hoverNode = null;
+  updateAll();
+  keepView();
+  fitNow();
+  saveGame();
+}
+function nextTurn(){
+  if (!S || S.screen !== 'game' || S.step !== 'end') return;
   finishTurn();
 }
-function skipMeeple(){ if (S && S.step === 'meeple'){ pushHistory(); finishTurn(); } }
 
 function finishTurn(){
   S.step = 'place';
@@ -1520,6 +1539,9 @@ function injectStyle(){
     '.role-sub{font-size:13px;font-weight:800;color:#8A7354;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '.cg-skipbtn{flex:0 0 auto;height:38px;padding:0 16px;border-radius:12px;font-size:13.5px;font-weight:900;background:linear-gradient(180deg,#CF6C42,#B1502A);border:1.5px solid #8E3C1C;color:#fff;box-shadow:0 3px 0 #7B3115;}',
     '.cg-skipbtn:active{transform:translateY(1px);box-shadow:none;}',
+    /* v2.6: 수동 차례 넘기기 버튼 — 미플 단계 뒤 'end' 단계에서만 표시(미플 건너뛰기 자리) */
+    '.cg-nextbtn{flex:0 0 auto;height:40px;padding:0 20px;border-radius:12px;font-size:15px;font-weight:900;letter-spacing:-.2px;background:linear-gradient(180deg,#3F8E63,#2E6F4C);border:1.5px solid #235A3C;color:#fff;box-shadow:0 3px 0 #1D4B31;white-space:nowrap;}',
+    '.cg-nextbtn:active{transform:translateY(1px);box-shadow:none;}',
     '.cg-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:5px;z-index:9;}',
     '.cg-zoom button{width:40px;height:40px;border-radius:12px;background:rgba(255,253,248,.95);border:1.5px solid #DECDB1;font-size:19px;font-weight:900;color:#5A4327;box-shadow:0 3px 8px rgba(60,40,20,.25);}',
     '.cg-zoom button:active{transform:scale(.94);}',
@@ -1779,7 +1801,8 @@ var KIND_META = {
   field:    { terrain:'들판',   label:'농부',   color:'#266934' }
 };
 var BADGE_ART = {
-  city: '<path fill="#fff" fill-rule="evenodd" d="M6.5 25.5V13H10.6V17H13.5V13H18.5V17H21.4V13H25.5V25.5ZM13.9 25.5V21.5A2.1 2.1 0 0 1 18.1 21.5V25.5Z"/>',
+  /* v2.6: 성(기사) 배지만 y 13~25.5(중심 19.25) → 3.25 위로 올려 9.75~22.25(중심 16.0) 세로 정중앙 보정. 다른 3종 배지는 그대로 */
+  city: '<path fill="#fff" fill-rule="evenodd" d="M6.5 22.25V9.75H10.6V13.75H13.5V9.75H18.5V13.75H21.4V9.75H25.5V22.25ZM13.9 22.25V18.25A2.1 2.1 0 0 1 18.1 18.25V22.25Z"/>',
   road: '<path d="M11.5 28.6C11.5 21.6 20.5 20.6 20.5 13.6C20.5 9 18.4 6.6 16 3.4" fill="none" stroke="#fff" stroke-width="9.6" stroke-linecap="round"/>' +
         '<path d="M11.5 28.6C11.5 21.6 20.5 20.6 20.5 13.6C20.5 9 18.4 6.6 16 3.4" fill="none" stroke="#6E563B" stroke-width="2.6" stroke-dasharray="2.6 3"/>',
   field: '<path d="M16 28.6V9.4" fill="none" stroke="#FFD43B" stroke-width="2.4" stroke-linecap="round"/>' +
@@ -1833,8 +1856,10 @@ function dragAllowed(){
 function refreshBar(){
   if (!S || !ui.mbarMid) return;
   var meepleStep = (S.step === 'meeple');
+  var endStep = (S.step === 'end');
   var dragging = !!MD;
   if (ui.skip) ui.skip.hidden = !meepleStep;
+  if (ui.next) ui.next.hidden = !endStep;
   var node = null, sub = '';
   if (dragging){ node = MD.node; sub = node ? '손을 떼면 여기에 놓여요' : ''; }
   else if (meepleStep && ui.hoverNode){ node = ui.hoverNode; sub = '탭하면 여기에 놓아요'; }
@@ -1846,6 +1871,10 @@ function refreshBar(){
   } else {
     var hint;
     if (meepleStep) hint = dragging ? '빛나는 자리 가까이로 미플을 끌어다 놓으세요' : '빛나는 자리를 탭하거나, 오른쪽 내 미플을 보드로 끌어다 놓으세요';
+    else if (endStep){
+      if (!S.riverDeck.length && !S.deck.length) hint = '마지막 타일이에요 — 「차례 넘기기 ➜」를 누르면 게임이 끝나고 점수를 계산해요';
+      else hint = '「차례 넘기기 ➜」를 누르면 ' + htmlEsc(playerName((S.cur + 1) % S.players.length)) + ' 차례로 넘어가요';
+    }
     else hint = '타일을 놓으면 미플 자리가 여기에 표시돼요';
     ui.mbarMid.innerHTML = '<span class="mbar-hint">' + hint + '</span>';
   }
@@ -1976,6 +2005,7 @@ function renderGame(){
       '<div class="cg-mbar" id="cgMbar">' +
         '<div class="cg-mbar-mid" id="cgMbarMid"></div>' +
         '<button type="button" class="cg-skipbtn" id="cgSkip" hidden>미플 건너뛰기</button>' +
+        '<button type="button" class="cg-nextbtn" id="cgNext" hidden>차례 넘기기 ➜</button>' +
       '</div>' +
     '</div>' +
     '</div>' +
@@ -1993,6 +2023,7 @@ function renderGame(){
     drawSrc: root.querySelector('#cgDrawSrc'),
     rotate: root.querySelector('#cgRotate'),
     skip: root.querySelector('#cgSkip'),
+    next: root.querySelector('#cgNext'),
     deckMain: root.querySelector('#cgDeckMain'),
     deckRiver: root.querySelector('#cgDeckRiver'),
     deckRiverN: root.querySelector('#cgDeckRiverN'),
@@ -2011,6 +2042,7 @@ function renderGame(){
     saveGame();
   });
   ui.skip.addEventListener('click', skipMeeple);
+  ui.next.addEventListener('click', nextTurn);
 
   /* v2.3: 오른쪽 패널에 크게 보이는 '내 미플'에서 끌어 보드에 놓는다(아래에서 끌면 iPadOS 홈 제스처에 먹힘).
      touch-action:none 은 .cg-pmeeple CSS에 적용 — 끄는 동안 보드 패닝은 잠금 */
@@ -2114,8 +2146,11 @@ function updatePanel(){
     } else {
       stepMsg = '① 반짝이는 칸을 눌러 타일을 놓으세요. (⟳ 회전)';
     }
-  } else {
+  } else if (S.step === 'meeple'){
     stepMsg = '② 빛나는 자리를 탭하거나, 오른쪽 내 미플을 끌어다 놓으세요. 안 놓으려면 「미플 건너뛰기」.';
+  } else {
+    if (!S.riverDeck.length && !S.deck.length) stepMsg = '③ 마지막 타일이에요. 「차례 넘기기 ➜」를 누르면 게임이 끝나고 점수를 계산해요.';
+    else stepMsg = '③ 「차례 넘기기 ➜」를 누르면 ' + playerName((S.cur + 1) % S.players.length) + ' 차례로 넘어가요.';
   }
   ui.stepText.textContent = stepMsg;
 
@@ -2132,7 +2167,7 @@ function updatePanel(){
     ui.drawSrc.textContent = '';
     ui.rotate.disabled = true;
     ui.rotate.style.visibility = 'hidden';
-    ui.skip.hidden = false;
+    ui.skip.hidden = (S.step !== 'meeple');   // v2.6: 'end' 단계에서는 「차례 넘기기 ➜」만 표시
   }
 
   ui.deckMain.textContent = S.deck.length;
@@ -2650,6 +2685,7 @@ var MANUAL_HTML = '' +
 '<li><b>회전</b>: 오른쪽 「⟳ 회전」 버튼을 누를 때마다 타일이 90°씩 돌아가요. 반짝이는 칸을 누르면 그 자리에 타일이 놓여요.</li>' +
 '<li><b>미플</b>: 타일을 놓으면 놓을 수 있는 지형의 실제 자리(길·성·수도원·들판)에 작은 <b>흰색 고스트 미플 마커</b>가 보여요(들판 자리는 농부처럼 옆으로 누운 모양). 마커를 탭하면 바로 그 지형에 미플이 놓여요. 또는 <b>오른쪽 패널에 현재 차례 플레이어의 남은 미플이 크게 보이고</b>, 그 미플을 보드의 자리로 끌어다 놓아도 가까운 자리에 자석처럼 붙어요. 끌거나 마커 위에 올리면 하단 바에 역할(<b>성·기사 / 길·강도 / 수도원·수도승 / 들판·농부</b>)이 미리 보이고, 안 놓으려면 오른쪽 「미플 건너뛰기」를 눌러요. 놓은 미플은 플레이어 색 입체 미플에 역할 배지가 붙고, 농부는 옆으로 눕혀 보여요. 오른쪽 점수판의 이름 옆 <b>×숫자</b> 배지로 남은 미플 수를 알 수 있어요.</li>' +
 '<li><b>배치 취소 · 되돌리기</b>: 타일을 놓은 직후에는 「↩ 타일 배치 취소」로 놓기 전으로 돌아가 다른 칸에 놓을 수 있어요. 오른쪽 「↩ 되돌리기」 버튼은 미플 놓기·건너뛰기·점수·게임 종료 직후까지 모든 상황에서 직전으로 되돌려요.</li>' +
+'<li><b>차례 넘기기 ➜</b>: 미플을 놓거나 건너뛰면(점수 계산까지 끝나면) 바로 다음 사람으로 넘어가지 않고 하단 바에 <b>「차례 넘기기 ➜」</b> 버튼이 보여요. 결과를 확인한 뒤 누르면 다음 플레이어 차례로 넘어가요. 잘못 눌렀거나 고치고 싶으면 「↩ 되돌리기」로 직전으로 돌아가면 돼요.</li>' +
 '<li><b>이어서 하기</b>: 진행 중인 게임은 이 기기에 자동으로 저장돼요. 홈으로 갔다가 다시 들어오거나 페이지를 새로고침해도 하던 게임이 그대로 이어져요. 새로 시작하려면 오른쪽 위 「🔄 새 게임」을 누르세요.</li>' +
 '<li><b>강 확장 · 농부 규칙</b>: 설정 화면의 확장 규칙에서 각각 켜고 끌 수 있어요. 농부 규칙을 끄면 들판에 미플을 놓지 않아요.</li>' +
 '<li><b>점수</b>: 오른쪽 점수판에 항상 실시간 점수가 보여요. 완성된 길·성·수도원은 즉시 점수가 오르고 미플이 돌아와요.</li>' +
@@ -2692,6 +2728,7 @@ window.BG_GAMES.carcassonne = {
     placeTile: placeTile,
     placeMeeple: placeMeeple,
     skipMeeple: skipMeeple,
+    nextTurn: nextTurn,
     startGame: startGame,
     prefs: prefs,
     setBoard: function(cells, deck){ // [{x,y,typeId,rot}]

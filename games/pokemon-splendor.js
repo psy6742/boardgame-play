@@ -24,6 +24,11 @@
  *       자동 진화 팝업 삭제 → 내 잡은 포켓몬 카드 직접 탭 진화(대상 1장 즉시 · 2장 이상 선택 팝업 · 조건/대상 없으면 짧은 토스트 · 차례당 1회) ·
  *       진화 ON은 조건 충족+대상 있음 카드에만 볼 색 테두리(✓·진화! 삭제) · 진화 카드 → 대상 [볼]×N 확대 ·
  *       진화 횟수 '✨진화 N' 표기 + 중복 '진화 전(뒷면) N장' 삭제 · 전설·환상/희귀 뒷면 4줄 통일 + 트레이 배경 칸 삭제.
+ * v2.6: 진화 가능 테두리 #00B8A9 청록(3px+옅은 외곽선) · 전설·환상 뒷면 두 줄(전설/환상) · 힐볼 상단 띠 #F6A9C8 베이비핑크+흰 글씨+text-shadow ·
+ *       진화 대상 2장 이상은 팝업 대신 보드·예약 카드에 #00B8A9 테두리 + 하단 바 '진화할 ○○ 카드를 눌러 주세요' 직접 탭 선택 ·
+ *       플레이어판 B안 통합(토큰/카드 1줄 띠 삭제 → 5열 머리에 토큰 N·카드 N·합 N, 마스터볼 N·토큰 N/10은 헤더 줄 점수 왼쪽) ·
+ *       잡은 카드 전설·환상(보라)·희귀(분홍) 알약 배지 · 진화 예정 이름 글씨를 현재 이름 이하로 축소 ·
+ *       18점 첫 달성 알림 팝업(플레이어별 남은 차례 + 확인) · 되돌리기 시 팝업 플래그 초기화.
  * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  */
 (function () {
@@ -49,7 +54,7 @@
     monster: { top: '#e3404d', dark: '#a81f2c', body1: '#ffe6e8', body2: '#ffc9cd', ink: '#fff' },
     super: { top: '#2b6fd6', dark: '#1a4a9a', body1: '#e7f0ff', body2: '#c2d9ff', ink: '#fff' },
     hyper: { top: '#262a33', dark: '#0e1015', body1: '#eef0f5', body2: '#c9ceda', ink: '#fff' },
-    heal: { top: '#C2186A', dark: '#8E114D', body1: '#fff0f6', body2: '#ffd3e5', ink: '#fff' },
+    heal: { top: '#F6A9C8', dark: '#C2618C', body1: '#fff0f6', body2: '#ffd3e5', ink: '#fff', shadow: '0 1px 2px rgba(0,0,0,.45)' },
     quick: { top: '#c48600', dark: '#8F6100', body1: '#fff8e0', body2: '#ffe9a6', ink: '#fff', shadow: '0 1px 2px rgba(0,0,0,.45)' },
     master: { top: '#6b3fa0', dark: '#3f1f6b', body1: '#f3ecff', body2: '#dcc9f7', ink: '#fff' }
   };
@@ -1106,6 +1111,85 @@
 .pk-evopick .pk-evoopt .evtxt{font-size:14px;}
 .pk-evopick .pk-evoopt .evtxt small{font-size:11.5px;}
 .pk-evopick .pk-evoopt .pk-btn{height:36px; padding:0 14px; font-size:13.5px;}
+
+/* ═══════════════════════════════════════════════════════════════════
+   v2.6 — 진화 청록 테두리 · 전설·환상 두 줄 · 힐볼 베이비핑크 띠 ·
+          플레이어판 B안 통합(토큰/카드/합 머리글 · 헤더 토큰/마스터볼 배지) ·
+          잡은 카드 전설·환상/희귀 알약 배지 · 진화 예정 이름 글씨 비율 ·
+          진화 대상 직접 탭 표시 · 18점 달성 알림 팝업
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* 1) 진화 가능 테두리 — #00B8A9 청록 (3px 상당 + 옅은 청록 외곽선) · 포획(초록)/마스터볼(보라)과 구분 */
+.acard.ready{border-color:#00B8A9;box-shadow:0 0 0 2px rgba(0,184,169,.80),0 0 0 4px rgba(0,184,169,.16),0 0 10px rgba(0,184,169,.42);z-index:2;}
+
+/* 2) 왼쪽 전설·환상 덱 뒷면 — '전설' / '환상' 두 줄 */
+.sp-back .sname.two{white-space:normal;line-height:1.14;font-size:11px;letter-spacing:-.2px;}
+
+/* 3·5) 잡은 포켓몬 5열 머리글 (B안) — 볼 이름 · 합 N 칩 / 토큰 N(흰 알약) · 카드 N(볼 색) */
+.pk-me .bcol-h{flex:0 0 46px;height:46px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:2px 3px 3px;overflow:hidden;}
+.pk-me .bcol-h .bh1{display:flex;align-items:center;gap:3px;height:16px;font-size:inherit;font-weight:900;color:#3b2c1c;white-space:nowrap;}
+.pk-me .bcol-h .bh1 .pk-svg{width:16px;height:16px;flex:none;}
+.pk-me .bcol-h .bhname{font-size:12.5px;font-weight:900;color:#3b2c1c;letter-spacing:-.2px;line-height:1;}
+.pk-me .bcol-h .bhsum{margin-left:auto;display:inline-flex;align-items:center;gap:2px;height:17px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.82);border:1px solid #DCC9A8;color:#6B5334;}
+.pk-me .bcol-h .bhsum .lb{font-size:9px;font-weight:800;color:#8a7456;line-height:1;}
+.pk-me .bcol-h .bhsum b{font-size:13px;font-weight:900;color:#3B2C1C;line-height:1;}
+.pk-me .bcol-h.w2 .bh1{gap:2px;}
+.pk-me .bcol-h.w2 .bhname{font-size:11.5px;}
+.pk-me .bcol-h.w2 .bhsum{padding:0 4px;}
+.pk-me .bcol-h.w2 .bhsum b{font-size:12px;}
+.pk-me .bcol-h .bh2{display:flex;align-items:center;justify-content:center;gap:4px;height:23px;}
+.pk-me .tpill{flex:none;display:inline-flex;align-items:center;gap:2px;height:23px;padding:0 6px;border-radius:999px;background:#fff;border:1.5px solid #D8C6A8;color:#3B2C1C;box-shadow:0 1px 0 rgba(120,90,50,.08);white-space:nowrap;}
+.pk-me .tpill .lb{font-size:9px;font-weight:800;color:#7b6444;line-height:1;}
+.pk-me .tpill b{font-size:16px;font-weight:900;line-height:1;}
+.pk-me .tpill.zero{background:#F8F3EA;}
+.pk-me .tpill.zero b{color:#9C8A70;}
+.pk-me .tpill.ret{border-color:#ff7a00;background:#fff1dc;box-shadow:0 0 0 2px #ffb35c;cursor:pointer;}
+.pk-me .bpill{flex:none;display:inline-flex;align-items:center;gap:2px;height:23px;padding:0 6px;border-radius:6px;background:linear-gradient(180deg,var(--bt,#999),var(--btline,#555));color:var(--btink,#fff);text-shadow:var(--btsh,none);white-space:nowrap;}
+.pk-me .bpill .lb{font-size:9px;font-weight:800;line-height:1;opacity:.96;}
+.pk-me .bpill b{font-size:16px;font-weight:900;line-height:1;}
+
+/* 5) 플레이어 헤더 줄 오른쪽(점수 왼쪽) — 토큰 N/10 · 마스터볼 N */
+.pk-me-hd .mscore{margin-left:0;}
+.pk-mstats{margin-left:auto;display:flex;align-items:center;gap:4px;flex:0 0 auto;white-space:nowrap;}
+.pk-stat{display:inline-flex;align-items:center;gap:2px;height:24px;border-radius:999px;font-weight:900;white-space:nowrap;}
+.pk-stat.tok{background:#FFF4DC;border:1.5px solid #D3A34A;color:#5B3A00;padding:0 8px 0 7px;gap:3px;}
+.pk-stat.tok .lb{font-size:10px;color:#8A6A2E;}
+.pk-stat.tok b{font-size:17px;line-height:1;color:#3B2C1C;}
+.pk-stat.tok i{font-style:normal;font-size:11.5px;font-weight:800;color:#7B6444;}
+.pk-stat.mas{background:#F3ECFF;border:1.5px solid #B48CE0;color:#52276F;padding:0 8px 0 4px;}
+.pk-stat.mas .pk-svg{width:17px;height:17px;display:block;flex:none;}
+.pk-stat.mas .lb{font-size:10px;}
+.pk-stat.mas b{font-size:17px;line-height:1;}
+
+/* 4) 진화 대상 2장 이상 직접 선택 — 보드·예약 카드에 #00B8A9 청록 테두리 */
+.pk-card.evotgt{border:3px solid #00B8A9;box-shadow:0 0 0 2px rgba(0,184,169,.80),0 0 0 5px rgba(0,184,169,.16),0 0 14px rgba(0,184,169,.45),0 3px 0 rgba(20,30,60,.2);cursor:pointer;z-index:3;}
+.pk-card.evotgt .canbuy{background:#007d73;}
+.pk-resc.evotgt{border:2.5px solid #00B8A9;box-shadow:0 0 0 2px rgba(0,184,169,.80),0 0 0 4px rgba(0,184,169,.16),0 0 10px rgba(0,184,169,.42);cursor:pointer;z-index:3;}
+
+/* 6) 잡은 카드 전설·환상(보라)·희귀(분홍) 알약 배지 */
+.acard .ac-pill{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:0 8px;border-radius:999px;color:#fff;font-size:11px;font-weight:900;letter-spacing:-.3px;line-height:1;white-space:nowrap;}
+.acard .ac-pill.leg{background:#6B3FA0;}
+.acard .ac-pill.rare{background:#C74885;}
+
+/* 7) 진화 예정 이름 글씨 — 현재 포켓몬 이름(12px) 이하 · 길면 자동으로 더 작게 */
+.acard .ac-tgt{font-size:12px;letter-spacing:-.4px;}
+.acard.lt .ac-tgt{font-size:11.5px;letter-spacing:-.5px;}
+.acard.lt5 .ac-tgt{font-size:11px;letter-spacing:-.6px;}
+.acard.lt6 .ac-tgt{font-size:10px;letter-spacing:-.6px;}
+
+/* 8) 18점 첫 달성 알림 팝업 */
+.pk-modal.pk-endnotice{max-width:520px;}
+.pk-endlist{display:flex;flex-direction:column;gap:5px;margin:9px 0 4px;}
+.pk-endrow{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:10px;border:2px solid #E9DCC4;background:#FBF4E8;font-weight:800;font-size:13.5px;}
+.pk-endrow.trig{border-color:#E4BC63;background:#FFF7E0;}
+.pk-endrow .pdot{flex:0 0 11px;width:11px;height:11px;border-radius:50%;}
+.pk-endrow b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900;color:#3B2C1C;}
+.pk-endrow .pk-endtag{flex:none;font-size:10px;font-weight:900;color:#fff;background:linear-gradient(180deg,#e0a02a,#c07e10);border-radius:999px;padding:1px 7px;line-height:1.4;white-space:nowrap;}
+.pk-endrow .pk-endsc{flex:none;font-size:12px;font-weight:900;color:#16327a;margin-left:auto;white-space:nowrap;}
+.pk-endrow .pk-endleft{flex:none;min-width:76px;text-align:center;font-size:12px;font-weight:900;color:#fff;background:#2a63e0;border-radius:999px;padding:1px 9px;line-height:1.5;white-space:nowrap;}
+.pk-endrow .pk-endleft.done{background:#E6DACA;color:#7b6444;}
+.pk-modal .pk-endhint{margin:4px 0 0;font-size:11.5px;font-weight:800;color:#7b6444;}
+.pk-modal .pk-endnote-warn{font-size:12.5px;font-weight:900;color:#8a5200;background:#FFF4DC;border:1px solid #E8C77A;border-radius:9px;padding:5px 9px;margin:5px 0 0;}
 `;
 
   function injectCss() {
@@ -1138,7 +1222,7 @@
       seed: 0, players: [], bank: null, decks: null, open: null,
       rare: { deck: [], top: null }, legend: { deck: [], top: null }, cur: 0,
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
-      evoOptions: null, evoPick: null, evoUsed: null, endTrigger: null, rank: null, turn: 1, overDismissed: false, viewP: null, history: [],
+      evoOptions: null, evoPick: null, evoUsed: null, endTrigger: null, endNotice: false, rank: null, turn: 1, overDismissed: false, viewP: null, history: [],
       first: 0   // v2.4 — 선 플레이어 index(항상 시작 인원 0) · 선 배지 표시·저장
     };
   }
@@ -1160,7 +1244,8 @@
     if (s.paletteFor === undefined) s.paletteFor = null;
     if (s.first === undefined || s.first === null) s.first = 0;   // v2.4 구 세이브 호환
     if (s.evoUsed === undefined) s.evoUsed = null;   // v2.5 — 차례당 진화 1회 기록
-    if (s.evoPick === undefined) s.evoPick = null;   // v2.5 — 진화 대상 선택 팝업
+    if (s.evoPick === undefined) s.evoPick = null;   // v2.5 — 진화 대상 직접 선택 상태(팝업 아님 · v2.6에서 카드 테두리로 표시)
+    if (s.endNotice === undefined) s.endNotice = false;   // v2.6 — 18점 첫 달성 알림 팝업 표시 플래그(1회성 · 되돌리기 시 자동 초기화)
     if (s.stage === 'evo') { s.stage = 'end'; s.evoOptions = null; s.evoPick = null; }   // v2.5 — 자동 진화 팝업 단계 삭제(구 세이브 호환)
     return s;
   }
@@ -1368,7 +1453,7 @@
   }
 
   function afterAction() {
-    S.pending = null; S.sel = null;
+    S.pending = null; S.sel = null; S.evoPick = null;
     var p = curPlayer();
     if (totalTokens(p) > 10) { S.stage = 'discard'; save(); render(); return; }
     afterDiscard();
@@ -1378,7 +1463,7 @@
     finishTurnStage();
   }
 
-  /* v2.5 — 진화 대상 후보 전부(테이블 중앙 같은 이름 카드 + 내 예약 카드). 1장이면 즉시, 2장 이상이면 선택 팝업. */
+  /* v2.5 — 진화 대상 후보 전부(테이블 중앙 같은 이름 카드 + 내 예약 카드). 1장이면 즉시, 2장 이상이면 선택 상태(팝업 없이 보드·예약 카드에 #00B8A9 청록 테두리 + 하단 바 안내 후 직접 탭). */
   function evoTargetsFor(p, c) {
     var out = [], i;
     if (!c || !c.evo || typeof c.lvl !== 'number') return out;
@@ -1453,9 +1538,10 @@
     var p = curPlayer();
     if (S.endTrigger === null && scoreOf(p) >= 18) {
       S.endTrigger = S.cur;
+      S.endNotice = true;   // v2.6 — 처음 잡히는 순간 1회성 알림 팝업(확인 후 남은 마지막 라운드 진행)
       S.msg = p.name + ' 님이 18점 달성! 이번 라운드를 마치면 게임이 끝나요';
     }
-    S.stage = 'end'; S.sel = null; S.pending = null;
+    S.stage = 'end'; S.sel = null; S.pending = null; S.evoPick = null;
     save(); render();
   }
 
@@ -1471,7 +1557,12 @@
   function endTurn() {
     if (S.stage !== 'end') return;
     var next = (S.cur + 1) % S.n;
-    if (S.endTrigger !== null && next === S.endTrigger) { computeRank(); S.stage = 'over'; save(); render(); return; }
+    if (S.endTrigger !== null) {
+      /* v2.6 — 마지막 라운드는 라운드 순서(선 플레이어 → 마지막 순서) 안에서 진행: 이번 라운드 마지막 순서 플레이어가 차례를 마치거나,
+         트리거 플레이어가 라운드 마지막 순서라 앞사람 차례 없이 바로 끝나면(확인 누를 때 처리) 게임 종료. */
+      var roundLast = ((S.first || 0) + S.n - 1) % S.n;
+      if (S.cur === roundLast || next === S.endTrigger) { computeRank(); S.stage = 'over'; save(); render(); return; }
+    }
     S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.evoOptions = null; S.evoPick = null; S.evoUsed = null; S.overDismissed = false; S.viewP = null;
     S.turn++;
     S.msg = '행동 하나를 선택하세요 — 볼 받기 / 포켓몬 예약 / 포켓몬 잡기';
@@ -1611,7 +1702,7 @@
     { k: 'showMaster', label: '마스터볼', full: '마스터볼', accent: '#7A3FA8', soft: '#F3E8FF', ob: '#C3A4E4', dark: '#52276F', demo: '마스터볼 1개 사용', w: 122,
       on: '카드 선택 시 <b>잡기 버튼 보라 강조</b> + <b>마스터볼 N개 사용</b> 표시', off: '보라 강조 없음 — 직접 계산해요' },
     { k: 'showEvo', label: '진화', full: '진화 알림', accent: '#C25F00', soft: '#FFF4E4', ob: '#EDBA82', dark: '#8F4500', demo: '✨ 진화 가능 2장', w: 98,
-      on: '진화 가능한 카드에 <b>볼 색 강조 테두리</b>가 보여요', off: '강조 테두리 숨김 — 자기 차례에 <b>카드를 직접 눌러 진화</b>' }
+      on: '진화 가능한 카드에 <b>청록색 강조 테두리</b>가 보여요', off: '강조 테두리 숨김 — 자기 차례에 <b>카드를 직접 눌러 진화</b>' }
   ];
   function setupCountOn(k, n) { var c = 0; for (var i = 0; i < n; i++) if ((S.prules[i] || {})[k] !== false) c++; return c; }
 
@@ -1771,7 +1862,7 @@
       '<div class="sp-back ' + (isLeg ? 'leg' : 'rare') + '" title="' + name + ' 더미 · 남은 ' + left + '장">' +
         '<span class="smark">' + label + '</span>' +
         deckEmblemSvg(kind) +
-        '<span class="sname">' + name + '</span>' +
+        '<span class="sname' + (isLeg ? ' two' : '') + '">' + (isLeg ? '전설<br>환상' : name) + '</span>' +
         '<span class="scnt"><i>남은</i><b>' + left + '장</b></span>' +
       '</div>';
     if (card) {
@@ -1816,9 +1907,11 @@
      · 진화 OFF: 강조 테두리까지 숨김(무힌트) — 실행은 ON/OFF 공통으로 카드를 직접 탭. */
   function caughtCardHtml(c, ready, canTap, cardIdx) {
     var th = BALL_THEME[c.bonus];
-    var lt = !!(c.evo && c.evo.to.length >= 4);
-    var lt5 = !!(c.evo && c.evo.to.length >= 5);
-    var cls = 'acard' + (ready ? ' ready' : '') + (lt ? ' lt' : '') + (lt5 ? ' lt5' : '') + (canTap ? ' tap' : '');
+    var toLen = (c.evo && c.evo.to) ? c.evo.to.length : 0;
+    var lt = toLen >= 4;
+    var lt5 = toLen >= 5;
+    var lt6 = toLen >= 6;
+    var cls = 'acard' + (ready ? ' ready' : '') + (lt ? ' lt' : '') + (lt5 ? ' lt5' : '') + (lt6 ? ' lt6' : '') + (canTap ? ' tap' : '');
     var pvBg = th.ink === '#fff' ? 'rgba(0,0,0,.30)' : 'rgba(255,255,255,.68)';
     var sh = th.shadow ? ';--btsh:' + th.shadow : '';
     var h = '<div class="' + cls + '" data-card="' + c.id + '"' + (canTap ? ' data-act="evoCard" data-ci="' + cardIdx + '"' : '') +
@@ -1829,21 +1922,27 @@
     if (c.evo) {
       h += '<span class="ac-arrow">→</span><b class="ac-tgt">' + esc(c.evo.to) + '</b>' +
         '<span class="ac-cond">' + ballSvg(c.evo.type, 15) + '×' + c.evo.n + '</span>';
+    } else if (c.lvl === 'legend') {
+      h += '<span class="ac-pill leg">전설·환상 ×' + c.bonusN + '</span>';
+    } else if (c.lvl === 'rare') {
+      h += '<span class="ac-pill rare">희귀 ×' + c.bonusN + '</span>';
     } else {
-      h += '<span class="ac-notgt">' + (c.lvl === 'legend' ? '전설·환상 ×' + c.bonusN : c.lvl === 'rare' ? '희귀 ×' + c.bonusN : '최종 진화') + '</span>';
+      h += '<span class="ac-notgt">최종 진화</span>';
     }
     h += '</div><div class="k-band"></div></div>';
     return h;
   }
 
   /* v2.4 2안 — 예약 카드: 잡은 카드와 같은 상단 볼 색 띠 스타일 */
-  function reservedCardHtml(cd, ri, viewIdx, isSel, canBuy, showCatch) {
+  function reservedCardHtml(cd, ri, viewIdx, isSel, canBuy, showCatch, evoTi) {
     if (!cd) return '<div class="pk-resc empty">빈 자리</div>';
     var th = BALL_THEME[cd.bonus];
     var lt = !!(cd.evo && cd.evo.to.length >= 4);
     var pvBg = th.ink === '#fff' ? 'rgba(0,0,0,.30)' : 'rgba(255,255,255,.68)';
-    var cls = 'pk-resc' + (isSel ? ' sel' : '') + (canBuy && showCatch ? ' aff' : '') + (lt ? ' lt' : '');
-    var h = '<button type="button" class="' + cls + '" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '" style="--btop:' + th.top + ';--bdark:' + th.dark + ';--bb1:' + th.body1 + ';--bb2:' + th.body2 + ';--bink:' + th.ink + (th.shadow ? ';--btsh:' + th.shadow : '') + '" title="' + esc(cd.name) + ' 예약 카드">' +
+    var isTgt = evoTi != null && evoTi >= 0;   // v2.6 — 진화 대상 직접 선택 중 이 예약 카드가 진화 대상
+    var cls = 'pk-resc' + (isSel ? ' sel' : '') + (canBuy && showCatch ? ' aff' : '') + (lt ? ' lt' : '') + (isTgt ? ' evotgt' : '');
+    var actAttr = isTgt ? 'data-act="evoPickTgt" data-ti="' + evoTi + '"' : 'data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '"';
+    var h = '<button type="button" class="' + cls + '" ' + actAttr + ' style="--btop:' + th.top + ';--bdark:' + th.dark + ';--bb1:' + th.body1 + ';--bb2:' + th.body2 + ';--bink:' + th.ink + (th.shadow ? ';--btsh:' + th.shadow : '') + '" title="' + esc(cd.name) + ' 예약 카드">' +
       '<div class="rc-top"><span class="rc-spr">' + spriteImg(cd.dex, '', cd.name) + '</span><b class="rc-name">' + esc(cd.name) + '</b>' +
         (cd.pv > 0 ? '<span class="rc-pv" style="background:' + pvBg + ';color:' + th.ink + '">' + cd.pv + '점</span>' : '') +
         (canBuy && showCatch ? '<span class="rc-canbuy">포획 가능</span>' : '') + '</div>' +
@@ -1863,6 +1962,10 @@
     var showCatch = prl.showCatch !== false, showMaster = prl.showMaster !== false;
     var showEvoCur = prl.showEvo !== false;
     var b = bonusOf(p), sc = scoreOf(p), tt = totalTokens(p);
+    var isOver = (S.stage === 'over');
+    var viewIdx = (isOver && S.viewP != null) ? S.viewP : S.cur;
+    /* v2.6 — 진화 대상이 2장 이상일 때 직접 선택 중인 상태(보드·예약 카드에 #00B8A9 테두리) */
+    var ep = (S.evoPick && viewIdx === S.cur && (S.stage === 'action' || S.stage === 'end')) ? S.evoPick : null;
     var h = headerHtml(true) + '<div class="bg-pk-main">';
 
     /* ---- 왼쪽 A안: 4줄 덱 — 맨 위 줄 전설·환상 / 희귀 트레이(뒷면+1장), 아래 3·2·1단계 ---- */
@@ -1887,7 +1990,11 @@
           /* 마스터볼 사용 카드에는 카드 위 보라 강조·배지 없음(힌트는 선택 시 하단 바에만). 포획 표시만 초록 강조 */
           if (bpay.ok && bpay.master === 0 && showCatch) cls += ' affordable';
         }
-        h += cardHtml(card, cls, card ? 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"' : 'disabled', 0);
+        var eti = card && ep ? evoPickIdx(ep, 'open', lvl, i) : -1;
+        if (eti >= 0) cls += ' evotgt';   // v2.6 — 진화 대상 직접 선택: 청록 테두리 + 이 카드를 탭하면 진화
+        var attr = 'disabled';
+        if (card) attr = eti >= 0 ? ('data-act="evoPickTgt" data-ti="' + eti + '"') : ('data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"');
+        h += cardHtml(card, cls, attr, 0);
       }
       h += '</div>';
     });
@@ -1905,8 +2012,6 @@
     h += '</div>';
 
     /* 상대방 요약 — 1줄 초슬림 바: 이름 + ✨ + 토큰/카드 요약 한 줄 + 점수 (상대마다 한 줄) */
-    var isOver = (S.stage === 'over');
-    var viewIdx = (isOver && S.viewP != null) ? S.viewP : S.cur;
     var opps = [];
     for (var k = 1; k < S.n; k++) opps.push((viewIdx + k) % S.n);
     h += '<div class="pk-opps">';
@@ -1958,27 +2063,20 @@
       ((S.first || 0) === viewIdx ? firstBadgeHtml(false) : '') +
       '<span class="mturn">' + (viewIdx === S.cur ? '현재 차례' : '보는 중') + '</span>' +
       '<span class="pk-trpill" data-trainer-box="' + (vp.trainer || 0) + '" style="--tsoft:' + tsoft + ';--tline:' + tline + '">' + trainerBadge(vp.trainer || 0, 20, true) + '<b>' + esc(vtr.name) + '</b></span>' +
+      /* v2.6 — B안: 토큰 N/10 · 마스터볼 N 배지를 플레이어 헤더 줄 오른쪽(점수 왼쪽)으로 */
+      '<span class="pk-mstats">' +
+        '<span class="pk-stat tok" title="내 토큰 합계(마스터볼 포함) ' + vtt + '/10"><span class="lb">토큰</span><b>' + vtt + '</b><i>/10</i></span>' +
+        '<span class="pk-stat mas" title="마스터볼 토큰 ' + (vp.tokens.master || 0) + '개">' + ballSvg('master', 17) + '<span class="lb">마스터볼</span><b>' + (vp.tokens.master || 0) + '</b></span>' +
+      '</span>' +
       '<span class="mscore' + (vsc >= 18 ? ' win' : '') + '" data-score="' + viewIdx + '">' + vsc + '점</span></div>';
 
-    /* 내 토큰 + 카드 보너스 — 1줄 띠로 통합 */
-    h += '<div class="pk-strip"><span class="strip-lab tok">토큰</span>';
-    ALLB.forEach(function (c) {
-      var n = vp.tokens[c];
-      var canRet = S.stage === 'discard' && viewIdx === S.cur && n > 0;
-      h += '<span class="tk' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + '"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + viewIdx + '-' + c + '" title="' + BALL_KO[c] + ' ' + n + '개">' + ballSvg(c, 14) + '<b>' + n + '</b></span>';
-    });
-    h += '<span class="strip-tot">' + vtt + '<span style="opacity:.6">/10</span></span>' +
-      '<span class="strip-div"></span><span class="strip-lab bon">카드</span>';
-    BALLS.forEach(function (c) {
-      var n = vb[c];
-      h += '<span class="bc' + (n ? '' : ' zero') + '" data-bonus="' + viewIdx + '-' + c + '" title="' + BALL_KO[c] + ' 보너스 ' + n + '">' + ballSvg(c, 13) + '<b>' + n + '</b></span>';
-    });
-    h += '<span class="strip-evo" title="진화한 횟수(진화 전 뒤집어 보관한 카드)">✨진화 ' + vp.evolved.length + '</span></div>';
+    /* v2.6 — 토큰/카드 1줄 띠(.pk-strip) 삭제: 토큰 N·카드 N·합 N은 잡은 포켓몬 5열 머리글로 통합(B안) */
 
     /* 잡은 포켓몬 — 2안 상단 볼 색 띠 · 볼별 5열 세로 겹침 (진화 가능한 카드는 진화 ON일 때만 맨 위로) */
     h += '<div class="pk-owned"><div class="pk-caught-h"><b>잡은 포켓몬 ' + vp.cards.length + '마리 · ' + vsc + '점</b>' +
       (showEvo && readyCount ? '<span class="pk-caught-ready">✨ 진화 가능 ' + readyCount + '장</span>' : '') +
       (isOver && S.n > 1 ? '<span class="pk-caught-ready" style="background:#EEF7E8;border-color:#9CCB96;color:#2E7A40">다른 플레이어를 누르면 전환</span>' : '') +
+      '<span class="pk-caught-evo" title="진화한 횟수(진화 전 뒤집어 보관한 카드)">✨진화 ' + vp.evolved.length + '</span>' +
       '</div>' +
       '<div class="caught">';
     /* v2.5 — 직접 탭 진화를 위해 카드 배열 인덱스(idx)를 그대로 넘긴다(같은 카드가 여러 장이어도 각각 구분) */
@@ -1995,8 +2093,20 @@
         return ca.lvl - cb.lvl;
       });
       var bonusSum = 0; list.forEach(function (it) { bonusSum += CARDS[it.id].bonusN; });
-      h += '<div class="bcol" style="--bt:' + bth.top + ';--btint:' + bth.body1 + ';--btline:' + bth.dark + ';--btink:' + bth.ink + '">' +
-        '<div class="bcol-h"><div class="bh1">' + ballSvg(bc, 16) + '<span>' + BALL_KO[bc] + '</span></div><small><b>' + list.length + '장</b> · 보너스 ' + bonusSum + '</small></div>' +
+      /* v2.6 B안 — 열 머리글: 볼 이름(‘N장’ 삭제) + 합 N 칩 / 토큰 N · 카드 N 알약. 두 자리 숫자는 .w2로 조여 넘침 0 */
+      var tokCol = vp.tokens[bc] || 0;
+      var colSum = tokCol + bonusSum;
+      var w2col = (tokCol >= 10 || bonusSum >= 10 || colSum >= 10);
+      var canRetCol = S.stage === 'discard' && viewIdx === S.cur && tokCol > 0;
+      h += '<div class="bcol" style="--bt:' + bth.top + ';--btint:' + bth.body1 + ';--btline:' + bth.dark + ';--btink:' + bth.ink + ';--btsh:' + (bth.shadow || 'none') + '">' +
+        '<div class="bcol-h' + (w2col ? ' w2' : '') + '">' +
+          '<div class="bh1">' + ballSvg(bc, 16) + '<span class="bhname">' + BALL_KO[bc] + '</span>' +
+            '<span class="bhsum" title="토큰 ' + tokCol + ' + 카드 ' + bonusSum + ' = 합 ' + colSum + '"><span class="lb">합</span><b>' + colSum + '</b></span></div>' +
+          '<div class="bh2">' +
+            '<span class="tpill' + (tokCol ? '' : ' zero') + (canRetCol ? ' ret' : '') + '"' + (canRetCol ? ' data-act="ret" data-color="' + bc + '"' : '') + ' title="' + BALL_KO[bc] + ' 토큰 ' + tokCol + '개' + (canRetCol ? ' — 눌러서 1개 반납' : '') + '"><span class="lb">토큰</span><b>' + tokCol + '</b></span>' +
+            '<span class="bpill" title="' + BALL_KO[bc] + ' 카드 보너스 합계 ' + bonusSum + '"><span class="lb">카드</span><b>' + bonusSum + '</b></span>' +
+          '</div>' +
+        '</div>' +
         '<div class="bcol-cards">';
       if (!list.length) h += '<div class="bcol-empty">없음</div>';
       list.forEach(function (it) {
@@ -2014,7 +2124,8 @@
       var rpay = (rid && viewIdx === S.cur && S.stage === 'action') ? canPay(vp, CARDS[rid]) : null;
       /* 마스터볼 강조(보라) 없음 — 포획 표시(초록)만 */
       var rAff = !!(rpay && rpay.ok && rpay.master === 0 && vShowCatch);
-      h += reservedCardHtml(rid ? CARDS[rid] : null, ri, viewIdx, isSel, rAff, vShowCatch);
+      var reti = (rid && ep) ? evoPickIdx(ep, 'reserved', null, ri) : -1;
+      h += reservedCardHtml(rid ? CARDS[rid] : null, ri, viewIdx, isSel, rAff, vShowCatch, reti);
     }
     h += '</div></div></div>';
 
@@ -2022,7 +2133,7 @@
 
     h += renderBar(p);
 
-    if (S.evoPick) h += renderEvoPick();
+    if (S.endNotice && S.endTrigger !== null && (S.stage === 'end' || S.stage === 'action')) h += renderEndNotice();   // v2.6 — 18점 첫 달성 1회성 알림
     if (S.stage === 'over' && S.rank && !S.overDismissed) h += renderOver();
     if (S.toastMsg) h += '<div class="pk-toast">' + esc(S.toastMsg) + '</div>';
     return h;
@@ -2035,7 +2146,14 @@
     h += '<div class="who"><span class="wdot" style="background:' + pColor(bIdx) + '"></span>' + esc(bvp.name) + (S.stage === 'over' && S.viewP != null ? ' 상황 보기' : ' 차례') + '</div>';
     var msg = '', btns = '';
     var have = totalTokens(p);
-    if (S.stage === 'action') {
+    var picking = !!(S.evoPick && (S.stage === 'action' || S.stage === 'end'));
+    if (picking) {
+      /* v2.6 — 진화 대상이 2장 이상: 팝업 대신 하단 바 안내 + 취소. 보드·예약 카드의 #00B8A9 테두리 카드를 직접 탭 */
+      var epC = CARDS[S.evoPick.cardId];
+      var epTo = (epC && epC.evo) ? epC.evo.to : '';
+      msg = '진화할 ' + epTo + ' 카드를 눌러 주세요';
+      btns += '<button class="pk-btn" data-act="cancelEvoPick">취소</button>';
+    } else if (S.stage === 'action') {
       if (S.pending) {
         var colors = BALLS.filter(function (c) { return (S.pending.picks[c] || 0) > 0; });
         var tot = pendingTotal();
@@ -2080,7 +2198,7 @@
       }
     } else if (S.stage === 'discard') {
       var overN = have - 10;
-      msg = '토큰이 10개를 넘었어요 — 상황판의 토큰을 눌러 ' + overN + '개를 반납하세요 (지금 ' + have + '개)';
+      msg = '토큰이 10개를 넘었어요 — 잡은 포켓몬 칸의 토큰 숫자를 눌러 ' + overN + '개를 반납하세요 (지금 ' + have + '개)';
     } else if (S.stage === 'end') {
       msg = S.msg || '차례를 마쳤어요';
       btns += '<button class="pk-btn primary" data-act="endTurn">턴 종료 ➜</button>';
@@ -2093,23 +2211,55 @@
     return h;
   }
 
-  /* v2.5 — 진화 대상이 2장 이상일 때만 뜨는 선택 팝업(자동 진화 팝업 아님 · 직접 탭했을 때만) */
-  function renderEvoPick() {
-    var pk = S.evoPick; if (!pk) return '';
-    var oldC = CARDS[pk.cardId]; if (!oldC || !oldC.evo) return '';
-    var h = '<div class="pk-overlay"><div class="pk-modal pk-evopick"><h3>✨ 어느 카드로 진화할까요?</h3>' +
-      '<p><b>' + esc(oldC.name) + '</b> → <b>' + esc(oldC.evo.to) + '</b> — 진화 대상이 <b>' + pk.targets.length + '장</b> 있어요. 어느 카드로 진화할지 고르세요.</p>' +
-      '<div class="warnline">진화 조건은 오직 ‘잡아 둔 포켓몬 카드의 볼 보너스’로만 셉니다 — <b>볼 토큰은 세지 않아요(토큰으로 진화 불가!)</b></div>' +
-      '<div class="pk-evolist">';
-    pk.targets.forEach(function (t, i) {
-      var newC = CARDS[t.toId]; if (!newC) return;
-      h += '<div class="pk-evoopt">' +
-        '<div class="evimgs">' + spriteImg(oldC.dex, '', oldC.name) + '<b>→</b>' + spriteImg(newC.dex, '', newC.name) + '</div>' +
-        '<div class="evtxt">' + esc(newC.name) + ' <span style="color:#1f9d63">(+' + (newC.pv - oldC.pv) + '점)</span>' +
-        '<small>진화 조건: ' + BALL_KO[oldC.evo.type] + ' 보너스 ×' + oldC.evo.n + ' · ' + (t.where === 'open' ? '테이블 중앙 ' + t.tier + '단계 카드' : '내 예약 카드 ' + (t.idx + 1)) + '</small></div>' +
-        '<button class="pk-btn primary" data-act="doEvoPick" data-i="' + i + '">이 카드로 진화!</button></div>';
+  /* v2.6 — 진화 대상 직접 선택: 보드(open)·예약 카드가 evoPick.targets의 몇 번째 대상인지 */
+  function evoPickIdx(ep, where, tier, idx) {
+    if (!ep || !ep.targets) return -1;
+    for (var i = 0; i < ep.targets.length; i++) {
+      var t = ep.targets[i];
+      if (t.where !== where) continue;
+      if (where === 'reserved') { if (t.idx === idx) return i; }
+      else if (t.tier === tier && t.idx === idx) return i;
+    }
+    return -1;
+  }
+
+  /* v2.6 — 18점 첫 달성 알림: 라운드 순서(선 플레이어 → 마지막 순서)에서 트리거 플레이어 뒤에 남은 사람마다 1차례 */
+  function endRemainingInfo() {
+    if (!S || S.endTrigger === null || S.endTrigger === undefined) return null;
+    var first = S.first || 0, order = [], pos = -1, k;
+    for (k = 0; k < S.n; k++) order.push((first + k) % S.n);
+    for (k = 0; k < order.length; k++) if (order[k] === S.endTrigger) pos = k;
+    var rows = order.map(function (pi, p) {
+      return { pi: pi, left: p > pos ? 1 : 0, trigger: pi === S.endTrigger };
     });
-    h += '</div><div class="pk-modal-actions"><button class="pk-btn" data-act="cancelEvoPick">취소</button></div></div></div>';
+    var anyLeft = rows.some(function (r) { return r.left > 0; });
+    return { rows: rows, anyLeft: anyLeft };
+  }
+
+  function renderEndNotice() {
+    var info = endRemainingInfo(); if (!info) return '';
+    var tr = S.players[S.endTrigger];
+    var h = '<div class="pk-overlay pk-endnote"><div class="pk-modal pk-endnotice">' +
+      '<h3>🏁 18점 달성! — 마지막 라운드</h3>' +
+      '<p><b>' + esc(tr.name) + '</b> 님이 18점 이상을 처음 달성했어요. ' + (info.anyLeft ? '확인을 누르면 남은 마지막 라운드를 진행해요.' : '확인을 누르면 바로 점수판으로 이동해요.') + '</p>' +
+      '<div class="pk-endlist">';
+    info.rows.forEach(function (r) {
+      var pl = S.players[r.pi];
+      h += '<div class="pk-endrow' + (r.trigger ? ' trig' : '') + '">' +
+        '<span class="pdot" style="background:' + pColor(r.pi) + '"></span>' +
+        '<b>' + esc(pl.name) + '</b>' +
+        (r.trigger ? '<span class="pk-endtag">18점 달성</span>' : '') +
+        '<span class="pk-endsc">' + scoreOf(pl) + '점</span>' +
+        '<span class="pk-endleft' + (r.left ? '' : ' done') + '">' + (r.left ? r.left + '차례 남음' : '종료') + '</span></div>';
+    });
+    h += '</div>';
+    if (!info.anyLeft) {
+      h += '<p class="pk-endnote-warn">추가 차례 없음 · 확인을 누르면 바로 점수판으로 이동해요</p>';
+    } else {
+      var leftNames = info.rows.filter(function (r) { return r.left > 0; }).map(function (r) { return esc(S.players[r.pi].name); });
+      h += '<p class="pk-endhint">남은 차례: ' + leftNames.join(', ') + ' — 확인을 누르면 순서대로 1차례씩 더 두고 게임이 끝나요.</p>';
+    }
+    h += '<div class="pk-modal-actions"><button class="pk-btn primary" data-act="ackEnd">확인</button></div></div></div>';
     return h;
   }
 
@@ -2232,6 +2382,8 @@
     if (act === 'start') { clearSaved(); startGame(S.n, S.names.slice(0, S.n), S.trainers.slice(0, S.n), (Date.now() % 2147483647)); return; }
     if (act === 'resume') { var sv = loadSaved(); if (sv) { S = normalizeState(sv); S.history = S.history || []; render(); } return; }
     if (!S || S.screen !== 'play') return;
+    /* v2.6 — 진화 대상 직접 선택 중에 다른 동작을 누르면 선택 상태만 해제하고 그 동작을 그대로 진행 */
+    if (S.evoPick && act !== 'evoPickTgt' && act !== 'cancelEvoPick') S.evoPick = null;
     if (act === 'pile') { clickPile(el.getAttribute('data-color')); return; }
     if (act === 'take') { confirmTake(false); return; }
     if (act === 'takeUpto') { confirmTake(true); return; }
@@ -2249,15 +2401,23 @@
     if (act === 'buy') { buySelected(); return; }
     if (act === 'ret') { discardToken(el.getAttribute('data-color')); return; }
     if (act === 'evoCard') { tapCaughtCard(parseInt(el.getAttribute('data-ci'), 10)); return; }
-    if (act === 'doEvoPick') {
+    if (act === 'evoPickTgt') {
+      /* v2.6 — 진화 대상 2장 이상일 때 보드·예약 카드 중 고른 카드로 바로 진화 */
       if (S.evoPick) {
-        var ept = S.evoPick.targets[parseInt(el.getAttribute('data-i'), 10)];
+        var ept = S.evoPick.targets[parseInt(el.getAttribute('data-ti'), 10)];
         var epc = S.evoPick.cardIdx;
-        doEvolve(epc, ept);
+        if (ept) doEvolve(epc, ept);
       }
       return;
     }
     if (act === 'cancelEvoPick') { S.evoPick = null; save(); render(); return; }
+    if (act === 'ackEnd') {
+      /* v2.6 — 18점 첫 달성 알림 확인: 남은 차례가 없으면 바로 점수판, 있으면 마지막 라운드 진행 */
+      S.endNotice = false;
+      var eInfo = endRemainingInfo();
+      if (eInfo && !eInfo.anyLeft) { computeRank(); S.stage = 'over'; S.evoPick = null; save(); render(); return; }
+      save(); render(); return;
+    }
     if (act === 'viewPlayer') {
       if (S.stage === 'over') { S.viewP = parseInt(el.getAttribute('data-pi'), 10); render(); }
       return;
@@ -2295,7 +2455,7 @@
     '<h3>보너스</h3><p>잡은 포켓몬 카드 오른쪽 위의 볼이 <b>영구 보너스</b>가 되어, 앞으로 잡을 때 그 볼 토큰 1개만큼 아껴 줍니다. 일반 카드는 1개, <b>희귀·전설·환상 카드는 2개</b>의 보너스를 줍니다. 보너스는 쓰여도 없어지지 않습니다.</p>' +
     '<h3>토큰 보유 한도</h3><p>차례가 끝날 때 가진 토큰은 <b>마스터볼 포함 10개까지</b>. 넘으면 초과분을 공급처에 돌려놓습니다. 이 앱에서는 토큰을 받을 때 10개를 넘으면 <b>‘여기까지 받기’</b>(한도까지)와 <b>‘넘치게 받고 반납’</b>(받은 뒤 반납) 중 골라서 할 수 있어요.</p>' +
     '<h3>진화 — 이 게임만의 규칙</h3><ul>' +
-    '<li>진화는 행동이 아닙니다. <b>차례 끝에(토큰 한도 확인 후)</b> 조건을 만족한 포켓몬 <b>1마리</b>만 진화시킬 수 있습니다. 원하지 않으면 하지 않아도 됩니다. 이 앱에서는 <b>내 잡은 포켓몬 카드를 직접 눌러</b> 진화해요 — 진화 대상이 2장 이상이면 어느 카드로 진화할지 고르는 창이 뜹니다.</li>' +
+    '<li>진화는 행동이 아닙니다. <b>차례 끝에(토큰 한도 확인 후)</b> 조건을 만족한 포켓몬 <b>1마리</b>만 진화시킬 수 있습니다. 원하지 않으면 하지 않아도 됩니다. 이 앱에서는 <b>내 잡은 포켓몬 카드를 직접 눌러</b> 진화해요 — 진화 대상이 2장 이상이면 진화할 수 있는 같은 이름 카드(보드·예약)에 <b>청록 테두리</b>가 보이고, 그 카드를 누르면 돼요.</li>' +
     '<li><b>1단계 → 2단계, 2단계 → 3단계</b>로만 진화합니다. 3단계·희귀·전설·환상은 진화하지 않습니다.</li>' +
     '<li>카드 윗부분에 적힌 <b>진화 조건</b>(볼 보너스의 종류와 개수)을 잡아 둔 카드들의 보너스로 채워야 합니다. <b>토큰은 세지 않으며 — 토큰으로는 절대 진화할 수 없습니다.</b> 희귀·전설·환상 카드의 보너스는 2개로 셉니다. 보너스는 잡을 때 쓴 뒤에도 진화 조건에 그대로 셉니다.</li>' +
     '<li>진화시킬 포켓몬의 <b>다음 단계 카드가 테이블 중앙이나 내 예약 카드</b>에 있어야 합니다.</li>' +

@@ -442,6 +442,22 @@
 .sp-np-opt{display:flex;align-items:center;gap:7px;background:#fffdf4;border:2px solid #e2c266;border-radius:12px;padding:5px 10px 5px 6px;box-shadow:0 2px 0 #d9b855;}
 .sp-np-opt b{color:#8a6408;font-size:13px;white-space:nowrap;}
 .sp-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;}
+/* v2.6 — 15점 달성 알림 팝업 */
+.sp-endn-modal{max-width:560px;}
+.sp-endn-list{display:flex;flex-direction:column;gap:5px;margin:8px 0 2px;}
+.sp-endn-row{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:10px;border:2px solid #E9DCC4;background:#FBF4E8;font-size:14px;font-weight:800;color:#3B2C1C;min-width:0;}
+.sp-endn-row.remain{border-color:#E4BC63;background:#FFF7E0;}
+.sp-endn-row .en-dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(0,0,0,.14);}
+.sp-endn-row .en-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-endn-row .en-badge{flex:0 0 auto;font-size:10.5px;font-weight:900;border-radius:999px;padding:1px 7px;white-space:nowrap;line-height:1.45;}
+.sp-endn-row .en-badge.first{background:#FFEA9E;border:1.5px solid #A97610;color:#553400;}
+.sp-endn-row .en-badge.hit{background:#B1502A;color:#fff;}
+.sp-endn-row .en-st{margin-left:auto;flex:0 0 auto;font-size:12.5px;font-weight:900;border-radius:999px;padding:2px 10px;white-space:nowrap;line-height:1.35;}
+.sp-endn-row.remain .en-st{background:#2F8548;color:#fff;}
+.sp-endn-row.done .en-st{background:#E9DFCE;color:#8B7555;}
+.sp-endn-note{display:flex;flex-direction:column;gap:2px;margin:6px 0 0;font-size:13px;font-weight:900;color:#8A6408;}
+.sp-endn-note b{color:#6B4426;}
+.sp-endn-note small{font-size:12px;font-weight:800;color:#6B5334;}
 
 /* ── 설정 화면 (v2.2 — 플레이어별 도우미 표시 · 전체 적용 바) ── */
 .bg-sp-root .nmedal{display:block;flex:none;border-radius:50%;background-color:#fffdf3;background-position:50% 50%;background-size:cover;background-repeat:no-repeat;border:2.4px solid #d8b24c;box-shadow:inset 0 0 0 1.5px rgba(255,253,243,.92),0 1px 2px rgba(90,60,10,.32);}
@@ -874,6 +890,7 @@
     }
     if (s.paletteP === undefined) s.paletteP = null;
     if (s.first === undefined || s.first === null) s.first = 0; /* v2.4 — 선 플레이어 인덱스 */
+    if (s.endNotice === undefined) s.endNotice = null; /* v2.6 — 15점 달성 알림 팝업(1회성) */
     return s;
   }
 
@@ -887,7 +904,7 @@
       first: 0,
       players: [], bank: null, decks: null, open: null, nobles: [], nobleOwner: {}, cur: 0,
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
-      endTrigger: null, nobleChoices: null, visit: null, visitReturn: null, viewP: null, rank: null, turn: 1, overDismissed: false,
+      endTrigger: null, endNotice: null, nobleChoices: null, visit: null, visitReturn: null, viewP: null, rank: null, turn: 1, overDismissed: false,
       history: []
     };
   }
@@ -1178,11 +1195,23 @@
     var p = curPlayer();
     if (S.endTrigger === null && scoreOf(p) >= 15) {
       S.endTrigger = S.cur;
+      S.endNotice = { by: S.cur }; /* v2.6 — 처음 달성한 순간 1회성 알림 팝업 */
       S.msg = p.name + ' 님이 15점 달성! 이번 라운드를 마치면 게임이 끝나요';
     }
     S.stage = 'end';
     S.sel = null; S.pending = null;
     save(); render();
+  }
+
+  /* v2.6 — 라운드 경계: 선 플레이어부터 선 플레이어 앞사람까지. 15점 달성 이후 남은 한 라운드를 마치면 게임 종료 */
+  function firstSeat() { return (S && S.first != null) ? S.first : 0; }
+  function lastOfRound() { return (firstSeat() + S.n - 1) % S.n; }
+  function roundPos(i) { return (i - firstSeat() + S.n) % S.n; }
+  /* 알림 팝업의 확인 → 팝업 닫고 남은 마지막 라운드를 이어 간다(남은 사람이 없으면 바로 점수판) */
+  function confirmEndNotice() {
+    if (!S || S.stage !== 'end' || !S.endNotice) return;
+    S.endNotice = null;
+    endTurn();
   }
 
   function discardToken(color) {
@@ -1197,13 +1226,15 @@
   function endTurn() {
     if (S.stage !== 'end') return;
     var next = (S.cur + 1) % S.n;
-    if (S.endTrigger !== null && next === S.endTrigger) {
+    /* v2.6: 선 플레이어 앞사람(라운드 마지막)의 차례가 끝나면 그 라운드로 게임 종료 — 모든 플레이어가 같은 횟수의 차례를 마친다 */
+    if (S.endTrigger !== null && S.cur === lastOfRound()) {
       computeRank();
       S.stage = 'over';
+      S.endNotice = null;
       save(); render();
       return;
     }
-    S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.nobleChoices = null; S.overDismissed = false; S.viewP = null; S.visit = null; S.visitReturn = null;
+    S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.nobleChoices = null; S.overDismissed = false; S.viewP = null; S.visit = null; S.visitReturn = null; S.endNotice = null;
     S.turn++;
     S.msg = '행동 하나를 선택하세요 — 보석 받기 / 카드 예약 / 카드 구매';
     save(); render();
@@ -1673,6 +1704,7 @@
     /* ---- 오버레이 ---- */
     if (S.stage === 'noble' && S.nobleChoices) h += renderNoblePick();
     if (S.stage === 'nobleVisit' && S.visit) h += renderNobleVisit();
+    if (S.stage === 'end' && S.endNotice) h += renderEndNotice();
     if (S.stage === 'over' && S.rank && !S.overDismissed) h += renderOver();
     if (S.toastMsg) h += '<div class="sp-toast">' + esc(S.toastMsg) + '</div>';
     return h;
@@ -1778,6 +1810,38 @@
       '<span>+3점 · 방문한 귀족 타일은 테이블에 회색으로 남아요</span></div></div>' +
       '<p>하나의 귀족이 방문해 3점을 얻었어요. 조건을 채운 다른 귀족은 테이블에 그대로 남아 다음 차례에 다시 노릴 수 있어요.</p>' +
       '<div class="sp-modal-actions"><button class="sp-btn primary" data-act="nobleOk">확인</button></div>' +
+      '</div></div>';
+  }
+
+  /* v2.6 — 15점 달성 알림 팝업: 달성자 이름 + 플레이어별 남은 차례(선 → 선 앞사람 기준) */
+  function renderEndNotice() {
+    var by = S.endNotice.by, bp = S.players[by], posT = roundPos(by);
+    var remain = S.n - 1 - posT;
+    var rows = '';
+    for (var k = 0; k < S.n; k++) {
+      var i = (firstSeat() + k) % S.n, pl = S.players[i];
+      var done = roundPos(i) <= posT;
+      rows += '<div class="sp-endn-row ' + (done ? 'done' : 'remain') + '">' +
+        '<span class="en-dot" style="background:' + playerColor(i) + '"></span>' +
+        '<b class="en-name">' + esc(pl.name) + '</b>' +
+        (i === firstSeat() ? '<span class="en-badge first">👑 선</span>' : '') +
+        (i === by ? '<span class="en-badge hit">🎉 달성</span>' : '') +
+        '<span class="en-st">' + (done ? '종료' : '1차례 남음') + '</span></div>';
+    }
+    var note;
+    if (remain <= 0) {
+      note = '<div class="sp-endn-note">추가 차례 없음 · 확인을 누르면 바로 점수판으로 이동해요</div>';
+    } else {
+      var nextP = S.players[(by + 1) % S.n], lastP = S.players[lastOfRound()];
+      note = '<div class="sp-endn-note"><span>이번 라운드는 <b>' + esc(lastP.name) + '</b> 님 차례까지예요 — 남은 ' + remain + '명이 한 차례씩 더 둔 뒤 점수판으로 이동해요</span>' +
+        '<small>확인을 누르면 ' + esc(nextP.name) + ' 님 차례로 넘어가요</small></div>';
+    }
+    return '<div class="sp-overlay sp-endn-overlay"><div class="sp-modal sp-endn-modal">' +
+      '<h3>🏆 15점 달성 — 마지막 라운드예요!</h3>' +
+      '<p><b>' + esc(bp.name) + '</b> 님이 15점 이상을 처음 달성했어요 (현재 ' + scoreOf(bp) + '점). 이번 라운드가 끝나면 게임이 종료돼요.</p>' +
+      '<div class="sp-endn-list">' + rows + '</div>' + note +
+      '<div class="sp-modal-actions"><button type="button" class="sp-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>' +
+      '<button type="button" class="sp-btn primary" data-act="endNoticeOk">확인</button></div>' +
       '</div></div>';
   }
 
@@ -1907,6 +1971,7 @@
       return;
     }
     if (act === 'endTurn') { endTurn(); return; }
+    if (act === 'endNoticeOk') { confirmEndNotice(); return; }
     if (act === 'undo') { undo(); return; }
     if (act === 'closeOver') { S.overDismissed = true; render(); return; }
     if (act === 'showOver') { S.overDismissed = false; render(); return; }

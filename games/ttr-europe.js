@@ -1,4 +1,4 @@
-/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.4 (Ticket to Ride: Europe) — 독립 게임 모듈
+/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.6 (Ticket to Ride: Europe) — 독립 게임 모듈
  * window.BG_GAMES['ttr-europe'] = { id, title, icon, manual, mount(container,{onHome,openManual,onNewGame}), newGame(), _debug }
  * 실물 게임판 사진(2026-12-25) 그대로: 47개 도시 · 101개 노선(도시 쌍 90 + 이중 노선 11쌍) · 목적지 46장(장거리 6 + 일반 40).
  * 아이패드 가로 1180×690(자체 1줄 헤더 포함, 스크롤 0). 진행 자동 저장 키: ttr_europe_save_v1
@@ -275,10 +275,10 @@
     yellow: { ko: '노랑', bg: '#F8EBB4', ln: '#C7A02B', solid: '#E8B831', dk: '#9C7412', ink: '#3A2A00', inkDark: 1, fill: '#F8EBB4', stroke: '#C7A02B', sw: 2, dash: '' },
     green:  { ko: '초록', bg: '#CAE3C8', ln: '#558F5B', solid: '#2F7D40', dk: '#1F5A2C', ink: '#ffffff', fill: '#CAE3C8', stroke: '#558F5B', sw: 2, dash: '' },
     blue:   { ko: '파랑', bg: '#C9DCF4', ln: '#4C7FBE', solid: '#2F6FC4', dk: '#244C87', ink: '#ffffff', fill: '#C9DCF4', stroke: '#4C7FBE', sw: 2, dash: '' },
-    white:  { ko: '흰색', bg: '#FBF5E7', ln: '#B8A88A', solid: '#FAF4E6', dk: '#B8A88A', ink: '#4A3B22', inkDark: 1, fill: '#FFFFFF', stroke: '#B8A88A', sw: 2.4, dash: '' },
-    black:  { ko: '검정', bg: '#D9D6D2', ln: '#24211E', solid: '#3E3934', dk: '#1F1C19', ink: '#ffffff', fill: '#686460', stroke: '#24211E', sw: 2.6, dash: '' },
+    white:  { ko: '흰색', bg: '#FBF5E7', ln: '#B8A88A', solid: '#FAF4E6', dk: '#B8A88A', ink: '#4A3B22', inkDark: 1, fill: '#FFFFFF', stroke: '#C2B08D', sw: 2, dash: '' },
+    black:  { ko: '검정', bg: '#D9D6D2', ln: '#24211E', solid: '#3E3934', dk: '#1F1C19', ink: '#ffffff', fill: '#8A8E99', stroke: '#7B7F8B', sw: 1.8, dash: '' },
     purple: { ko: '보라', bg: '#E0D0EC', ln: '#8A63A4', solid: '#7A4CA3', dk: '#5F3F7A', ink: '#ffffff', fill: '#E0D0EC', stroke: '#8A63A4', sw: 2, dash: '' },
-    grey:   { ko: '회색', bg: '#E3E6EB', ln: '#7A818D', solid: '#C4C7CE', dk: '#5F6672', ink: '#262B33', inkDark: 1, fill: '#C4C7CE', stroke: '#7A818D', sw: 3, dash: '6 4' },
+    grey:   { ko: '회색', bg: '#E3E6EB', ln: '#7A818D', solid: '#C4C7CE', dk: '#5F6672', ink: '#262B33', inkDark: 1, fill: '#EFE9DA', stroke: '#C4B79B', sw: 1.8, dash: '5 4' },
     loco:   { ko: '기관차', bg: '#F1E3C4', ln: '#8A6A3A', solid: '#C9853B', dk: '#6B4A1E', ink: '#ffffff', fill: '#E8CFA4', stroke: '#8A6A3A', sw: 2, dash: '' }
   };
   var CARD_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white', 'black', 'purple', 'loco'];
@@ -301,9 +301,8 @@
     '.tt-root *{box-sizing:border-box;}',
     '.tt-root :where(button){font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; padding:0;}',
     '.tt-root .bg-hdr{background:linear-gradient(180deg,#FFFDF8 0%,#F3E4CB 100%); border-bottom:2px solid #CDB28A; box-shadow:0 2px 10px rgba(96,68,32,.14);}',
-    '.tt-root .bg-hdr .bg-hbtn{padding:0 13px; height:34px; border-radius:11px; display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:900; letter-spacing:-.2px; white-space:nowrap; background:#FFF8E8; color:#3A2408; border:2px solid #A87431; box-shadow:0 2px 0 #8A5C20, 0 2px 6px rgba(70,40,10,.14);}',
-    '.tt-root .bg-hdr .bg-hbtn:active{transform:translateY(1px); box-shadow:0 0 0 #8A5C20;}',
-    '.tt-root .bg-hdr .bg-hhome{background:linear-gradient(180deg,#5C3817,#3D230B); color:#FFF7E6; border-color:#241304; box-shadow:0 2px 0 #1A0D03, 0 3px 8px rgba(40,20,0,.28);}',
+    '.tt-root .bg-hdr .bg-hbtn{padding:0 13px; height:34px; border-radius:11px; display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:900; letter-spacing:-.2px; white-space:nowrap; background:linear-gradient(180deg,#5C3817,#3D230B); color:#FFF7E6; border:2px solid #241304; box-shadow:0 2px 0 #1A0D03, 0 3px 8px rgba(40,20,0,.28);}',
+    '.tt-root .bg-hdr .bg-hbtn:active{transform:translateY(1px); box-shadow:0 0 0 #1A0D03;}',
     '.tt-root svg text{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif; -webkit-user-select:none; user-select:none;}',
     '.tt-card{background:#FFFDF7; border:1.5px solid #E3D3B8; border-radius:14px; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
 
@@ -445,6 +444,8 @@
     '.tt-ocard.loco .oc-nm{color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.45);}',
     '.tt-ocard .oc-cnt{position:absolute; right:2px; top:2px; font-size:9.5px; font-weight:900; background:#FFFDF5; border-radius:999px; padding:0 4px; color:#4A331C; display:none;}',
     '.tt-open.asked .tt-ocard:not(.empty) .oc-cnt{display:block;}',
+    '.tt-ocard.loco-locked{opacity:.5; filter:saturate(.45);}',
+    '.tt-ocard.loco-locked::after{content:"🔒"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:15px; background:rgba(40,24,8,.3); border-radius:5px;}',
 
     '.tt-opps{padding:4px 10px; display:flex; flex-direction:column; gap:2px; flex:none;}',
     '.tt-opp{display:flex; align-items:center; gap:6px; height:23px; font-size:12px; font-weight:800; color:#5B4326;}',
@@ -459,8 +460,11 @@
     '.tt-mine{padding:6px 9px 7px; display:flex; flex-direction:column; gap:4px; flex:none; border-color:#D9BE8B; background:linear-gradient(180deg,#FFFDF7,#FCF5E6);}',
     '.tt-mine-hd{display:flex; align-items:center; gap:6px; font-size:13px; font-weight:900; color:#4A331C;}',
     '.tt-mine-hd .dot{width:12px; height:12px; border-radius:50%; box-shadow:0 0 0 1.5px #fff;}',
-    '.tt-turn-pill{font-size:10.5px; font-weight:900; color:#fff; background:linear-gradient(180deg,#E08A2E,#C46A1C); border-radius:999px; padding:1px 7px;}',
-    '.tt-score-pill{margin-left:auto; font-size:12px; font-weight:900; color:#fff; background:#8E5D31; border-radius:999px; padding:2px 10px;}',
+    '.tt-mine-nm{max-width:112px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}',
+    '.tt-turn-pill{font-size:10.5px; font-weight:900; color:#fff; background:linear-gradient(180deg,#E08A2E,#C46A1C); border-radius:999px; padding:1px 7px; white-space:nowrap;}',
+    '.tt-mine-st{margin-left:auto; font-size:11.5px; font-weight:800; color:#7A6446; white-space:nowrap;}',
+    '.tt-mine-st b{color:#4A331C; font-weight:900;}',
+    '.tt-score-pill{flex:none; font-size:12px; font-weight:900; color:#fff; background:#8E5D31; border-radius:999px; padding:2px 10px; white-space:nowrap;}',
     '.tt-hand-meta{font-size:10.5px; font-weight:800; color:#8A7355; display:flex; justify-content:flex-start;}',
     '.tt-hand{display:flex; gap:4px;}',
     '.tt-htile{flex:1 1 0; height:46px; border-radius:8px; border:1.5px solid #C9B48E; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; position:relative; box-shadow:0 2px 0 rgba(80,50,20,.22);}',
@@ -501,11 +505,8 @@
     '.tt-bar .bdot{width:12px; height:12px; border-radius:50%; flex:none; box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px rgba(90,60,20,.15);}',
     '.tt-bar .bmain{flex:1 1 auto; font-size:13px; font-weight:900; color:#4A331C; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}',
     '.tt-bar .bhint{font-size:11.5px; font-weight:700; color:#8A7355; margin-left:5px;}',
-    '.tt-bchip{flex:none; display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 11px; border-radius:999px; font-size:12px; font-weight:900; white-space:nowrap; border:1.5px solid; box-shadow:0 2px 0 rgba(90,60,20,.12);}',
-    '.tt-bchip.train{background:linear-gradient(180deg,#FFF4DC,#FBE6BC); border-color:#DFBF84; color:#7A4E15;}',
-    '.tt-bchip.station{background:linear-gradient(180deg,#EAF2FD,#D6E4F8); border-color:#A9C2E4; color:#2F5488;}',
-    '.tt-bchip b{font-size:14px;}',
-    '.tt-bbtn{flex:none; height:30px; padding:0 11px; border-radius:10px; font-size:12px; font-weight:900; color:#5A4327; background:#FFFDF8; border:1.5px solid #DECDB1; box-shadow:0 2px 0 #D8C5A5; white-space:nowrap;}',
+    '.tt-bbtn{flex:none; height:30px; padding:0 12px; border-radius:10px; font-size:12px; font-weight:900; color:#5A4327; background:#FFFDF8; border:1.5px solid #DECDB1; box-shadow:0 2px 0 #D8C5A5; white-space:nowrap;}',
+    '.tt-bbtn.tt-pass{height:32px; padding:0 15px; font-size:13px;}',
     '.tt-bbtn:active{transform:translateY(1px); box-shadow:none;}',
     '.tt-bbtn.on{background:linear-gradient(180deg,#FFF0C9,#F8DD9E); border-color:#D9AE5C;}',
     '.tt-bbtn[disabled]{opacity:.42; pointer-events:none;}',
@@ -551,6 +552,47 @@
     '.tt-pbtn.pri{background:linear-gradient(180deg,#D0703F,#AC4B23); color:#FFF8EC; border-color:#8C3D1C; box-shadow:0 2px 0 #7E3517;}',
     '.tt-pbtn.give{background:linear-gradient(180deg,#F3EADB,#E7D9C2); border-color:#D0BC9B; box-shadow:0 2px 0 #C0AB88;}',
     '.tt-pbtn[disabled]{opacity:.4; pointer-events:none; box-shadow:none;}',
+
+    /* 노선 연결 — 내 손패에서 낼 카드 직접 고르기 */
+    '.tt-pop.claim-pop{width:472px;}',
+    '.tt-cpick-lab{font-size:11px; font-weight:900; color:#8A7355;}',
+    '.tt-cpick-lab small{font-size:10.5px; font-weight:800; color:#A08A6A; margin-left:4px;}',
+    '.tt-cpick{display:flex; flex-wrap:wrap; gap:6px;}',
+    '.tt-cwrap{position:relative; flex:0 0 auto; width:84px; height:70px;}',
+    '.tt-ctile{position:relative; width:100%; height:100%; border-radius:11px; border:1.5px solid #D8C5A5; background:#FFFDF8; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:1px; padding:5px 22px 5px 13px; text-align:left; opacity:.5; overflow:hidden;}',
+    '.tt-ctile .tt-ctile-bar{position:absolute; left:0; top:0; bottom:0; width:7px;}',
+    '.tt-ctile .tt-ctile-nm{font-size:11.5px; font-weight:900; color:#4A331C; line-height:1.15; white-space:nowrap;}',
+    '.tt-ctile .tt-ctile-cnt{font-size:10px; font-weight:800; color:#8A7355; line-height:1.2; white-space:nowrap;}',
+    '.tt-ctile .tt-ctile-cnt b{color:#5B4326; font-weight:900;}',
+    '.tt-ctile .tt-ctile-sel{font-size:10px; font-weight:800; color:#A08A6A; line-height:1.2; white-space:nowrap;}',
+    '.tt-ctile .tt-ctile-sel b{font-weight:900;}',
+    '.tt-ctile .tt-ctile-chk{position:absolute; right:4px; top:4px; width:18px; height:18px; border-radius:50%; background:#5C3817; color:#FFF7E6; font-size:11px; font-weight:900; display:none; align-items:center; justify-content:center; line-height:1;}',
+    '.tt-ctile.on{opacity:1; background:#FFFFFF; border:2px solid #5C3817; box-shadow:0 2px 0 rgba(92,56,23,.22); padding:4px 22px 4px 13px;}',
+    '.tt-ctile.on .tt-ctile-chk{display:flex;}',
+    '.tt-ctile.on .tt-ctile-sel, .tt-ctile.on .tt-ctile-sel b{color:#8A4E1C;}',
+    '.tt-ctile.none{opacity:.2; pointer-events:none;}',
+    '.tt-ctile:active{transform:translateY(1px);}',
+    '.tt-cwrap.on .tt-ctile{padding-bottom:21px;}',
+    '.tt-ctile-min{position:absolute; left:12px; bottom:3px; width:24px; height:17px; border-radius:7px; background:#FFF3DC; border:1.5px solid #C98643; color:#8A4E1C; font-size:13px; font-weight:900; line-height:1; display:flex; align-items:center; justify-content:center;}',
+    '.tt-ctile-min:active{transform:translateY(1px);}',
+    '.tt-cpick-status{font-size:11.5px; font-weight:900; color:#7A6446; background:#FBF3E4; border:1.5px dashed #E0CDAF; border-radius:9px; padding:4px 9px; line-height:1.3; min-height:26px; display:flex; align-items:center;}',
+    '.tt-cpick-status.ok{color:#2E6B37; background:#EEF7EA; border:1.5px solid #BFDCAE;}',
+
+    /* 종료 조건(남은 기차 2개 이하) 달성 알림 팝업 */
+    '.tt-endpop{position:absolute; inset:0; z-index:45; background:rgba(58,40,18,.48); display:flex; align-items:center; justify-content:center; padding:14px;}',
+    '.tt-endbox{width:440px; max-width:96%; background:#FFFDF7; border:2px solid #C98643; border-radius:16px; box-shadow:0 14px 34px rgba(70,40,10,.34); padding:14px 16px 13px; display:flex; flex-direction:column; gap:9px;}',
+    '.tt-endhd{display:flex; align-items:center; gap:8px; font-size:17px; font-weight:900; color:#8A4E1C; letter-spacing:-.3px;}',
+    '.tt-endsub{font-size:12.5px; font-weight:800; color:#6B4A1E; line-height:1.5;}',
+    '.tt-endsub b{color:#8A4E1C;}',
+    '.tt-endlist{display:flex; flex-direction:column; gap:4px;}',
+    '.tt-endrow{display:flex; align-items:center; gap:7px; height:30px; padding:0 9px; border-radius:9px; border:1.5px solid #EADCC5; background:#FFFCF5; font-size:12.5px; font-weight:900; color:#4A331C;}',
+    '.tt-endrow i{width:11px; height:11px; border-radius:50%; flex:none;}',
+    '.tt-endrow .who{margin-left:auto; font-size:11.5px; font-weight:900; color:#2E6B37; white-space:nowrap;}',
+    '.tt-endrow .who.zero{color:#A08A6A;}',
+    '.tt-endrow.by{border-color:#E0B05C; background:#FFF4DC;}',
+    '.tt-endtag{font-size:10px; font-weight:900; color:#fff; background:#D0812E; border-radius:999px; padding:0 6px; line-height:16px; white-space:nowrap;}',
+    '.tt-endnote{font-size:12px; font-weight:900; color:#6B3E0E; background:#FFF4DC; border:1.5px solid #EBD09B; border-radius:10px; padding:6px 10px; text-align:center;}',
+    '.tt-endfoot{display:flex; justify-content:flex-end;}',
 
     /* 터널 팝업 */
     '.tt-tunnel{width:470px;}',
@@ -1106,33 +1148,44 @@
   }
   function openReplaceNeeded() { return openLocoCount() >= 3; }
   function replaceOpen() {
+    if (blockedByPending()) return;
     if (S.phase !== 'play' || !canAct()) return;
     if (!openReplaceNeeded()) return;
     for (var i = 0; i < 5; i++) { if (S.open[i]) S.trainDiscard.push(S.open[i]); S.open[i] = null; }
     for (var k = 0; k < 5; k++) { var c = drawFromDeck(); S.open[k] = c || null; }
     save(); render();
   }
+  /* 행동을 마치고 '차례 넘기기 ➜' 를 기다리는 중이면 행동을 막고 안내 */
+  function blockedByPending() {
+    if (S.phase === 'play' && S.screen === 'play' && S.play && S.play.pendingEnd) {
+      toast('행동을 마쳤어요 — 차례 넘기기 ➜ 를 눌러 주세요'); return true;
+    }
+    return false;
+  }
   function canAct() {
-    return S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick;
+    return S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick && !S.play.pendingEnd && !S.ui.endPopup;
   }
   function takeOpen(i) {
+    if (blockedByPending()) return;
     if (!canAct()) return;
     if (openReplaceNeeded()) { toast('기관차가 3장 이상 나와 있어요 — 5장 교체를 먼저 눌러 주세요'); return; }
     if (S.play.drawCount >= 2) return;
     var c = S.open[i];
     if (!c) return;
+    /* 펼쳐진 기관차는 한 차례에 1장만 — 이미 1장 뽑은 뒤에는 둘째로 가져갈 수 없다 (덱에서 우연히 나오는 기관차는 허용) */
+    if (c === 'loco' && S.play.drawCount > 0) { toast('펼쳐진 기관차는 한 차례에 1장만 뽑을 수 있어요 — 1장 더 뽑아 차례를 마쳐요'); return; }
     pushHist();
     S.open[i] = null;
     addCard(cur().hand, c);
     S.play.drawCount++;
     fixOpen();
     if (c === 'loco' || S.play.drawCount >= 2) {
-      endTurn();
-      if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+      finishAction();
     }
     save(); render();
   }
   function takeDeck() {
+    if (blockedByPending()) return;
     if (!canAct()) return;
     if (openReplaceNeeded()) { toast('기관차가 3장 이상 나와 있어요 — 5장 교체를 먼저 눌러 주세요'); return; }
     if (S.play.drawCount >= 2) return;
@@ -1142,8 +1195,7 @@
     addCard(cur().hand, c);
     S.play.drawCount++;
     if (S.play.drawCount >= 2) {
-      endTurn();
-      if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+      finishAction();
     }
     save(); render();
     showReveal(c);
@@ -1154,56 +1206,109 @@
     var r = ROUTES[ri];
     return S.n <= 3 && r.pair >= 0 && S.owners[r.mate] >= 0;
   }
-  function claimOptions(ri) {
-    var r = ROUTES[ri], h = cur().hand, out = [];
+  /* 노선 연결 — 조합 나열 대신 내 손패에서 낼 카드를 직접 탭해 +1 고른다.
+     이 노선에 낼 수 있는 색(회색이면 내가 가진 색들, 유색이면 그 색) + 기관차만 표시.
+     규칙: 색은 최대 1종 + 기관차, 총합 = 노선 칸 수, 기관차 >= 페리 필수 수 */
+  function claimEligibleColors(ri) {
+    var r = ROUTES[ri], h = cur().hand, cols = [];
+    if (r.color === 'grey') {
+      ROUTE_COLORS.forEach(function (col) { if ((h[col] || 0) > 0) cols.push(col); });
+    } else cols.push(r.color);
+    cols.push('loco');
+    return cols;
+  }
+  function claimPicksTotal(picks) {
+    var t = 0; Object.keys(picks || {}).forEach(function (k) { t += picks[k] || 0; }); return t;
+  }
+  function claimPickInfo(ri, picks) {
+    var r = ROUTES[ri], loco = 0, col = null, colCnt = 0, colors = 0;
+    Object.keys(picks || {}).forEach(function (k) {
+      var v = picks[k] || 0; if (!v) return;
+      if (k === 'loco') loco += v; else { colors++; col = k; colCnt += v; }
+    });
+    var total = loco + colCnt;
+    return {
+      loco: loco, card: col, c: colCnt, l: loco, total: total, colors: colors,
+      oneColor: colors <= 1, full: total === r.n, ferryOk: loco >= r.ferry,
+      valid: colors <= 1 && total === r.n && loco >= r.ferry
+    };
+  }
+  function claimCanPay(ri) {
+    var r = ROUTES[ri], h = cur().hand, L = h.loco || 0;
     var cols = r.color === 'grey' ? ROUTE_COLORS : [r.color];
-    cols.forEach(function (col) {
-      var maxL = Math.min(h.loco || 0, r.n);
-      for (var l = maxL; l >= 0; l--) {
-        if (l < r.ferry) continue;
-        var need = r.n - l;
-        if ((h[col] || 0) >= need) {
-          out.push({ card: col, c: need, l: l, allLoco: need === 0 });
-        }
-      }
-    });
-    out.sort(function (a, b) { return a.l - b.l || (b.c - a.c); });
-    var seen = {}, res = [];
-    out.forEach(function (o) {
-      var k = o.card + '|' + o.c + '|' + o.l;
-      if (!seen[k]) { seen[k] = 1; res.push(o); }
-    });
-    return res.slice(0, 8);
+    for (var i = 0; i < cols.length; i++) {
+      var have = h[cols[i]] || 0;
+      var lMin = Math.max(r.ferry, r.n - have);
+      if (lMin <= Math.min(L, r.n)) return true;
+    }
+    return false;
   }
   function openClaim(ri) {
+    if (blockedByPending()) return;
     if (!canAct() || S.ui.stationMode) return;
     if (S.play.drawCount > 0) { toast('기차 카드 1장 더 뽑아야 차례가 끝나요'); return; }
     if (S.owners[ri] >= 0) return;
     var r = ROUTES[ri];
     if (routeBlockedByDouble(ri)) { toast('2·3인전에서는 이중 노선 중 한 길만 쓸 수 있어요'); return; }
     if (cur().trains < r.n) { toast('남은 기차가 부족해요 (필요 ' + r.n + '개 · 남음 ' + cur().trains + '개)'); return; }
-    var opts = claimOptions(ri);
-    if (!opts.length) { toast('낼 수 있는 기차 카드가 부족해요'); return; }
-    S.ui.claim = { ri: ri, sel: 0, opts: opts };
+    if (!claimCanPay(ri)) { toast('낼 수 있는 기차 카드가 부족해요'); return; }
+    S.ui.claim = { ri: ri, picks: {} };
     render();
+  }
+  function claimPick(ri, c) {
+    var cl = S.ui.claim; if (!cl) return;
+    var r = ROUTES[ri], h = cur().hand;
+    var have = h[c] || 0;
+    if (have <= 0) return;
+    if (!cl.picks) cl.picks = {};
+    var picks = cl.picks;
+    var nm = c === 'loco' ? '기관차' : (RC[c] || RC.grey).ko;
+    /* 다른 색이 이미 골라져 있으면 이 색으로 자동 전환 (한 노선 = 한 색 + 기관차) */
+    var other = null;
+    if (c !== 'loco') Object.keys(picks).forEach(function (k) { if (k !== 'loco' && k !== c && (picks[k] || 0) > 0) other = k; });
+    if (claimPicksTotal(picks) - (other ? picks[other] : 0) >= r.n) { toast('노선 ' + r.n + '칸을 다 채웠어요 — − 로 줄이거나 다른 카드를 빼 주세요'); return; }
+    if (other) {
+      picks[other] = 0;
+      toast((RC[other] || RC.grey).ko + ' → ' + nm + '색으로 바꿨어요 — 한 노선에는 한 색 + 기관차만 낼 수 있어요');
+    }
+    if ((picks[c] || 0) >= have) { toast(nm + ' 카드는 ' + have + '장까지예요'); return; }
+    picks[c] = (picks[c] || 0) + 1;
+    render();
+  }
+  function claimSub(ri, c) {
+    var cl = S.ui.claim; if (!cl || !cl.picks) return;
+    if ((cl.picks[c] || 0) > 0) { cl.picks[c]--; render(); }
   }
   function payOption(p, o) {
     if (o.c > 0) removeCard(p.hand, o.card, o.c);
     if (o.l > 0) removeCard(p.hand, 'loco', o.l);
   }
+  /* 낸 기차 카드를 버림 덱으로 */
+  function toDiscard(o) {
+    if (!o) return;
+    for (var i = 0; i < (o.c || 0); i++) S.trainDiscard.push(o.card);
+    for (var j = 0; j < (o.l || 0); j++) S.trainDiscard.push('loco');
+  }
   function doClaim() {
     var cl = S.ui.claim; if (!cl) return;
-    var ri = cl.ri, o = cl.opts[cl.sel], r = ROUTES[ri], p = cur();
-    if (!o) return;
+    var ri = cl.ri, r = ROUTES[ri], p = cur();
+    var info = claimPickInfo(ri, cl.picks);
+    if (!info.valid) {
+      if (!info.oneColor) toast('한 노선에는 한 가지 색 + 기관차만 낼 수 있어요');
+      else if (!info.full) toast(info.total > r.n ? '노선 칸 수(' + r.n + '칸)보다 많이 골랐어요' : '노선 ' + r.n + '칸만큼 카드를 골라 주세요');
+      else if (!info.ferryOk) toast('페리 노선은 기관차 ' + r.ferry + '장이 꼭 필요해요');
+      return;
+    }
+    var o = { card: info.card || (r.color === 'grey' ? 'grey' : r.color), c: info.c, l: info.l, allLoco: info.c === 0 };
     if (!r.tunnel) {
       pushHist();
       payOption(p, o);
+      toDiscard(o);
       S.owners[ri] = S.turn;
       p.trains -= r.n;
       S.ui.claim = null;
       toast(p.name + ' — ' + CITIES[r.ai].ko + ' ↔ ' + CITIES[r.bi].ko + ' 연결! +' + ROUTE_PTS[r.n] + '점');
-      endTurn();
-      if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+      finishAction();
       save(); render();
       return;
     }
@@ -1257,12 +1362,14 @@
     if (!pay) { toast('추가로 낼 카드가 부족해요'); return; }
     var p = cur(), r = ROUTES[t.ri];
     payOption(p, pay);
+    /* 낸 기본 카드 + 추가 지불 카드 + 펼친 3장 모두 버림 덱으로 */
+    toDiscard(t.o); toDiscard(pay);
+    (t.cards || []).forEach(function (c) { S.trainDiscard.push(c); });
     S.owners[t.ri] = S.turn;
     p.trains -= r.n;
     S.ui.tunnel = null;
     toast('터널 연결 성공! ' + CITIES[r.ai].ko + ' ↔ ' + CITIES[r.bi].ko + ' +' + ROUTE_PTS[r.n] + '점');
-    endTurn();
-    if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    finishAction();
     save(); render();
   }
   function tunnelGiveUp() {
@@ -1274,13 +1381,13 @@
     t.cards.forEach(function (c) { S.trainDiscard.push(c); });
     S.ui.tunnel = null;
     toast('터널 연결을 포기했어요 — 낸 카드는 돌려받고 차례를 마쳤어요');
-    endTurn();
-    if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    finishAction();
     save(); render();
   }
 
   /* ================= 13. 목적지 카드 뽑기 ================= */
   function startDrawTickets() {
+    if (blockedByPending()) return;
     if (!canAct() || S.ui.stationMode) return;
     if (S.play.drawCount > 0) { toast('기차 카드 1장 더 뽑아야 차례가 끝나요'); return; }
     if (!S.destDeck.length) { toast('목적지 덱이 비었어요'); return; }
@@ -1313,8 +1420,7 @@
     });
     S.ui.ticketPick = null; S.ui.tixHi = null;
     toast(p.name + ' — 목적지 카드 ' + keep + '장 받음');
-    endTurn();
-    if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    finishAction();
     save(); render();
   }
   function cancelTicketPick() {
@@ -1326,6 +1432,7 @@
 
   /* ================= 14. 기차역 건설 ================= */
   function toggleStationMode() {
+    if (blockedByPending()) return;
     if (!canAct()) return;
     if (S.play.drawCount > 0) { toast('기차 카드 1장 더 뽑아야 차례가 끝나요'); return; }
     if (!S.ui.stationMode && cur().stationsLeft <= 0) { toast('기차역을 모두 지었어요'); return; }
@@ -1364,35 +1471,63 @@
     var p = cur();
     pushHist();
     payOption(p, o);
+    toDiscard(o);
     p.stationsLeft--;
     S.stations[ci] = S.turn;
     S.ui.stationMode = false; S.ui.stationCity = null;
     toast(p.name + ' — ' + CITIES[ci].ko + '에 기차역 건설! (안 쓴 기차역 1개 = +4점)');
-    endTurn();
-    if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
+    finishAction();
     save(); render();
   }
   function cancelStation() {
     S.ui.stationMode = false; S.ui.stationCity = null; render();
   }
 
-  /* ================= 15. 차례 종료 · 마지막 라운드 ================= */
-  function endTurn() {
+  /* ================= 15. 행동 마침 · 차례 넘기기 · 마지막 라운드 ================= */
+  /* 행동(기차 2장·펼친 기관차 1장·노선 연결·터널·목적지 뽑기·기차역)을 마치면
+     바로 차례를 넘기지 않고 '차례 넘기기 ➜' 버튼을 기다린다 (보드 확인·되돌리기용).
+     이때 남은 기차가 2개 이하가 처음 되는 순간이면 마지막 라운드 시작 + 1회성 알림 팝업. */
+  function finishAction() {
     var p = cur();
-    var triggered = false;
-    if (!S.play.endRound && p.trains <= 2) { S.play.endRound = { left: S.n, by: S.turn }; triggered = true; }
     S.ui = {};
+    S.play.pendingEnd = { by: S.turn };
+    if (!S.play.endRound && p.trains <= 2) {
+      /* fresh: 아직 달성자가 차례를 넘기지 않은 상태 (이번 넘김은 카운트에서 제외) · acked: 확인 팝업을 누른 적 있음 */
+      S.play.endRound = { left: S.n, by: S.turn, fresh: true, acked: false };
+      S.ui.endPopup = { by: S.turn };
+    }
+  }
+  /* 플레이어별 남은 차례 (마지막 라운드) */
+  function remainingTurnsByPlayer() {
+    var er = S.play && S.play.endRound, cnt = {};
+    if (!er) return cnt;
+    var start = S.play.pendingEnd ? (S.turn + 1) % S.n : S.turn;
+    for (var k = 0; k < er.left; k++) { var pi = (start + k) % S.n; cnt[pi] = (cnt[pi] || 0) + 1; }
+    return cnt;
+  }
+  function passTurn() {
+    if (S.screen !== 'play' || !S.play.pendingEnd) return;
+    pushHist();
+    S.play.pendingEnd = null;
     S.play.drawCount = 0;
-    if (S.play.endRound && !triggered) {
-      S.play.endRound.left--;
-      if (S.play.endRound.left <= 0) {
-        S.play.endRound = null;
-        S.screen = 'score'; S.phase = 'score';
-        S.ui = { scoreSel: 0 };
-        return;
+    S.ui = {};
+    if (S.play.endRound) {
+      if (S.play.endRound.fresh) {
+        S.play.endRound.fresh = false; /* 달성자 본인의 차례 마침은 제외 */
+      } else {
+        S.play.endRound.left--;
+        if (S.play.endRound.left <= 0) {
+          S.play.endRound = null;
+          S.screen = 'score'; S.phase = 'score';
+          S.ui = { scoreSel: 0 };
+          toast('게임 종료! 점수를 확인해요');
+          save(); render();
+          return;
+        }
       }
     }
     S.turn = (S.turn + 1) % S.n;
+    save(); render();
   }
 
   /* ================= 16. 점수 계산 ================= */
@@ -1692,6 +1827,8 @@
     var h = 24;
     var fill = c.fill || c.bg, stroke = c.stroke || c.ln, sw = c.sw || 2;
     var dashAttr = c.dash ? (' stroke-dasharray="' + c.dash + '"') : '';
+    /* 검정=파스텔 슬레이트 실선 / 회색(무색)=연한 베이지 점선 틀(빛줄기 없음) / 흰색=순백+베이지 실선 */
+    var hlOp = r.color === 'white' ? .7 : r.color === 'grey' ? 0 : r.color === 'black' ? .22 : .38;
     var cls = 'rt' + (clickable ? ' clickable' : '') + (selRi === ri ? ' sel' : '');
     if (r.via) {
       var cg = curveGeom(r);
@@ -1702,7 +1839,7 @@
         o += '<rect class="rt-hit" x="' + (-sl / 2 - 7).toFixed(2) + '" y="' + (-h / 2 - 7) + '" width="' + (sl + 14).toFixed(2) + '" height="' + (h + 14) + '" rx="12"/>';
         o += '<rect class="rt-hl" x="' + (-sl / 2 - 5).toFixed(2) + '" y="' + (-h / 2 - 5) + '" width="' + (sl + 10).toFixed(2) + '" height="' + (h + 10) + '" rx="14"/>';
         o += '<rect x="' + (-sl / 2).toFixed(2) + '" y="' + (-h / 2) + '" width="' + sl.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
-        o += '<rect x="' + (-sl / 2 + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, sl - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + (r.color === 'white' ? .7 : .38) + '"/>';
+        if (hlOp > 0) o += '<rect x="' + (-sl / 2 + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, sl - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + hlOp + '"/>';
         o += '</g>';
       });
       o += '</g>';
@@ -1725,7 +1862,7 @@
         out += locoIco(cx, -0.6, sc);
       } else {
         out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + g.slotLen.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
-        out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, g.slotLen - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + (r.color === 'white' ? .7 : .38) + '"/>';
+        if (hlOp > 0) out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, g.slotLen - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + hlOp + '"/>';
       }
     }
     out += '</g>';
@@ -2069,17 +2206,19 @@
   /* ================= 20. 플레이 화면 조각 ================= */
   function pubHTML() {
     var locked = openReplaceNeeded();
+    var locoLock = S.play.drawCount > 0 && !locked; /* 1장 뽑은 뒤 펼쳐진 기관차는 잠금 */
     var open = S.open.map(function (c, i) {
       if (!c) return '<div class="tt-ocard empty" data-open="' + i + '"></div>';
       var cc = RC[c], have = cur().hand[c] || 0;
       var bg = c === 'loco' ? '' : ('background:' + cc.solid + ';color:' + cc.ink + ';border-color:' + cc.dk + ';');
-      return '<button type="button" class="tt-ocard' + (c === 'loco' ? ' loco' : '') + '" data-act="open" data-i="' + i + '" style="' + bg + '" aria-label="공개 카드 ' + (c === 'loco' ? '기관차' : cc.ko) + '">' +
+      var lk = locoLock && c === 'loco';
+      return '<button type="button" class="tt-ocard' + (c === 'loco' ? ' loco' : '') + (lk ? ' loco-locked' : '') + '" data-act="open" data-i="' + i + '" style="' + bg + '" aria-label="공개 카드 ' + (c === 'loco' ? '기관차' : cc.ko) + (lk ? ' — 지금은 뽑을 수 없음' : '') + '"' + (lk ? ' aria-disabled="true"' : '') + '>' +
         '<span class="oc-ic">' + trainGlyph() + '</span>' +
         '<span class="oc-nm">' + (c === 'loco' ? '기관차' : cc.ko) + '</span>' +
         (have > 0 ? '<span class="oc-cnt">' + have + '</span>' : '') +
       '</button>';
     }).join('');
-    var ticketsOk = S.phase === 'play' && !S.ui.stationMode && !S.ui.tunnel && !S.ui.ticketPick && S.play.drawCount === 0 && S.destDeck.length > 0;
+    var ticketsOk = S.phase === 'play' && !S.ui.stationMode && !S.ui.tunnel && !S.ui.ticketPick && !S.play.pendingEnd && S.play.drawCount === 0 && S.destDeck.length > 0;
     return '<div class="tt-pub tt-card' + (locked ? ' locked' : '') + '">' +
       '<div class="tt-pub-hd"><span>🃏 공용 기차 카드</span>' +
         (locked ? '<button type="button" class="tt-replace" data-act="replaceOpen">🔄 5장 교체</button>' : '<span class="pill">기관차 3장↑ 나오면 5장 교체</span>') +
@@ -2094,7 +2233,6 @@
         '<div class="tt-deck">' +
           '<button type="button" class="tt-deck-card dest" data-act="tickets" aria-label="목적지 카드 3장 뽑기"' + (ticketsOk ? '' : ' style="opacity:.72"') + '>' + cardBackHTML('ticket') + '<b>' + S.destDeck.length + '</b></button>' +
           '<span class="tt-deck-lab">목적지 덱</span>' +
-          '<span class="tt-discard-chip">' + (S.play.drawCount === 0 ? '터치해 3장 뽑기' : '기차 2장 먼저') + '</span>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -2127,7 +2265,8 @@
       '</div>';
     }).join('');
     return '<div class="tt-mine tt-card">' +
-      '<div class="tt-mine-hd"><i class="dot" style="background:' + c.c + '"></i>' + esc(p.name) + '<span class="tt-turn-pill">현재 차례</span>' +
+      '<div class="tt-mine-hd"><i class="dot" style="background:' + c.c + '"></i><span class="tt-mine-nm">' + esc(p.name) + '</span><span class="tt-turn-pill">현재 차례</span>' +
+        '<span class="tt-mine-st">기차 <b>' + p.trains + '</b> · 역 <b>' + p.stationsLeft + '</b></span>' +
         '<span class="tt-score-pill">' + liveScore(S.turn) + '점</span></div>' +
       '<div class="tt-hand-meta"><span>공개 손패 · 기차 카드 <b>' + handTotal(p.hand) + '장</b></span></div>' +
       '<div class="tt-hand">' + tiles + '</div>' +
@@ -2169,6 +2308,11 @@
   }
 
   function hintText() {
+    if (S.ui.endPopup) return '종료 조건 달성 — 확인을 눌러 주세요';
+    if (S.play.pendingEnd) {
+      if (S.play.endRound) return '마지막 라운드 — 차례 넘기기 ➜ (남은 차례 ' + S.play.endRound.left + '번)';
+      return '행동을 마쳤어요 — 차례 넘기기 ➜ 를 눌러 주세요';
+    }
     if (S.ui.stationMode) return '기차역을 지을 도시를 지도에서 고르세요 (다시 누르면 취소)';
     if (S.play.drawCount === 1) return '기차 카드 1장 더 뽑기 (1/2)';
     if (S.play.endRound) return '마지막 라운드! 남은 차례 ' + S.play.endRound.left + '번';
@@ -2178,15 +2322,15 @@
 
   function barHTML() {
     var p = cur(), c = pc(S.turn);
-    var canBtn = S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick && !S.ui.claim;
+    var pending = !!S.play.pendingEnd;
+    var canBtn = S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick && !S.ui.claim && !pending;
     return '<div class="tt-bar">' +
       '<i class="bdot" style="background:' + c.c + '"></i>' +
       '<span class="bmain">' + esc(p.name) + ' 차례<span class="bhint">— ' + hintText() + '</span></span>' +
       '<span class="tt-bar-right">' +
-        '<span class="tt-bchip train">🚂 기차 <b>' + p.trains + '개</b></span>' +
-        '<span class="tt-bchip station">🏛️ 기차역 <b>' + p.stationsLeft + '개</b></span>' +
         '<button type="button" class="tt-bbtn' + (S.ui.stationMode ? ' on' : '') + '" data-act="station"' + (canBtn ? '' : ' disabled') + '>🏛️ 기차역 건설</button>' +
         '<button type="button" class="tt-bbtn" data-act="undo"' + (S.history && S.history.length && !S.ui.tunnel ? '' : ' disabled') + '>↩ 되돌리기</button>' +
+        (pending ? '<button type="button" class="tt-bbtn pri tt-pass" data-act="passTurn">차례 넘기기 ➜</button>' : '') +
       '</span>' +
     '</div>';
   }
@@ -2202,29 +2346,95 @@
     return h;
   }
 
+  /* 노선 연결 팝업 — 내 손패 카드 타일(보유·선택 수 표시, 탭 +1 / − 감소) */
+  function claimPickTilesHTML(ri) {
+    var cl = S.ui.claim; if (!cl) return '';
+    var h = cur().hand, picks = cl.picks || {};
+    var cols = claimEligibleColors(ri);
+    return cols.map(function (c) {
+      var isLoco = c === 'loco';
+      var cc = RC[c] || RC.loco;
+      var nm = isLoco ? '기관차' : cc.ko;
+      var have = h[c] || 0, n = picks[c] || 0, on = n > 0;
+      var bg = isLoco ? 'linear-gradient(180deg,#D2473E 0%,#E59B36 22%,#E7C744 44%,#5BA866 64%,#4E88D2 82%,#8A5DA5 100%)' : cc.solid;
+      return '<div class="tt-cwrap' + (on ? ' on' : '') + '">' +
+        '<button type="button" class="tt-ctile' + (on ? ' on' : '') + (isLoco ? ' loco' : '') + (have ? '' : ' none') + '" data-act="claimPick" data-c="' + c + '"' + (have ? '' : ' disabled') + ' aria-label="' + nm + ' 카드 보유 ' + have + '장, 선택 ' + n + '장"' + (on ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' +
+          '<i class="tt-ctile-bar" style="background:' + bg + '"></i>' +
+          '<span class="tt-ctile-nm">' + nm + '</span>' +
+          '<span class="tt-ctile-cnt">보유 <b>' + have + '</b></span>' +
+          '<span class="tt-ctile-sel">선택 <b>' + n + '</b></span>' +
+          '<span class="tt-ctile-chk" aria-hidden="true">✓</span>' +
+        '</button>' +
+        (on ? '<button type="button" class="tt-ctile-min" data-act="claimSub" data-c="' + c + '" aria-label="' + nm + ' 한 장 빼기">−</button>' : '') +
+      '</div>';
+    }).join('');
+  }
+  function claimStatusText(ri, info) {
+    var r = ROUTES[ri];
+    if (info.valid) {
+      var parts = [];
+      if (info.c > 0) parts.push((RC[info.card] || RC.grey).ko + ' ' + info.c + '장');
+      if (info.l > 0) parts.push('기관차 ' + info.l + '장');
+      return '✓ ' + parts.join(' + ') + ' — ' + r.n + '칸 완성! ' + (r.tunnel ? '터널 확인을 눌러 주세요' : '연결하기를 누르세요');
+    }
+    var msgs = [];
+    if (!info.oneColor) msgs.push('한 가지 색 + 기관차만 낼 수 있어요');
+    if (info.total < r.n) msgs.push(r.n + '칸 중 ' + info.total + '칸 선택 — ' + (r.n - info.total) + '장 더 고르세요');
+    else if (info.total > r.n) msgs.push('노선 칸 수(' + r.n + '칸)보다 많이 골랐어요');
+    if (r.ferry && info.loco < r.ferry) msgs.push('⛴ 페리 — 기관차 ' + r.ferry + '장 이상 필요 (지금 ' + info.loco + '장)');
+    return msgs.join(' · ') || ('노선 칸 수(' + r.n + '칸)를 맞춰 주세요');
+  }
   function claimPopHTML() {
     var cl = S.ui.claim; if (!cl) return '';
-    var r = ROUTES[cl.ri], c = RC[r.color];
+    var r = ROUTES[cl.ri], c = RC[r.color] || RC.grey;
     var badges = '';
     if (r.color === 'grey') badges += '<span class="tt-badge" style="background:#EFE8DA;border-color:#CDBFA4;color:#6B5A3E;">회색 = 아무 한 색</span>';
     else badges += '<span class="tt-badge" style="background:' + c.bg + ';border-color:' + c.ln + ';color:#3B2C1C;">' + c.ko + '</span>';
     if (r.tunnel) badges += '<span class="tt-badge tunnel">🚇 터널</span>';
     if (r.ferry) badges += '<span class="tt-badge ferry">⛴ 페리 · 기관차 ' + r.ferry + '장 필수</span>';
     if (r.pair >= 0) badges += '<span class="tt-badge dbl">이중 노선</span>';
-    var opts = cl.opts.map(function (o, k) {
-      return '<button type="button" class="tt-opt' + (cl.sel === k ? ' on' : '') + '" data-act="claimSel" data-k="' + k + '">' + optChipHTML(o) + '</button>';
-    }).join('');
-    var o = cl.opts[cl.sel];
+    var info = claimPickInfo(cl.ri, cl.picks);
     var note = r.tunnel ? '터널이에요 — 기본 카드를 내면 덱에서 3장을 뒤집어 확인해요' : (r.ferry ? '기관차 ' + r.ferry + '장을 반드시 넣어요' : '낸 카드는 버림 덱으로 가요');
-    return '<div class="tt-pop" role="dialog" aria-label="노선 연결">' +
+    return '<div class="tt-pop claim-pop" role="dialog" aria-label="노선 연결">' +
       '<div class="tt-pop-hd"><span>🛤️ 노선 연결</span><button type="button" class="x" data-act="claimCancel" aria-label="닫기">✕</button></div>' +
       '<div class="tt-route-line">' + esc(CITIES[r.ai].ko) + ' <span style="color:#B08A52;">↔</span> ' + esc(CITIES[r.bi].ko) +
         '<span style="font-size:12px;color:#8A7355;">' + r.n + '칸 · +' + ROUTE_PTS[r.n] + '점</span></div>' +
       '<div class="tt-route-line" style="gap:4px;">' + badges + '</div>' +
-      '<div class="tt-opts"><div class="tt-optlab">낼 기차 카드 고르기 (' + esc(cur().name) + ' 손패)</div><div class="tt-optrow">' + opts + '</div></div>' +
+      '<div class="tt-cpick-lab">낼 기차 카드를 직접 눌러 고르세요 <small>' + esc(cur().name) + ' 손패 · 탭 +1 · 한 가지 색 + 기관차</small></div>' +
+      '<div class="tt-cpick">' + claimPickTilesHTML(cl.ri) + '</div>' +
+      '<div class="tt-cpick-status' + (info.valid ? ' ok' : '') + '">' + claimStatusText(cl.ri, info) + '</div>' +
       '<div class="tt-pop-foot"><span class="note">' + note + '</span>' +
         '<button type="button" class="tt-pbtn" data-act="claimCancel">취소</button>' +
-        '<button type="button" class="tt-pbtn pri" data-act="claimOk">' + (r.tunnel ? '터널 확인 →' : '연결하기') + '</button>' +
+        '<button type="button" class="tt-pbtn pri" data-act="claimOk"' + (info.valid ? '' : ' disabled') + '>' + (r.tunnel ? '터널 확인 →' : '연결하기') + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* 종료 조건(남은 기차 2개 이하) 첫 달성 1회성 알림 팝업 */
+  function endPopupHTML() {
+    var ep = S.ui && S.ui.endPopup;
+    if (!ep || S.screen !== 'play') return '';
+    var byP = S.players[ep.by] || cur();
+    var remaining = remainingTurnsByPlayer();
+    var allOne = true, k, pi;
+    for (k = 0; k < S.n; k++) if ((remaining[k] || 0) !== 1) allOne = false;
+    var rows = '';
+    for (k = 0; k < S.n; k++) {
+      pi = (ep.by + k) % S.n;
+      var p = S.players[pi], c = PLAYER_COLORS[p.colorIdx] || PLAYER_COLORS[0];
+      var cnt = remaining[pi] || 0;
+      rows += '<div class="tt-endrow' + (pi === ep.by ? ' by' : '') + '">' +
+        '<i style="background:' + c.c + '"></i>' + esc(p.name) +
+        (pi === ep.by ? '<span class="tt-endtag">달성자</span>' : '') +
+        '<span class="who' + (cnt ? '' : ' zero') + '">' + (cnt ? cnt + '차례 남음' : '남은 차례 없음') + '</span></div>';
+    }
+    return '<div class="tt-endpop" role="dialog" aria-label="종료 조건 달성">' +
+      '<div class="tt-endbox">' +
+        '<div class="tt-endhd">🏁 종료 조건 달성!</div>' +
+        '<div class="tt-endsub"><b>' + esc(byP.name) + '</b> 님의 남은 기차가 <b>2개 이하</b>가 됐어요. 이제 마지막 라운드 — 지금부터 한 바퀴를 더 돈 뒤 게임이 끝나요.</div>' +
+        '<div class="tt-endlist">' + rows + '</div>' +
+        '<div class="tt-endnote">' + (allOne ? '달성자 포함 모두 1차례씩 남음' : '남은 차례는 위와 같아요') + '</div>' +
+        '<div class="tt-endfoot"><button type="button" class="tt-pbtn pri" data-act="endOk">확인</button></div>' +
       '</div>' +
     '</div>';
   }
@@ -2325,7 +2535,7 @@
         '</div>' +
         '<aside class="tt-side">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + (S.ui.ticketPick ? ticketPickPopHTML() : '') + '</aside>' +
       '</div>' +
-      barHTML() +
+      barHTML() + endPopupHTML() +
     '</div>';
   }
 
@@ -2435,6 +2645,10 @@
   function render() {
     if (!els.root) return;
     finalCache = null;
+    /* 새로고침으로 ui가 비워졌을 때도, 아직 확인하지 않은 종료 조건 팝업은 다시 보여 준다 */
+    if (S.screen === 'play' && S.phase === 'play' && S.play && S.play.pendingEnd && S.play.endRound && S.play.endRound.fresh && !S.play.endRound.acked && S.ui && S.ui.endPopup === undefined) {
+      S.ui.endPopup = { by: S.play.endRound.by };
+    }
     var html;
     if (S.screen === 'setup') html = renderSetup();
     else if (S.ui && S.ui.scorePreview) html = renderScore(true);
@@ -2499,8 +2713,11 @@
         S.ui.scorePreview = false; render(); break;
       case 'scoreNew': newGame(); break;
       case 'undo': undo(); break;
+      case 'passTurn': passTurn(); break;
+      case 'endOk': if (S.ui.endPopup) { if (S.play && S.play.endRound) S.play.endRound.acked = true; S.ui.endPopup = null; save(); render(); } break;
       /* ---- 노선 연결 / 터널 ---- */
-      case 'claimSel': if (S.ui.claim) { S.ui.claim.sel = k; render(); } break;
+      case 'claimPick': if (S.ui.claim) claimPick(S.ui.claim.ri, el.getAttribute('data-c')); break;
+      case 'claimSub': if (S.ui.claim) claimSub(S.ui.claim.ri, el.getAttribute('data-c')); break;
       case 'claimCancel': S.ui.claim = null; render(); break;
       case 'claimOk': doClaim(); break;
       case 'flip': flipTunnel(k); break;

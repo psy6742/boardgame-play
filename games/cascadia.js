@@ -983,7 +983,8 @@
   function startTurn(game) {
     game.step = 'select'; game.sel = null; game.rot = 0; game.pendingToken = null; game.tokenResolved = null;
     game.supply3Used = false; game.freeMode = null; game.replMode = null; game.notice = null;
-    game.undo = [];
+    /* v2.6: 차례를 넘긴 직후에도 「↩ 되돌리기」로 직전 플레이어의 차례로 돌아갈 수 있게 undo 스택을 유지한다
+       (새 게임은 createGame의 undo: []에서 시작) */
     if (fourSameNow(game)) game.notice = { kind: 'gold', text: '과잉 공급(4개 동일): 같은 동물 토큰 4개 → 「4개 교체」를 누른 뒤 선택지에서 고르세요.' };
   }
 
@@ -1121,7 +1122,7 @@
     if (spots.length === 0) {
       game.bag[game.pendingToken] = (game.bag[game.pendingToken] || 0) + 1;
       game.tokenResolved = 'returned'; game.step = 'done';
-      game.notice = { kind: 'ok', text: '놓을 수 있는 타일이 없어 ' + ANI[game.pendingToken].name + ' 토큰을 주머니로 돌려놓았어요. 차례 끝내기를 누르세요.' };
+      game.notice = { kind: 'ok', text: '놓을 수 있는 타일이 없어 ' + ANI[game.pendingToken].name + ' 토큰을 주머니로 돌려놓았어요. 「차례 넘기기 ➜」를 누르세요.' };
     } else {
       game.notice = { kind: 'info', text: '타일을 놓았어요. ' + ANI[game.pendingToken].name + ' 토큰을 놓을 타일을 고르세요. (' + spots.length + '곳)' };
     }
@@ -1139,8 +1140,8 @@
     if (c.keystone && c.keystone === game.pendingToken) { p.pine += 1; gain = 1; }
     game.step = 'done';
     game.notice = gain
-      ? { kind: 'gold', text: '🌰 핵심 타일에 ' + ANI[game.pendingToken].name + ' 토큰을 놓아 솔방울 +1! 차례 끝내기를 누르세요.' }
-      : { kind: 'ok', text: '동물 토큰을 놓았어요. 차례 끝내기를 눌러 주세요.' };
+      ? { kind: 'gold', text: '🌰 핵심 타일에 ' + ANI[game.pendingToken].name + ' 토큰을 놓아 솔방울 +1! 「차례 넘기기 ➜」를 누르세요.' }
+      : { kind: 'ok', text: '동물 토큰을 놓았어요. 「차례 넘기기 ➜」를 눌러 주세요.' };
     return true;
   }
   function returnToken(game) {
@@ -1149,12 +1150,14 @@
     game.bag[game.pendingToken] = (game.bag[game.pendingToken] || 0) + 1;
     game.tokenResolved = 'returned';
     game.step = 'done';
-    game.notice = { kind: 'ok', text: ANI[game.pendingToken].name + ' 토큰을 주머니로 돌려놓았어요. 차례 끝내기를 누르세요.' };
+    game.notice = { kind: 'ok', text: ANI[game.pendingToken].name + ' 토큰을 주머니로 돌려놓았어요. 「차례 넘기기 ➜」를 누르세요.' };
     return true;
   }
 
   function finishTurn(game) {
     if (game.step !== 'done' || !game.sel) return { ended: false };
+    /* v2.6: 차례 넘기기도 되돌릴 수 있는 한 단계 — 「↩ 되돌리기」로 직전 플레이어의 차례 끝 상태로 복귀 */
+    pushUndo(game);
     var p = game.players[game.turnIdx];
     p.turns += 1; game.totalTurnsDone += 1;
     var tileSlot = game.sel.tileSlot, tokenSlot = game.sel.tokenSlot;
@@ -1593,7 +1596,7 @@
     else if (g.step === 'select') hint = '오른쪽 선택지에서 타일 + 토큰 1쌍을 고르세요' + (isSolo ? ' · 덱에서 가장 먼(아래쪽) 한 쌍은 차례 끝에 제거' : '');
     else if (g.step === 'tile') hint = '점선 칸을 누르면 타일이 놓여요 · ' + cands.length + '곳 · 60°씩 회전';
     else if (g.step === 'token') hint = ANI[g.pendingToken].name + ' 토큰을 놓을 타일을 고르세요 · ' + spots.length + '곳';
-    else if (g.step === 'done') hint = isSolo ? '차례 끝내기를 누르면 다음 턴으로 넘어가요' : '차례 끝내기를 누르면 ' + nextName + '에게 패드를 넘겨요';
+    else if (g.step === 'done') hint = isSolo ? '「차례 넘기기 ➜」를 누르면 다음 턴으로 넘어가요' : '「차례 넘기기 ➜」를 누르면 ' + nextName + '에게 패드를 넘겨요';
 
     var notice = g.notice ? '<div class="cs-float cs-notice ' + (g.notice.kind || 'info') + '">' + esc(g.notice.text) + '</div>' : '';
 
@@ -1707,7 +1710,7 @@
 
     var actMain = '';
     if (g.step === 'done') {
-      actMain = '<button class="cs-endturn" data-act="end-turn"><span class="cs-et-main">차례 끝내기 ' + ic('ico-arrow') + '</span><span class="cs-et-sub">' + (isSolo ? '다음 턴으로' : '다음 플레이어 · ' + esc(nextName)) + '</span></button>';
+      actMain = '<button class="cs-endturn" data-act="end-turn"><span class="cs-et-main">차례 넘기기 ➜</span><span class="cs-et-sub">' + (isSolo ? '다음 턴으로' : '다음 플레이어 · ' + esc(nextName)) + '</span></button>';
     } else if (g.step === 'token') {
       actMain = '<button class="cs-endturn return" data-act="return-token"><span class="cs-et-main">' + ic('ico-back') + ' 토큰 놓지 않고 돌려놓기</span><span class="cs-et-sub">놓을 타일(' + spots.length + '곳)을 누르면 바로 놓여요</span></button>';
     } else if (g.step === 'tile') {
@@ -1729,7 +1732,7 @@
     var bigPick = g.step === 'tile' && !!g.sel;
 
     var side = '<aside class="cs-side">' +
-      '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : supply4Lock ? '같은 토큰 4개 — 먼저 4개 교체' : g.step === 'select' ? (isSolo ? '4쌍 중 1쌍 · 맨 아래(덱에서 가장 먼 쪽)' : '4쌍 중 1쌍을 고르세요') : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 끝내기만 남음') + '</span></div>' +
+      '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : supply4Lock ? '같은 토큰 4개 — 먼저 4개 교체' : g.step === 'select' ? (isSolo ? '4쌍 중 1쌍 · 맨 아래(덱에서 가장 먼 쪽)' : '4쌍 중 1쌍을 고르세요') : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 넘기기만 남음') + '</span></div>' +
       soloNote + supply + lockMsg +
       '<div class="cs-pairs' + (bigPick ? ' tilepick' : '') + (supply4Lock ? ' locked' : '') + '">' + pairHTML + '</div>' +
       modeBar +
@@ -2215,7 +2218,7 @@
       if (g.count === 1) saveSoloHof(g, app.result);
       app.screen = 'end'; app.modal = null; resetView(); render();
     } else if (g.count > 1) {
-      /* v2.1: 「차례 끝내기」를 누르면 「준비됐어요」 중간 창 없이 바로 다음 플레이어로 전환 */
+      /* v2.1: 「차례 넘기기」를 누르면 「준비됐어요」 중간 창 없이 바로 다음 플레이어로 전환 (v2.6: 버튼 이름 차례 넘기기 ➜ · undo는 finishTurn에서 쌓은 스냅샷으로 복귀) */
       app.screen = 'game'; app.modal = null;
       startTurn(g); resetView(); render();
     } else {

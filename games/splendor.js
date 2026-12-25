@@ -1,9 +1,9 @@
 /* 보드게임 플레이 ④ 스플렌더 v2.0 (Splendor) — 독립 게임 모듈
  * window.BG_GAMES.splendor = { title, manual, mount(container,{onHome,openManual}), newGame() }
- * 실물 덱(1단계 40 · 2단계 30 · 3단계 20) · 귀족 10종(르네상스풍 초상/문장 SVG) · 보석 토큰 6종 기준.
+ * 실물 덱(1단계 40 · 2단계 30 · 3단계 20) · 귀족 10종(르네상스풍 초상/문장 SVG) · 보석 6종 기준.
  * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  * v2.0: 통일 1줄 헤더 · 따뜻한 카드형 설정 화면 · 구매 가능 강조 · 현재 플레이어 상황판 + 상대 요약 칩 ·
- *       토큰(원형)/카드(사각) 구분 · 예약 카드 확대 · 토큰 10개 초과 시 두 가지 선택 · 귀족 방문 잔류 수정 · 전 상황 되돌리기.
+ *       보석(원형)/카드(사각) 구분 · 예약 카드 확대 · 보석 10개 초과 시 두 가지 선택 · 귀족 방문 잔류 수정 · 전 상황 되돌리기.
  */
 (function () {
   'use strict';
@@ -24,7 +24,7 @@
   /* v2.4: 화면 곳곳의 보석 아이콘도 유화 카드의 다면체 보석 SVG 하나로 통일한다 (구 원형 배지 아이콘 대체). */
   function gemSvg(c, size) { return gemFacetSvg(c, size); }
 
-  /* 다면체 보석 SVG — 유화 카드 상단 띠·비용·귀족 조건·공급처·토큰/카드·상대 요약 공용 (5색 즉시 구분 · 흰 다이아몬드는 은회색 테두리 · 황금은 다면체 금화) */
+  /* 다면체 보석 SVG — 유화 카드 상단 띠·비용·귀족 조건·공급처·보석/카드·상대 요약 공용 (5색 즉시 구분 · 흰 다이아몬드는 은회색 테두리 · 황금은 다면체 금화) */
   function gemFacetSvg(c, size) {
     var s = size || 24, g = '';
     if (c === 'white') {
@@ -830,6 +830,23 @@
 .sp-topcard .sp-cntwrap{margin-left:0;}
 .sp-topmeta{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:800;color:#8A7A62;white-space:nowrap;padding-right:2px;}
 
+/* ═══════════════════════════════════════════════════════════════════
+   v2.7 — 상단 버튼 캐스캐디아 통일 · '토큰'→'보석' 용어 통일
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* 1) 상단 헤더 버튼 3종 — 캐스캐디아(.cs-homebtn / .cs-btn)와 100% 동일 */
+.bg-sp-root .bg-hdr .bg-hbtn{height:34px;padding:0 12px;border-radius:11px;font-size:14px;font-weight:700;letter-spacing:normal;gap:6px;background:#FFFDF7;color:#33493C;border:1px solid #D9D1BD;box-shadow:0 2px 0 #E3DCC9;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;}
+.bg-sp-root .bg-hdr .bg-hbtn.bg-hhome{font-weight:800;padding:0 14px;gap:normal;border:1.5px solid #D9D1BD;background:#FFFDF7;color:#33493C;box-shadow:0 2px 0 #E3DCC9;}
+.bg-sp-root .bg-hdr .bg-hbtn:hover:not(:disabled):not(.bg-hhome){background:#FFFFFF;}
+.bg-sp-root .bg-hdr .bg-hbtn[data-bg-hdr="new"]{background:#F6E3B4;border-color:#D9B25C;color:#6A4B10;}
+.bg-sp-root .bg-hdr .bg-hbtn[data-bg-hdr="new"]:hover{background:#F6E3B4;filter:brightness(1.03);}
+.bg-sp-root .bg-hdr .bg-hbtn:active{transform:translateY(1px);box-shadow:none;}
+.bg-sp-root .bg-hic{width:1em;height:1em;display:inline-block;vertical-align:-0.14em;flex:none;}
+/* 껍데기 없이 단독 실행할 때의 폴백 헤더(.sp-top)도 같은 모양 */
+.sp-hbtn{height:34px;padding:0 12px;border-radius:11px;font-size:14px;font-weight:700;letter-spacing:normal;gap:6px;background:#FFFDF7;border:1px solid #D9D1BD;box-shadow:0 2px 0 #E3DCC9;color:#33493C;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;}
+.sp-hbtn.home{font-weight:800;padding:0 14px;border:1.5px solid #D9D1BD;}
+.sp-hbtn.gold{background:#F6E3B4;border-color:#D9B25C;color:#6A4B10;}
+.sp-hbtn:active{transform:translateY(1px);box-shadow:none;}
 `;
 
   function injectCss() {
@@ -943,7 +960,7 @@
     S.seed = seed || 0;
     S.players = players; S.bank = bank; S.decks = decks; S.open = open; S.nobles = nobles;
     S.cur = 0; S.stage = 'action'; S.turn = 1;
-    S.msg = '보석 토큰을 받거나 카드를 예약/구매하세요';
+    S.msg = '보석을 받거나 카드를 예약/구매하세요';
     save();
     render();
   }
@@ -1006,7 +1023,7 @@
 
   function clickPile(color) {
     if (S.stage !== 'action') return;
-    if (color === 'gold') { toast('황금 토큰은 카드를 예약할 때만 받을 수 있어요'); return; }
+    if (color === 'gold') { toast('황금 보석은 카드를 예약할 때만 받을 수 있어요'); return; }
     if (S.bank[color] <= 0) return;
     S.sel = null;
     var p = S.pending || { mode: 'diff', picks: {}, order: [] };
@@ -1025,7 +1042,7 @@
     render();
   }
 
-  // partial=true → 토큰 10개 한도까지만 받기(여기까지 받기)
+  // partial=true → 보석 10개 한도까지만 받기(여기까지 받기)
   function confirmTake(partial) {
     if (!pendingValid()) return;
     var p = curPlayer(), pk = S.pending;
@@ -1049,7 +1066,7 @@
       if (n) { S.bank[c] -= n; p.tokens[c] += n; got += n; }
     });
     S.pending = null;
-    S.msg = '보석 토큰 ' + got + '개를 받았어요' + (partial ? ' (10개 한도까지)' : '') + ' — 다음 차례를 위해 카드를 사거나 토큰을 정리하세요';
+    S.msg = '보석 ' + got + '개를 받았어요' + (partial ? ' (10개 한도까지)' : '') + ' — 다음 차례를 위해 카드를 사거나 보석을 정리하세요';
     afterAction();
   }
 
@@ -1078,7 +1095,7 @@
     var gotGold = false;
     if (S.bank.gold > 0) { S.bank.gold--; p.tokens.gold++; gotGold = true; }
     S.sel = null;
-    S.msg = '카드를 예약하고 황금 토큰' + (gotGold ? ' 1개를 받았어요' : '은 없어요(황금 소진)');
+    S.msg = '카드를 예약하고 황금 보석' + (gotGold ? ' 1개를 받았어요' : '은 없어요(황금 소진)');
     afterAction();
   }
 
@@ -1093,7 +1110,7 @@
     var gotGold = false;
     if (S.bank.gold > 0) { S.bank.gold--; p.tokens.gold++; gotGold = true; }
     S.sel = null;
-    S.msg = tier + '단계 덱 맨 위 카드를 예약' + (gotGold ? ' + 황금 토큰 1개' : '');
+    S.msg = tier + '단계 덱 맨 위 카드를 예약' + (gotGold ? ' + 황금 보석 1개' : '');
     afterAction();
   }
 
@@ -1105,7 +1122,7 @@
     if (!id) return;
     var card = CARDS[id];
     var pay = canPay(p, card);
-    if (!pay.ok) { toast('토큰이 부족해요 (황금 ' + pay.short + '개 부족)'); return; }
+    if (!pay.ok) { toast('보석이 부족해요 (황금 ' + pay.short + '개 부족)'); return; }
     snapshot();
     GEMS.forEach(function (c) { p.tokens[c] -= pay[c]; S.bank[c] += pay[c]; });
     p.tokens.gold -= pay.gold; S.bank.gold += pay.gold;
@@ -1219,7 +1236,7 @@
     var p = curPlayer();
     if (p.tokens[color] <= 0) return;
     p.tokens[color]--; S.bank[color]++;
-    if (totalTokens(p) <= 10) { S.msg = '토큰 10개 한도에 맞춰 반납 완료'; afterDiscard(); return; }
+    if (totalTokens(p) <= 10) { S.msg = '보석 10개 한도에 맞춰 반납 완료'; afterDiscard(); return; }
     save(); render();
   }
 
@@ -1294,6 +1311,9 @@
     root.innerHTML = renderPlay();
   }
 
+  /* v2.7 — 상단 버튼 아이콘을 캐스캐디아와 같은 SVG(책·셔플)로 통일 */
+  var HDR_BOOK_SVG = '<svg class="bg-hic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2c2.8-.8 5.4-.4 8 1.2 2.6-1.6 5.2-2 8-1.2v13.4c-2.8-.8-5.4-.4-8 1.2-2.6-1.6-5.2-2-8-1.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6.4v13.4" stroke="currentColor" stroke-width="1.8"/></svg>';
+  var HDR_SHUFFLE_SVG = '<svg class="bg-hic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4.4c4.6 0 5.6 10 10.2 10H21M3 17h4.4c1.4 0 2.4-.9 3.3-2.2M21 7h-3.4c-1.4 0-2.4.9-3.3 2.2M18.2 4.2L21 7l-2.8 2.8M18.2 14.2L21 17l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function headerHtml(showHelper) {
     // 껍데기(app.js)가 있으면 공통 1줄 헤더와 같은 마크업을 쓰고(버튼은 app.js 위임), 가운데에 '도우미 표시' 배지를 넣는다.
     var mid = (showHelper && S && S.screen === 'play') ? helperHeaderHtml() : '';
@@ -1306,17 +1326,17 @@
         '</div>' +
         mid +
         '<div class="bg-hdr-r">' +
-          '<button type="button" class="bg-hbtn" data-bg-hdr="manual">📖 설명서</button>' +
-          '<button type="button" class="bg-hbtn" data-bg-hdr="new">🔄 새 게임</button>' +
+          '<button type="button" class="bg-hbtn" data-bg-hdr="manual">' + HDR_BOOK_SVG + ' 설명서</button>' +
+          '<button type="button" class="bg-hbtn" data-bg-hdr="new">' + HDR_SHUFFLE_SVG + ' 새 게임</button>' +
         '</div>' +
       '</header>';
     }
     return '<header class="sp-top">' +
-      '<button class="sp-hbtn" data-act="home">← 홈</button>' +
+      '<button class="sp-hbtn home" data-act="home" title="홈으로">← 홈</button>' +
       '<div class="sp-brand">' + gemLogo(25) + '<b>스플렌더</b><small>Splendor</small></div>' +
       '<span class="sp-spacer"></span>' + mid + '<span class="sp-spacer"></span>' +
-      '<button class="sp-hbtn" data-act="manual">📖 설명서</button>' +
-      '<button class="sp-hbtn" data-act="newgame">🔄 새 게임</button>' +
+      '<button class="sp-hbtn" data-act="manual">' + HDR_BOOK_SVG + ' 설명서</button>' +
+      '<button class="sp-hbtn gold" data-act="newgame">' + HDR_SHUFFLE_SVG + ' 새 게임</button>' +
       '</header>';
   }
 
@@ -1504,7 +1524,7 @@
           '</aside>' +
         '</div>' +
         '<div class="sp-bottomrow">' +
-          '<div class="sp-ruleline"><span class="gic">🎲</span><span>차례마다 <b>행동 1가지</b> — 보석 3개 받기 · 같은 색 2개 · 카드 예약+황금 · 카드 구매<span class="sep">|</span>차례 끝 토큰 <b>10개까지</b> · 조건을 채우면 <b>귀족 +3점</b> · <b>15점</b> 달성 후 라운드 종료</span></div>' +
+          '<div class="sp-ruleline"><span class="gic">🎲</span><span>차례마다 <b>행동 1가지</b> — 보석 3개 받기 · 같은 색 2개 · 카드 예약+황금 · 카드 구매<span class="sep">|</span>차례 끝 보석 <b>10개까지</b> · 조건을 채우면 <b>귀족 +3점</b> · <b>15점</b> 달성 후 라운드 종료</span></div>' +
           '<button class="sp-startbtn" data-act="start">게임 시작 →</button>' +
           (saved ? '<button class="sp-resumebtn" data-act="resume">이어하기 (' + saved.n + '명 · ' + saved.turn + '턴)</button>' : '') +
         '</div>' +
@@ -1578,7 +1598,7 @@
         var cls = '';
         if (card && S.sel && S.sel.where === 'open' && S.sel.tier === lvl && S.sel.idx === i) cls += ' sel';
         if (card && S.stage === 'action') {
-          /* 카드 자체에는 '토큰만으로 살 수 있음(구매 가능)' 초록 강조만 붙인다.
+          /* 카드 자체에는 '보석만으로 살 수 있음(구매 가능)' 초록 강조만 붙인다.
              황금을 쓰면 살 수 있다는 힌트는 카드에 절대 표시하지 않는다(선택 시 하단 바에서만). */
           var cpay = canPay(p, card);
           if (cpay.ok && cpay.gold === 0 && pr.showAfford !== false) cls += ' affordable';
@@ -1600,7 +1620,7 @@
     });
     h += '</div>';
 
-    /* 상대방 요약 — 어떤 보석이 몇 개인지(토큰 수 · 카드 보너스 수) 개별 표시 */
+    /* 상대방 요약 — 어떤 보석이 몇 개인지(보석 수 · 카드 보너스 수) 개별 표시 */
     var isOver = (S.stage === 'over');
     var viewIdx = (isOver && S.viewP != null) ? S.viewP : S.cur;
     var opps = [];
@@ -1612,7 +1632,7 @@
       var tokRow = '', bonRow = '';
       ['white', 'blue', 'green', 'red', 'black', 'gold'].forEach(function (c) {
         var n = pl.tokens[c] || 0;
-        tokRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 토큰 ' + n + '개">' + gemFacetSvg(c, 14) + n + '</span>';
+        tokRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 보석 ' + n + '개">' + gemFacetSvg(c, 14) + n + '</span>';
       });
       GEMS.forEach(function (c) {
         var n = bns[c] || 0;
@@ -1624,7 +1644,7 @@
         '<span class="oname">' + esc(pl.name) + '</span>' +
         (S.first === pi ? '<span class="sp-firstbadge" title="선 플레이어"><span class="fb-crown" aria-hidden="true">👑</span>선</span>' : '') +
         '<span class="onoble">👑' + pl.nobles.length + (pl.reserved.length ? ' 📌' + pl.reserved.length : '') + '</span><span class="oscore" data-oscore="' + pi + '" style="' + (sc >= 15 ? 'background:#d18100;' : '') + '">' + sc + '점</span></div>' +
-        '<div class="opp-line" title="보유 토큰(황금 포함)"><span class="opp-lb">토큰</span>' + tokRow + '</div>' +
+        '<div class="opp-line" title="보유 보석(황금 포함)"><span class="opp-lb">보석</span>' + tokRow + '</div>' +
         '<div class="opp-line" title="개발 카드 보너스(보석별)"><span class="opp-lb">카드</span>' + bonRow + '</div>' +
         '</div>';
     });
@@ -1641,8 +1661,8 @@
       '<span class="mturn">' + (viewIdx === S.cur ? '현재 차례' : '보는 중') + '</span>' +
       '<span class="mscore' + (sc >= 15 ? ' win' : '') + '" data-score="' + viewIdx + '">' + sc + '점</span></div>';
 
-    /* 토큰 (둥근 원형 칩) */
-    h += '<div class="sp-me-box"><div class="me-lab tok">토큰</div><div class="me-chips">';
+    /* 보석 (둥근 원형 칩) */
+    h += '<div class="sp-me-box"><div class="me-lab tok">보석</div><div class="me-chips">';
     ['white', 'blue', 'green', 'red', 'black', 'gold'].forEach(function (c) {
       var n = vp.tokens[c];
       var canRet = S.stage === 'discard' && viewIdx === S.cur && n > 0;
@@ -1728,14 +1748,14 @@
         msg = (S.pending.mode === 'double' ? '같은 색 2개: ' : '서로 다른 보석: ') +
           colors.map(function (c) { return GEM_KO[c] + '×' + S.pending.picks[c]; }).join(' ') +
           (S.pending.mode === 'double' ? ' (공급처 4개 이상 확인)' : ' (' + tot + '/' + need + ')') +
-          (over ? ' · ⚠ 토큰 10개 초과 예정 (' + have + '+' + tot + '=' + (have + tot) + ')' : '');
+          (over ? ' · ⚠ 보석 10개 초과 예정 (' + have + '+' + tot + '=' + (have + tot) + ')' : '');
         if (over) {
           /* 10개를 넘을 때만: 여기까지 받기(한도까지) + 넘치게 받고 반납 두 버튼 */
           var cap = 10 - have;
           btns += '<button class="sp-btn primary" data-act="takeUpto"' + (cap > 0 && pendingValid() ? '' : ' disabled') + '>여기까지 받기 (' + Math.min(Math.max(cap, 0), tot) + '개)</button>';
           btns += '<button class="sp-btn gold" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>넘치게 받고 반납</button>';
         } else if (exact10) {
-          /* v2.5: 내 토큰 + 고른 토큰 = 딱 10개가 되는 순간 즉시 '여기까지 받기 (N개)' 단일 버튼 */
+          /* v2.5: 내 보석 + 고른 보석 = 딱 10개가 되는 순간 즉시 '여기까지 받기 (N개)' 단일 버튼 */
           btns += '<button class="sp-btn primary" data-act="takeUpto"' + (pendingValid() ? '' : ' disabled') + '>여기까지 받기 (' + tot + '개)</button>';
         } else {
           btns += '<button class="sp-btn primary" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>받기 (' + tot + '개)</button>';
@@ -1753,8 +1773,8 @@
           var paidTok = GEMS.reduce(function (a, c) { return a + pay[c]; }, 0);
           msg = card.lvl + '단계 · ' + (card.pv > 0 ? card.pv + '점 · ' : '') + GEM_KO[card.bonus] + ' 보너스 · 비용 ' +
             GEMS.filter(function (c) { return card.cost[c] > 0; }).map(function (c) { return GEM_KO[c] + card.cost[c]; }).join(' ') +
-            (pay.ok ? ' → 지불: 토큰 ' + paidTok
-              : (pRule.showGold !== false ? ' (부족: 황금 ' + pay.short + '개 부족)' : ' (토큰이 부족해요)'));
+            (pay.ok ? ' → 지불: 보석 ' + paidTok
+              : (pRule.showGold !== false ? ' (부족: 황금 ' + pay.short + '개 부족)' : ' (보석이 부족해요)'));
           /* v2.4: 황금 구매 버튼은 꽉 찬 진한 골드(goldsolid), 예약+황금은 흰 바탕 금색 아웃라인(goldoutline)으로 강약 분리.
              황금 강조는 오직 카드를 선택했을 때 하단 바에서만 — 알약 + 구매 버튼. 카드 위에는 절대 표시하지 않는다. */
           if (goldHint) btns += '<span class="sp-gold-pill">황금 ' + pay.gold + '개 사용</span>';
@@ -1764,11 +1784,11 @@
         }
       } else {
         msg = S.msg || '행동을 선택하세요 — 보석 받기 / 카드 예약 / 카드 구매';
-        btns += '<span style="font-size:11.5px;font-weight:800;color:#7b8aa4">토큰 ' + have + '/10</span>';
+        btns += '<span style="font-size:11.5px;font-weight:800;color:#7b8aa4">보석 ' + have + '/10</span>';
       }
     } else if (S.stage === 'discard') {
       var overN = have - 10;
-      msg = '토큰이 10개를 넘었어요 — 위 상황판의 토큰을 눌러 ' + overN + '개를 반납하세요 (지금 ' + have + '개)';
+      msg = '보석이 10개를 넘었어요 — 위 상황판의 보석을 눌러 ' + overN + '개를 반납하세요 (지금 ' + have + '개)';
     } else if (S.stage === 'noble') {
       msg = normRules(p.rules).autoNoble === false ? '귀족 방문 — 받을 귀족을 골라 주세요' : '귀족이 방문할 수 있어요 — 받을 귀족 1명을 골라 주세요 (나머지는 테이블에 남아요)';
     } else if (S.stage === 'nobleVisit') {
@@ -1990,25 +2010,25 @@
     '<h2>💎 스플렌더 — 규칙 요약</h2>' +
     '<p>르네상스 시대의 보석 상인이 되어 <b>개발 카드</b>를 사들이고, 카드가 주는 <b>보너스(보석)</b>로 더 비싼 카드를 싸게 사고, <b>귀족</b>의 방문을 받아 <b>가장 먼저 15점</b>을 노리는 게임입니다(2~4명, 약 30분).</p>' +
     '<h3>구성물</h3><ul>' +
-    '<li>보석 토큰 6종: 다이아몬드(흰색)·사파이어(파랑)·에메랄드(초록)·루비(빨강)·오닉스(검정) 각 7개, 황금(노랑) 5개</li>' +
+    '<li>보석 6종: 다이아몬드(흰색)·사파이어(파랑)·에메랄드(초록)·루비(빨강)·오닉스(검정) 각 7개, 황금(노랑) 5개</li>' +
     '<li>개발 카드 90장: 1단계 40장 · 2단계 30장 · 3단계 20장</li>' +
     '<li>귀족 타일 10장 (모두 3점)</li></ul>' +
-    '<h3>세팅 — 인원별 토큰·귀족 수</h3>' +
-    '<table><tr><th>인원</th><th>보석 토큰(색별)</th><th>황금</th><th>공개 귀족</th><th>카드 공개</th></tr>' +
+    '<h3>세팅 — 인원별 보석·귀족 수</h3>' +
+    '<table><tr><th>인원</th><th>보석(색별)</th><th>황금</th><th>공개 귀족</th><th>카드 공개</th></tr>' +
     '<tr><td>2명</td><td>4개</td><td>5개</td><td>3장</td><td>1·2·3단계 각 4장</td></tr>' +
     '<tr><td>3명</td><td>5개</td><td>5개</td><td>4장</td><td>1·2·3단계 각 4장</td></tr>' +
     '<tr><td>4명</td><td>7개</td><td>5개</td><td>5장</td><td>1·2·3단계 각 4장</td></tr></table>' +
-    '<p>2·3명일 때 뺀 보석 토큰은 상자에 넣어 두고 귀족 타일도 공개한 장 외에는 상자에 넣습니다. 카드는 단계별로 섞어 덱을 만들고, 각 단계 덱에서 4장씩 펼쳐 놓습니다.</p>' +
+    '<p>2·3명일 때 뺀 보석은 상자에 넣어 두고 귀족 타일도 공개한 장 외에는 상자에 넣습니다. 카드는 단계별로 섞어 덱을 만들고, 각 단계 덱에서 4장씩 펼쳐 놓습니다.</p>' +
     '<h3>차례에 할 수 있는 일 — 아래 중 정확히 1가지</h3><ol>' +
-    '<li><b>보석 토큰 받기</b>: 서로 다른 색 보석 토큰 3개를 가져옵니다. (공급처에 남은 색이 3색보다 적으면 남은 만큼만 가져옵니다.) 황금 토큰은 이 방법으로 가져올 수 없습니다.</li>' +
-    '<li><b>같은 색 2개 받기</b>: 공급처에 그 색 토큰이 <b>4개 이상</b> 있을 때만 같은 색 보석 토큰 2개를 가져옵니다. 황금은 불가.</li>' +
-    '<li><b>카드 예약 + 황금 1개</b>: 테이블에 펼쳐진 카드 1장(또는 덱 맨 위의 뒷면 카드 1장)을 손으로 가져와 보관하고, 황금 토큰 1개를 받습니다. 예약 카드는 <b>최대 3장</b>까지이며 본인만 구매할 수 있습니다. 황금 토큰이 없으면 예약만 합니다.</li>' +
-    '<li><b>개발 카드 구매</b>: 펼쳐진 카드 또는 내 예약 카드 1장을 구매합니다. 비용은 카드 왼쪽 아래에 적힌 보석 수만큼이며, 내가 가진 <b>보너스</b>만큼 그 색 토큰을 냅니다. 황금 토큰은 어떤 색 대신 쓸 수 있고 여러 개 써도 됩니다.</li></ol>' +
-    '<h3>보너스</h3><p>구매한 카드의 오른쪽 위 보석이 <b>영구 보너스</b>가 됩니다. 각 보너스는 그 색 토큰 1개와 같은 가치로, 앞으로 살 카드의 비용을 줄여 줍니다. 보너스는 없어지지 않습니다. 보너스가 비용보다 많아도 차액을 돌려받지는 않습니다.</p>' +
-    '<h3>토큰 보유 한도</h3><p>차례가 끝날 때 손에 든 토큰은 <b>황금을 포함해 10개까지</b>만 가질 수 있습니다. 넘으면 초과분을 공급처에 돌려놓습니다. (차례 중간에는 10개를 넘어도 됩니다.) 이 앱에서는 토큰을 받을 때 딱 10개가 되면 <b>‘여기까지 받기’</b>, 10개를 넘으면 <b>‘여기까지 받기’</b>(한도까지)와 <b>‘넘치게 받고 반납’</b>(받은 뒤 반납) 중 골라서 할 수 있어요.</p>' +
+    '<li><b>보석 받기</b>: 서로 다른 색 보석 3개를 가져옵니다. (공급처에 남은 색이 3색보다 적으면 남은 만큼만 가져옵니다.) 황금 보석은 이 방법으로 가져올 수 없습니다.</li>' +
+    '<li><b>같은 색 2개 받기</b>: 공급처에 그 색 보석이 <b>4개 이상</b> 있을 때만 같은 색 보석 2개를 가져옵니다. 황금은 불가.</li>' +
+    '<li><b>카드 예약 + 황금 1개</b>: 테이블에 펼쳐진 카드 1장(또는 덱 맨 위의 뒷면 카드 1장)을 손으로 가져와 보관하고, 황금 보석 1개를 받습니다. 예약 카드는 <b>최대 3장</b>까지이며 본인만 구매할 수 있습니다. 황금 보석이 없으면 예약만 합니다.</li>' +
+    '<li><b>개발 카드 구매</b>: 펼쳐진 카드 또는 내 예약 카드 1장을 구매합니다. 비용은 카드 왼쪽 아래에 적힌 보석 수만큼이며, 내가 가진 <b>보너스</b>만큼 그 색 보석을 냅니다. 황금 보석은 어떤 색 대신 쓸 수 있고 여러 개 써도 됩니다.</li></ol>' +
+    '<h3>보너스</h3><p>구매한 카드의 오른쪽 위 보석이 <b>영구 보너스</b>가 됩니다. 각 보너스는 그 색 보석 1개와 같은 가치로, 앞으로 살 카드의 비용을 줄여 줍니다. 보너스는 없어지지 않습니다. 보너스가 비용보다 많아도 차액을 돌려받지는 않습니다.</p>' +
+    '<h3>보석 보유 한도</h3><p>차례가 끝날 때 손에 든 보석은 <b>황금을 포함해 10개까지</b>만 가질 수 있습니다. 넘으면 초과분을 공급처에 돌려놓습니다. (차례 중간에는 10개를 넘어도 됩니다.) 이 앱에서는 보석을 받을 때 딱 10개가 되면 <b>‘여기까지 받기’</b>, 10개를 넘으면 <b>‘여기까지 받기’</b>(한도까지)와 <b>‘넘치게 받고 반납’</b>(받은 뒤 반납) 중 골라서 할 수 있어요.</p>' +
     '<h3>귀족 방문</h3><p>차례가 끝날 때 내가 보유한 <b>보너스</b>가 귀족 타일의 조건을 모두 충족하면 귀족이 반드시 방문합니다(거절 불가). 한 차례에 귀족은 <b>한 명만</b> 방문하며, 여러 명이 조건을 충족하면 그중 하나를 고릅니다. <b>고르지 않은(또는 방문하지 않은) 나머지 귀족은 테이블에 그대로 남아</b> 다음 차례나 다른 플레이어를 노릴 수 있습니다. 귀족은 <b>3점</b>이고, 귀족이 방문해도 다음 차례가 아니라 <b>그 차례의 끝</b>에 처리합니다.</p>' +
     '<h3>게임 종료·승리</h3><p>누군가 <b>15점 이상</b>이 되면 게임 종료가 예고됩니다. 이미 시작된 라운드를 모든 플레이어가 같은 횟수의 차례를 마칠 때까지 계속한 뒤 게임이 끝납니다. 점수가 가장 높은 사람이 승리하고, <b>동점이면 구매한 개발 카드 수가 적은 사람</b>이 승리합니다.</p>' +
-    '<div class="note">이 앱은 실물 덱(1단계 40·2단계 30·3단계 20장, 귀족 10종)을 그대로 반영했습니다. 화면에서 카드를 누르면 구매/예약을 고를 수 있고, 보석 칸을 누르면 받을 토큰을 고릅니다. 모든 상황에서 <b>↩ 되돌리기</b>가 가능해요.</div>';
+    '<div class="note">이 앱은 실물 덱(1단계 40·2단계 30·3단계 20장, 귀족 10종)을 그대로 반영했습니다. 화면에서 카드를 누르면 구매/예약을 고를 수 있고, 보석 칸을 누르면 받을 보석을 고릅니다. 모든 상황에서 <b>↩ 되돌리기</b>가 가능해요.</div>';
 
   /* ================= 마운트 ================= */
   function mount(container, opts) {

@@ -1,4 +1,4 @@
-/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.6 (Ticket to Ride: Europe) — 독립 게임 모듈
+/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.7 (Ticket to Ride: Europe) — 독립 게임 모듈
  * window.BG_GAMES['ttr-europe'] = { id, title, icon, manual, mount(container,{onHome,openManual,onNewGame}), newGame(), _debug }
  * 실물 게임판 사진(2026-12-25) 그대로: 47개 도시 · 101개 노선(도시 쌍 90 + 이중 노선 11쌍) · 목적지 46장(장거리 6 + 일반 40).
  * 아이패드 가로 1180×690(자체 1줄 헤더 포함, 스크롤 0). 진행 자동 저장 키: ttr_europe_save_v1
@@ -12,53 +12,53 @@
 
   /* ================= 1. 도시 47개 (지도 좌표는 2888×1998 기준) ================= */
   var CITIES = [
-    {ko:'암스테르담', x:895, y:652, dx:0, dy:-34, a:'middle'},
-    {ko:'앙카라', x:2535, y:1873, dx:0, dy:42, a:'middle'},
+    {ko:'암스테르담', x:895, y:652, dx:-16, dy:-28, a:'end'},
+    {ko:'앙카라', x:2535, y:1873, dx:18, dy:-16, a:'start'},
     {ko:'바르셀로나', x:571, y:1745, dx:0, dy:46, a:'middle'},
-    {ko:'베를린', x:1424, y:732, dx:-24, dy:-30, a:'end'},
+    {ko:'베를린', x:1424, y:732, dx:-24, dy:-32, a:'middle'},
     {ko:'브레스트', x:317, y:983, dx:-28, dy:8, a:'end'},
-    {ko:'브린디시', x:1574, y:1626, dx:18, dy:34, a:'start'},
-    {ko:'브뤼셀', x:829, y:789, dx:22, dy:-18, a:'start'},
-    {ko:'부쿠레슈티', x:2164, y:1353, dx:0, dy:-32, a:'middle'},
-    {ko:'부다페스트', x:1728, y:1141, dx:0, dy:44, a:'middle'},
-    {ko:'이스탄불', x:2310, y:1710, dx:16, dy:46, a:'start'},
-    {ko:'그단스크', x:1759, y:502, dx:0, dy:-32, a:'middle'},
-    {ko:'디에프', x:586, y:903, dx:-2, dy:42, a:'middle'},
+    {ko:'브린디시', x:1574, y:1626, dx:0, dy:-40, a:'middle'},
+    {ko:'브뤼셀', x:829, y:789, dx:-20, dy:-14, a:'end'},
+    {ko:'부쿠레슈티', x:2164, y:1353, dx:28, dy:-16, a:'start'},
+    {ko:'부다페스트', x:1728, y:1141, dx:-36, dy:28, a:'end'},
+    {ko:'이스탄불', x:2310, y:1710, dx:-36, dy:20, a:'end'},
+    {ko:'그단스크', x:1759, y:502, dx:28, dy:10, a:'start'},
+    {ko:'디에프', x:586, y:903, dx:-28, dy:-16, a:'end'},
     {ko:'에든버러', x:419, y:194, dx:0, dy:-34, a:'middle'},
-    {ko:'에르주룸', x:2773, y:1807, dx:0, dy:40, a:'middle'},
-    {ko:'에센', x:1133, y:683, dx:-26, dy:-20, a:'end'},
-    {ko:'프랑크푸르트', x:1084, y:881, dx:-20, dy:38, a:'end'},
-    {ko:'하르키우', x:2738, y:1018, dx:0, dy:-32, a:'middle'},
-    {ko:'코펜하겐', x:1349, y:379, dx:0, dy:-32, a:'middle'},
-    {ko:'키이우', x:2336, y:868, dx:0, dy:46, a:'middle'},
-    {ko:'리스본', x:48, y:1782, dx:16, dy:-24, a:'start'},
+    {ko:'에르주룸', x:2773, y:1807, dx:-22, dy:8, a:'end'},
+    {ko:'에센', x:1133, y:683, dx:-20, dy:12, a:'end'},
+    {ko:'프랑크푸르트', x:1084, y:881, dx:36, dy:36, a:'start'},
+    {ko:'하르키우', x:2738, y:1018, dx:20, dy:-14, a:'start'},
+    {ko:'코펜하겐', x:1349, y:379, dx:-18, dy:-16, a:'end'},
+    {ko:'키이우', x:2336, y:868, dx:24, dy:-32, a:'middle'},
+    {ko:'리스본', x:48, y:1782, dx:24, dy:-14, a:'start'},
     {ko:'런던', x:617, y:639, dx:-28, dy:4, a:'end'},
-    {ko:'마드리드', x:247, y:1711, dx:-28, dy:4, a:'end'},
-    {ko:'마르세유', x:983, y:1468, dx:0, dy:44, a:'middle'},
-    {ko:'모스크바', x:2783, y:581, dx:18, dy:6, a:'start'},
-    {ko:'팔레르모', x:1428, y:1939, dx:0, dy:42, a:'middle'},
-    {ko:'팜플로나', x:537, y:1479, dx:-26, dy:6, a:'end'},
-    {ko:'파리', x:723, y:1036, dx:-4, dy:46, a:'middle'},
+    {ko:'마드리드', x:247, y:1711, dx:-20, dy:20, a:'end'},
+    {ko:'마르세유', x:983, y:1468, dx:0, dy:54, a:'middle'},
+    {ko:'모스크바', x:2783, y:581, dx:-36, dy:-14, a:'end'},
+    {ko:'팔레르모', x:1428, y:1939, dx:0, dy:48, a:'middle'},
+    {ko:'팜플로나', x:537, y:1479, dx:-28, dy:-16, a:'end'},
+    {ko:'파리', x:723, y:1036, dx:-20, dy:36, a:'end'},
     {ko:'상트페테르부르크', x:2504, y:229, dx:16, dy:-24, a:'start'},
     {ko:'리가', x:2001, y:238, dx:22, dy:-20, a:'start'},
-    {ko:'로마', x:1327, y:1556, dx:0, dy:44, a:'middle'},
-    {ko:'로스토프나도누', x:2857, y:1177, dx:-24, dy:-14, a:'end'},
-    {ko:'사라예보', x:1785, y:1503, dx:0, dy:42, a:'middle'},
-    {ko:'세바스토폴', x:2570, y:1393, dx:-4, dy:-32, a:'middle'},
-    {ko:'스몰렌스크', x:2526, y:652, dx:22, dy:-10, a:'start'},
-    {ko:'이즈미르', x:2173, y:1935, dx:0, dy:42, a:'middle'},
-    {ko:'소치', x:2830, y:1441, dx:-4, dy:-34, a:'middle'},
+    {ko:'로마', x:1327, y:1556, dx:-22, dy:24, a:'end'},
+    {ko:'로스토프나도누', x:2857, y:1177, dx:-16, dy:-28, a:'end'},
+    {ko:'사라예보', x:1785, y:1503, dx:-20, dy:36, a:'end'},
+    {ko:'세바스토폴', x:2570, y:1393, dx:36, dy:-20, a:'start'},
+    {ko:'스몰렌스크', x:2526, y:652, dx:18, dy:34, a:'start'},
+    {ko:'이즈미르', x:2173, y:1935, dx:0, dy:48, a:'middle'},
+    {ko:'소치', x:2830, y:1441, dx:-30, dy:36, a:'end'},
     {ko:'소피아', x:1984, y:1529, dx:-24, dy:20, a:'end'},
-    {ko:'스톡홀름', x:1653, y:150, dx:-8, dy:-32, a:'middle'},
-    {ko:'베네치아', x:1305, y:1291, dx:22, dy:10, a:'start'},
-    {ko:'바르샤바', x:1896, y:710, dx:0, dy:46, a:'middle'},
-    {ko:'빈', x:1587, y:1067, dx:-16, dy:-24, a:'end'},
-    {ko:'빌뉴스', x:2226, y:639, dx:-6, dy:-30, a:'middle'},
-    {ko:'아테네', x:1926, y:1851, dx:0, dy:42, a:'middle'},
-    {ko:'카디스', x:242, y:1931, dx:0, dy:42, a:'middle'},
-    {ko:'뮌헨', x:1256, y:1014, dx:22, dy:28, a:'start'},
-    {ko:'자그레브', x:1552, y:1331, dx:24, dy:28, a:'start'},
-    {ko:'취리히', x:1067, y:1199, dx:-26, dy:26, a:'end'}
+    {ko:'스톡홀름', x:1653, y:150, dx:-28, dy:6, a:'end'},
+    {ko:'베네치아', x:1305, y:1291, dx:16, dy:-20, a:'start'},
+    {ko:'바르샤바', x:1896, y:710, dx:-36, dy:-28, a:'end'},
+    {ko:'빈', x:1587, y:1067, dx:-20, dy:36, a:'end'},
+    {ko:'빌뉴스', x:2226, y:639, dx:-36, dy:-14, a:'end'},
+    {ko:'아테네', x:1926, y:1851, dx:0, dy:54, a:'middle'},
+    {ko:'카디즈', x:242, y:1931, dx:0, dy:48, a:'middle'},
+    {ko:'뮌헨', x:1256, y:1014, dx:0, dy:-40, a:'middle'},
+    {ko:'자그레브', x:1552, y:1331, dx:20, dy:12, a:'start'},
+    {ko:'취리히', x:1067, y:1199, dx:-36, dy:36, a:'end'}
   ];
   var CITY_IX = {};
   CITIES.forEach(function (c, i) { CITY_IX[c.ko] = i; });
@@ -69,31 +69,31 @@
   var RD = [
     /* 스코틀랜드 · 잉글랜드 · 프랑스 */
     ['에든버러', '런던', 4, 'black', { dbl: 'orange' }],
-    ['런던', '암스테르담', 2, 'grey', { ferry: 2 }],
+    ['런던', '암스테르담', 2, 'grey', { ferry: 2, trim: 33 }],
     ['런던', '디에프', 2, 'grey', { dbl: 'grey', ferry: 1 }],
-    ['디에프', '브레스트', 2, 'orange'],
+    ['디에프', '브레스트', 2, 'orange', { trim: 34 }],
     ['디에프', '브뤼셀', 2, 'green'],
-    ['디에프', '파리', 1, 'purple'],
-    ['브레스트', '파리', 3, 'black'],
-    ['브레스트', '팜플로나', 4, 'purple', { via: [[340,1012],[365,1014],[405,1016],[452,1026],[484,1050],[505,1078],[522,1114],[538,1162],[548,1215],[554,1270],[558,1325],[560,1375],[554,1415],[545,1445],[540,1462]], trim: 52 }],
+    ['디에프', '파리', 1, 'purple', { trim: 44 }],
+    ['브레스트', '파리', 3, 'black', { trim: 44 }],
+    ['브레스트', '팜플로나', 4, 'purple', { via: [[350,1040],[405,1160],[462,1280],[508,1380],[528,1440]], trim: 54 }],
     /* 저지대 · 독일 */
     ['파리', '브뤼셀', 2, 'yellow', { dbl: 'red' }],
-    ['파리', '프랑크푸르트', 3, 'white', { dbl: 'orange' }],
+    ['파리', '프랑크푸르트', 3, 'white', { dbl: 'orange', trim: 35.5 }],
     ['파리', '팜플로나', 4, 'blue', { dbl: 'green', via: [[670,1180],[655,1290],[640,1370],[625,1420]], trim: 52 }],
-    ['파리', '마르세유', 4, 'grey'],
+    ['파리', '마르세유', 4, 'grey', { trim: 37 }],
     ['파리', '취리히', 3, 'grey', { tunnel: 1 }],
     ['브뤼셀', '암스테르담', 1, 'black'],
     ['브뤼셀', '프랑크푸르트', 2, 'blue'],
-    ['암스테르담', '에센', 3, 'yellow'],
-    ['암스테르담', '프랑크푸르트', 2, 'white'],
-    ['에센', '프랑크푸르트', 2, 'green'],
-    ['에센', '베를린', 2, 'blue'],
+    ['암스테르담', '에센', 3, 'yellow', { bow: -103 }],
+    ['암스테르담', '프랑크푸르트', 2, 'white', { trim: 42 }],
+    ['에센', '프랑크푸르트', 2, 'green', { bow: -49 }],
+    ['에센', '베를린', 2, 'blue', { trim: 41 }],
     ['에센', '코펜하겐', 3, 'grey', { dbl: 'grey', ferry: 1 }],
     ['프랑크푸르트', '베를린', 3, 'black', { dbl: 'red' }],
-    ['프랑크푸르트', '뮌헨', 2, 'purple'],
+    ['프랑크푸르트', '뮌헨', 2, 'purple', { bow: 34 }],
     /* 북해 · 스칸디나비아 · 발트 */
     ['코펜하겐', '스톡홀름', 3, 'yellow', { dbl: 'white' }],
-    ['스톡홀름', '상트페테르부르크', 8, 'grey', { tunnel: 1 }],
+    ['스톡홀름', '상트페테르부르크', 8, 'grey', { tunnel: 1, bow: -40, trim: 28.3 }],
     ['베를린', '그단스크', 4, 'grey'],
     ['그단스크', '바르샤바', 2, 'grey'],
     ['그단스크', '리가', 3, 'black'],
@@ -107,19 +107,19 @@
     ['빈', '부다페스트', 1, 'red', { dbl: 'white' }],
     ['빈', '자그레브', 2, 'grey'],
     ['뮌헨', '취리히', 2, 'yellow', { tunnel: 1 }],
-    ['뮌헨', '베네치아', 2, 'blue', { tunnel: 1 }],
+    ['뮌헨', '베네치아', 2, 'blue', { tunnel: 1, trim: 34.5 }],
     ['취리히', '베네치아', 2, 'green', { tunnel: 1 }],
-    ['취리히', '마르세유', 2, 'purple', { tunnel: 1 }],
+    ['취리히', '마르세유', 2, 'purple', { tunnel: 1, trim: 34.5 }],
     /* 이베리아 */
-    ['마르세유', '팜플로나', 4, 'red'],
-    ['마르세유', '바르셀로나', 4, 'grey'],
-    ['마르세유', '로마', 4, 'grey', { tunnel: 1 }],
+    ['마르세유', '팜플로나', 4, 'red', { bow: 24, trim: 25.3 }],
+    ['마르세유', '바르셀로나', 4, 'grey', { bow: 75, trim: 47.4 }],
+    ['마르세유', '로마', 4, 'grey', { tunnel: 1, via: [[1025,1425],[1080,1370],[1135,1320],[1195,1325],[1235,1365],[1255,1415],[1250,1465],[1270,1510]], trim: 56 }],
     ['팜플로나', '바르셀로나', 2, 'grey', { tunnel: 1 }],
     ['팜플로나', '마드리드', 3, 'black', { dbl: 'white', tunnel: 1 }],
-    ['바르셀로나', '마드리드', 2, 'yellow'],
-    ['마드리드', '리스본', 3, 'purple'],
-    ['마드리드', '카디스', 3, 'orange'],
-    ['리스본', '카디스', 2, 'blue'],
+    ['바르셀로나', '마드리드', 2, 'yellow', { trim: 52 }],
+    ['마드리드', '리스본', 3, 'purple', { bow: 130 }],
+    ['마드리드', '카디즈', 3, 'orange', { bow: -121 }],
+    ['리스본', '카디즈', 2, 'blue'],
     /* 이탈리아 */
     ['베네치아', '로마', 2, 'black'],
     ['베네치아', '자그레브', 2, 'grey'],
@@ -127,45 +127,45 @@
     ['로마', '팔레르모', 4, 'grey', { ferry: 1 }],
     ['브린디시', '팔레르모', 3, 'grey', { ferry: 1 }],
     ['브린디시', '아테네', 4, 'grey', { ferry: 1 }],
-    ['팔레르모', '이즈미르', 6, 'grey', { ferry: 2 }],
+    ['팔레르모', '이즈미르', 6, 'grey', { ferry: 2, trim: 46 }],
     /* 발칸 */
     ['자그레브', '부다페스트', 2, 'orange'],
-    ['자그레브', '사라예보', 3, 'red'],
+    ['자그레브', '사라예보', 3, 'red', { bow: 59 }],
     ['부다페스트', '사라예보', 3, 'purple'],
     ['부다페스트', '부쿠레슈티', 4, 'grey', { tunnel: 1 }],
     ['부다페스트', '키이우', 6, 'grey', { tunnel: 1 }],
-    ['사라예보', '소피아', 2, 'grey', { tunnel: 1 }],
-    ['사라예보', '아테네', 4, 'green'],
+    ['사라예보', '소피아', 2, 'grey', { tunnel: 1, bow: -52 }],
+    ['사라예보', '아테네', 4, 'green', { bow: 66 }],
     ['소피아', '부쿠레슈티', 2, 'grey', { tunnel: 1 }],
     ['소피아', '이스탄불', 3, 'blue'],
     ['소피아', '아테네', 3, 'purple'],
     /* 튀르키예 · 흑해 */
     ['아테네', '이즈미르', 2, 'grey', { ferry: 1 }],
-    ['이스탄불', '앙카라', 2, 'grey', { tunnel: 1 }],
+    ['이스탄불', '앙카라', 2, 'grey', { tunnel: 1, trim: 32.5 }],
     ['이스탄불', '이즈미르', 2, 'grey', { tunnel: 1 }],
     ['이스탄불', '세바스토폴', 4, 'grey', { ferry: 2 }],
-    ['부쿠레슈티', '키이우', 4, 'grey'],
+    ['부쿠레슈티', '키이우', 4, 'grey', { trim: 42 }],
     ['부쿠레슈티', '세바스토폴', 4, 'white'],
-    ['부쿠레슈티', '이스탄불', 3, 'yellow'],
-    ['세바스토폴', '로스토프나도누', 4, 'grey'],
+    ['부쿠레슈티', '이스탄불', 3, 'yellow', { trim: 32 }],
+    ['세바스토폴', '로스토프나도누', 4, 'grey', { bow: -83 }],
     ['세바스토폴', '소치', 2, 'grey', { ferry: 1 }],
     ['세바스토폴', '에르주룸', 4, 'grey', { ferry: 2 }],
-    ['로스토프나도누', '하르키우', 2, 'green'],
+    ['로스토프나도누', '하르키우', 2, 'green', { bow: 54 }],
     ['로스토프나도누', '소치', 2, 'grey'],
     ['소치', '에르주룸', 3, 'red', { tunnel: 1 }],
     ['앙카라', '이즈미르', 3, 'orange', { tunnel: 1 }],
-    ['앙카라', '에르주룸', 3, 'black'],
+    ['앙카라', '에르주룸', 3, 'black', { bow: 97 }],
     /* 우크라이나 · 러시아 */
     ['키이우', '하르키우', 4, 'grey'],
-    ['키이우', '스몰렌스크', 3, 'red'],
+    ['키이우', '스몰렌스크', 3, 'red', { bow: 61 }],
     ['키이우', '빌뉴스', 2, 'grey'],
     ['하르키우', '모스크바', 4, 'grey'],
     ['모스크바', '스몰렌스크', 2, 'orange'],
     ['모스크바', '상트페테르부르크', 4, 'white'],
-    ['스몰렌스크', '빌뉴스', 3, 'yellow'],
+    ['스몰렌스크', '빌뉴스', 3, 'yellow', { bow: 45 }],
     ['빌뉴스', '리가', 4, 'green'],
-    ['빌뉴스', '상트페테르부르크', 4, 'blue'],
-    ['리가', '상트페테르부르크', 4, 'grey']
+    ['빌뉴스', '상트페테르부르크', 4, 'blue', { trim: 32.5 }],
+    ['리가', '상트페테르부르크', 4, 'grey', { bow: 75, trim: 50 }]
   ];
 
   var ROUTES = [];
@@ -174,11 +174,11 @@
     RD.forEach(function (d) {
       var a = CITY_IX[d[0]], b = CITY_IX[d[1]], o = d[4] || {};
       if (a === undefined || b === undefined) { console.error('unknown city', d[0], d[1]); return; }
-      var base = { ai: a, bi: b, n: d[2], tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0 };
+      var base = { ai: a, bi: b, n: d[2], tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0, bow: o.bow || 0 };
       if (o.dbl) {
         var i0 = ROUTES.length;
-        var r0 = { ai: a, bi: b, n: d[2], color: d[3], tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0, pair: pairId, side: 0, mate: i0 + 1 };
-        var r1 = { ai: a, bi: b, n: d[2], color: o.dbl, tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0, pair: pairId, side: 1, mate: i0 };
+        var r0 = { ai: a, bi: b, n: d[2], color: d[3], tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0, bow: o.bow || 0, pair: pairId, side: 0, mate: i0 + 1 };
+        var r1 = { ai: a, bi: b, n: d[2], color: o.dbl, tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0, bow: o.bow || 0, pair: pairId, side: 1, mate: i0 };
         ROUTES.push(r0, r1);
         pairId++;
       } else {
@@ -193,7 +193,7 @@
   var TICKETS = [
     /* 장거리 6장 */
     { a: '코펜하겐', b: '에르주룸', pts: 21, long: 1 },
-    { a: '카디스', b: '스톡홀름', pts: 21, long: 1 },
+    { a: '카디즈', b: '스톡홀름', pts: 21, long: 1 },
     { a: '에든버러', b: '아테네', pts: 21, long: 1 },
     { a: '팔레르모', b: '모스크바', pts: 20, long: 1 },
     { a: '브레스트', b: '상트페테르부르크', pts: 20, long: 1 },
@@ -301,8 +301,15 @@
     '.tt-root *{box-sizing:border-box;}',
     '.tt-root :where(button){font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; padding:0;}',
     '.tt-root .bg-hdr{background:linear-gradient(180deg,#FFFDF8 0%,#F3E4CB 100%); border-bottom:2px solid #CDB28A; box-shadow:0 2px 10px rgba(96,68,32,.14);}',
-    '.tt-root .bg-hdr .bg-hbtn{padding:0 13px; height:34px; border-radius:11px; display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:900; letter-spacing:-.2px; white-space:nowrap; background:linear-gradient(180deg,#5C3817,#3D230B); color:#FFF7E6; border:2px solid #241304; box-shadow:0 2px 0 #1A0D03, 0 3px 8px rgba(40,20,0,.28);}',
-    '.tt-root .bg-hdr .bg-hbtn:active{transform:translateY(1px); box-shadow:0 0 0 #1A0D03;}',
+    /* v2.7 — 상단 버튼을 캐스캐디아(.cs-homebtn / .cs-btn / .cs-btn.gold / .cs-ic)와 똑같은 모양·크기·색으로 통일 */
+    '.tt-root .bg-hdr .bg-hbtn{display:inline-flex; align-items:center; justify-content:center; gap:6px; height:34px; padding:0 12px; border-radius:11px; background:#FFFDF7; border:1px solid #D9D1BD; font-weight:700; font-size:14px; letter-spacing:0; color:#33493C; white-space:nowrap; box-shadow:0 2px 0 #E3DCC9;}',
+    '.tt-root .bg-hdr .bg-hbtn:hover{background:#FFFFFF;}',
+    '.tt-root .bg-hdr .bg-hbtn.tt-gold{background:#F6E3B4; border-color:#D9B25C; color:#6A4B10;}',
+    '.tt-root .bg-hdr .bg-hbtn.tt-gold:hover{background:#F6E3B4; filter:brightness(1.03);}',
+    '.tt-root .bg-hdr .bg-hbtn.bg-hhome{display:inline-flex; align-items:center; justify-content:center; height:34px; padding:0 14px; border-radius:11px; background:#FFFDF7; border:1.5px solid #D9D1BD; font-weight:800; font-size:14px; letter-spacing:0; color:#33493C; box-shadow:0 2px 0 #E3DCC9; flex:none;}',
+    '.tt-root .bg-hdr .bg-hbtn.bg-hhome:hover{background:#FFFFFF;}',
+    '.tt-root .bg-hdr .bg-hbtn:active{transform:translateY(1px); box-shadow:none;}',
+    '.tt-hic{width:1em; height:1em; display:inline-block; vertical-align:-0.14em; flex:none;}',
     '.tt-root svg text{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif; -webkit-user-select:none; user-select:none;}',
     '.tt-card{background:#FFFDF7; border:1.5px solid #E3D3B8; border-radius:14px; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
 
@@ -386,7 +393,7 @@
     /* 지도 안 요소 */
     '.tt-map-svg .land{filter:drop-shadow(0 1px 0 rgba(120,90,40,.18));}',
     '.tt-map-svg .map-sea-lbl{font-size:40px; font-weight:800; fill:#AFA07F; letter-spacing:5px; opacity:.6; pointer-events:none;}',
-    '.tt-map-svg .map-city-lbl{font-size:31px; font-weight:900; fill:#3F2C19; letter-spacing:-.8px; paint-order:stroke; stroke:#FFF7E4; stroke-width:8.5px; stroke-linejoin:round; pointer-events:none;}',
+    '.tt-map-svg .map-city-lbl{font-size:31px; font-weight:900; fill:#3F2C19; letter-spacing:.6px; paint-order:stroke; stroke:#FFF7E4; stroke-width:8.5px; stroke-linejoin:round; pointer-events:none;}',
     '.tt-map-svg .map-city-lbl.hl{fill:#7A3400; stroke:#FFE7A0; stroke-width:11px;}',
     '.tt-map-svg .hl-ring{fill:rgba(255,176,0,.22); stroke:#FF8F00; stroke-width:9; pointer-events:none;}',
     '.tt-map-svg .hl-ring2{fill:none; stroke:#FFF6DC; stroke-width:4; pointer-events:none;}',
@@ -411,9 +418,10 @@
     '.tt-map-svg .map-compass-lbl{font-size:30px; font-weight:900; fill:#8B6A42;}',
 
     /* 오른쪽 패널 */
-    '.tt-side{flex:0 0 398px; width:398px; display:flex; flex-direction:column; gap:6px; min-height:0; position:relative;}',
+    '.tt-side{flex:0 0 406px; width:406px; display:flex; flex-direction:column; gap:6px; min-height:0; position:relative; padding:5px 6px 6px; border:2.5px solid var(--pcol,#C9A36B); border-radius:18px; box-shadow:0 3px 12px rgba(90,60,20,.12); background:rgba(255,253,247,.5);}',
     '.tt-pub{padding:7px 9px 6px; display:flex; flex-direction:column; gap:4px;}',
-    '.tt-pub-hd{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:900; color:#5B4326;}',
+    '.tt-pub-hd{display:flex; align-items:center; gap:6px; min-height:28px; font-size:12.5px; font-weight:900; color:#5B4326;}',
+    '.tt-pub-hd .tt-discard-chip{margin-left:2px;}',
     '.tt-pub-hd .pill{margin-left:auto; font-size:10.5px; font-weight:800; color:#8A6A3F; background:#FFF3DC; border:1px solid #EAD2A4; border-radius:999px; padding:1px 7px; white-space:nowrap;}',
     '.tt-replace{margin-left:auto; height:27px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:900; color:#fff; background:linear-gradient(180deg,#E8892E,#C15E12); border:1.5px solid #8F3F06; box-shadow:0 2px 0 #7A3504; white-space:nowrap; animation:ttPulseBtn 1.1s ease-in-out infinite;}',
     '@keyframes ttPulseBtn{0%,100%{box-shadow:0 2px 0 #7A3504, 0 0 0 0 rgba(232,137,46,.65)}50%{box-shadow:0 2px 0 #7A3504, 0 0 0 6px rgba(232,137,46,0)}}',
@@ -429,7 +437,7 @@
     '.tt-deck-card b{position:absolute; right:-5px; bottom:-5px; min-width:24px; height:24px; border-radius:999px; background:#FFFDF5; border:2px solid #6B4C2A; font-size:11.5px; font-weight:900; color:#4A331C; display:flex; align-items:center; justify-content:center; padding:0 4px; box-shadow:0 1px 2px rgba(0,0,0,.25); z-index:2;}',
     '.tt-cback{position:absolute; inset:0; border-radius:7px; overflow:hidden; display:block; pointer-events:none;}',
     '.tt-cback svg{width:100%; height:100%; display:block;}',
-    '.tt-deck-lab{font-size:10.5px; font-weight:900; color:#6E563A; white-space:nowrap;}',
+    '.tt-deck-lab{font-size:10.5px; font-weight:900; color:#6E563A; white-space:nowrap; margin-top:6px;}',
     '.tt-discard-chip{font-size:10px; font-weight:900; color:#7A6446; background:#F4EAD6; border:1px solid #E0CDAF; border-radius:999px; padding:0 7px; line-height:16px; white-space:nowrap;}',
     '.tt-open{display:flex; gap:5px; flex:1 1 auto; justify-content:center; padding-top:8px;}',
     '.tt-ocard{position:relative; width:44px; height:62px; border-radius:7px; border:1.5px solid #C9B48E; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; cursor:pointer; box-shadow:0 2px 0 rgba(80,50,20,.25); overflow:hidden;}',
@@ -444,8 +452,6 @@
     '.tt-ocard.loco .oc-nm{color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.45);}',
     '.tt-ocard .oc-cnt{position:absolute; right:2px; top:2px; font-size:9.5px; font-weight:900; background:#FFFDF5; border-radius:999px; padding:0 4px; color:#4A331C; display:none;}',
     '.tt-open.asked .tt-ocard:not(.empty) .oc-cnt{display:block;}',
-    '.tt-ocard.loco-locked{opacity:.5; filter:saturate(.45);}',
-    '.tt-ocard.loco-locked::after{content:"🔒"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:15px; background:rgba(40,24,8,.3); border-radius:5px;}',
 
     '.tt-opps{padding:4px 10px; display:flex; flex-direction:column; gap:2px; flex:none;}',
     '.tt-opp{display:flex; align-items:center; gap:6px; height:23px; font-size:12px; font-weight:800; color:#5B4326;}',
@@ -481,10 +487,10 @@
     '.tt-tix{flex:1 1 auto; min-height:0; padding:5px 9px 4px; display:flex; flex-direction:column; gap:4px; overflow:hidden;}',
     '.tt-tix-hd{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:900; color:#5B4326; flex:none;}',
     '.tt-tix-hd .cnt{margin-left:auto; font-size:11px; font-weight:900; color:#3E7A46; background:#E6F3E4; border:1px solid #BFDCAE; border-radius:999px; padding:1px 8px; white-space:nowrap;}',
-    '.tt-tix-scroll{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:86px; gap:5px; overflow-y:auto; overflow-x:hidden; padding:2px 2px 2px; scrollbar-width:thin; align-content:start;}',
+    '.tt-tix-scroll{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:92px; gap:6px; overflow-y:auto; overflow-x:hidden; padding:2px 2px 2px; scrollbar-width:thin; align-content:start;}',
     '.tt-tix-scroll::-webkit-scrollbar{width:6px;}',
     '.tt-tix-scroll::-webkit-scrollbar-thumb{background:#D9C7A8; border-radius:3px;}',
-    '.tt-tcard{min-width:0; height:86px; border-radius:10px; border:1.5px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F6EBDA); padding:4px 6px 4px; display:flex; flex-direction:column; gap:1px; position:relative; box-shadow:0 2px 0 rgba(90,60,20,.12); text-align:center; cursor:pointer;}',
+    '.tt-tcard{min-width:0; height:92px; border-radius:10px; border:1.5px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F6EBDA); padding:4px 6px 4px; display:flex; flex-direction:column; gap:1px; position:relative; box-shadow:0 2px 0 rgba(90,60,20,.12); text-align:center; cursor:pointer;}',
     '.tt-tcard.long{border-color:#6D8FC2; background:linear-gradient(180deg,#F4F8FF,#E4EEFA);}',
     '.tt-tcard.done{border-color:#7FB07A; background:linear-gradient(180deg,#F7FCF3,#E6F3E0);}',
     '.tt-tcard.hi{border-color:#E8892E; box-shadow:0 0 0 2.5px #FFD27A, 0 2px 0 #C07A2A;}',
@@ -493,8 +499,8 @@
     '.tt-tcard .tc-pts{font-size:15px; font-weight:900; color:#8A4E1C; line-height:1;}',
     '.tt-tcard.long .tc-pts{color:#2E5488;}',
     '.tt-tcard .tc-pts small{font-size:8px; margin-left:1px;}',
-    '.tt-tcard .tc-route{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; font-size:11.5px; font-weight:900; color:#4A331C; line-height:1.15; text-align:center; overflow:hidden;}',
-    '.tt-tcard .tc-route .tc-arrow{font-size:9px; color:#B08A52; line-height:1;}',
+    '.tt-tcard .tc-route{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11.5px; font-weight:900; color:#4A331C; line-height:1.18; text-align:center; overflow:hidden;}',
+    '.tt-tcard .tc-route .tc-arrow{font-size:12px; color:#B08A52; line-height:1;}',
     '.tt-tcard .tc-st{font-size:9.5px; font-weight:900; text-align:center; border-radius:6px; padding:1px 0; background:#F1E7D5; color:#8A7355;}',
     '.tt-tcard.done .tc-st{background:#DCEFD6; color:#2E6B37;}',
     '.tt-tix-note{flex:none; font-size:10px; font-weight:800; color:#9B8463; text-align:center;}',
@@ -619,7 +625,7 @@
     '.tt-pkcard.long .pkt{color:#3F6296;}',
     '.tt-pkcard .pkp{font-size:20px; font-weight:900; color:#8A4E1C; line-height:1;}',
     '.tt-pkcard.long .pkp{color:#2E5488;}',
-    '.tt-pkcard .pkr{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:14px; font-weight:900; color:#4A331C;}',
+    '.tt-pkcard .pkr{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; font-size:14px; font-weight:900; color:#4A331C;}',
     '.tt-pkcard .pks{font-size:11px; font-weight:900; text-align:center; border-radius:7px; padding:3px 0; background:#F1E7D5; color:#8A7355;}',
     '.tt-pkcard.on .pks{background:#FCE7BC; color:#8A4E1C;}',
 
@@ -651,7 +657,7 @@
     '.tt-icard .ic-pts{font-size:27px; font-weight:900; color:#8A4E1C; line-height:1;}',
     '.tt-icard.long .ic-pts{color:#2E5488;}',
     '.tt-icard .ic-pts small{font-size:11px; margin-left:1px;}',
-    '.tt-icard .ic-route{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; font-size:18px; font-weight:900; color:#3F2C19; line-height:1.2; text-align:center;}',
+    '.tt-icard .ic-route{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:18px; font-weight:900; color:#3F2C19; line-height:1.2; text-align:center;}',
     '.tt-icard .ic-route i{font-style:normal; font-size:13px; color:#B08A52; line-height:1;}',
     '.tt-icard .ic-state{font-size:11.5px; font-weight:900; text-align:center; border-radius:8px; padding:4px 0; background:#F1E7D5; color:#8A7355;}',
     '.tt-icard.on .ic-state{background:#FCE7BC; color:#8A4E1C;}',
@@ -676,28 +682,28 @@
     '.tt-rk.sel{border-color:#C98643; box-shadow:0 0 0 3px #F3D9A6, 0 2px 0 #C08A4C;}',
     '.tt-rk.win{border-color:#D9AE5C; background:linear-gradient(180deg,#FFFDF5,#FFF6DF);}',
     '.tt-rk-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}',
-    '.tt-rk-medal{width:24px; height:24px; border-radius:50%; background:#8E5D31; color:#fff; font-weight:900; font-size:13px; display:inline-flex; align-items:center; justify-content:center; flex:none;}',
+    '.tt-rk-medal{width:26px; height:26px; border-radius:50%; background:#8E5D31; color:#fff; font-weight:900; font-size:14px; display:inline-flex; align-items:center; justify-content:center; flex:none;}',
     '.tt-rk.win .tt-rk-medal{background:linear-gradient(180deg,#E8A84C,#C4761F);}',
-    '.tt-tag{font-size:10px; font-weight:900; border-radius:999px; padding:1px 7px; border:1px solid #E0CDB0; background:#FFF8EA; color:#8A6A3F; white-space:nowrap;}',
+    '.tt-tag{font-size:11.5px; font-weight:900; border-radius:999px; padding:1px 8px; border:1px solid #E0CDB0; background:#FFF8EA; color:#8A6A3F; white-space:nowrap;}',
     '.tt-tag.win{background:#FBE3AC; border-color:#D9AE5C; color:#7A4A10;}',
     '.tt-tag.seat{background:#FCE9D2; border-color:#E7B77D; color:#A3541A;}',
-    '.tt-rk-name{display:flex; align-items:center; gap:6px; font-size:16px; font-weight:900; color:#4A331C; margin-top:4px;}',
+    '.tt-rk-name{display:flex; align-items:center; gap:6px; font-size:17.5px; font-weight:900; color:#4A331C; margin-top:4px;}',
     '.tt-rk-name i{width:13px; height:13px; border-radius:50%; flex:none;}',
     '.tt-rk-total{display:flex; align-items:baseline; gap:3px; margin-top:2px;}',
-    '.tt-rk-total b{font-size:34px; font-weight:900; color:#6B3E0E; line-height:1;}',
-    '.tt-rk-total span{font-size:12px; font-weight:900; color:#8A6A3F;}',
-    '.tt-rk-total small{margin-left:auto; font-size:10.5px; font-weight:800; color:#A08A6A;}',
-    '.tt-rk-list{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:3px; margin-top:6px; border-top:1px dashed #E6D6BC; padding-top:5px; overflow:hidden;}',
-    '.tt-rk-item{display:flex; align-items:baseline; gap:4px; font-size:11.5px; font-weight:900; color:#5B4326;}',
+    '.tt-rk-total b{font-size:38px; font-weight:900; color:#6B3E0E; line-height:1;}',
+    '.tt-rk-total span{font-size:13px; font-weight:900; color:#8A6A3F;}',
+    '.tt-rk-total small{margin-left:auto; font-size:12px; font-weight:800; color:#A08A6A;}',
+    '.tt-rk-list{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:5px; margin-top:6px; border-top:1px dashed #E6D6BC; padding-top:6px; overflow:hidden;}',
+    '.tt-rk-item{display:flex; align-items:baseline; gap:4px; font-size:14px; font-weight:900; color:#5B4326;}',
     '.tt-rk-item .k{flex:none;}',
-    '.tt-rk-item .v{margin-left:auto; font-size:12.5px; font-weight:900; white-space:nowrap;}',
+    '.tt-rk-item .v{margin-left:auto; font-size:15.5px; font-weight:900; white-space:nowrap;}',
     '.tt-rk-item .v.plus{color:#2E7A3E;}',
     '.tt-rk-item .v.minus{color:#B03A2C;}',
     '.tt-rk-item .v.zero{color:#A08A6A;}',
-    '.tt-rk-sub{font-size:9.8px; font-weight:700; color:#93805F; line-height:1.25; margin:-1px 0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}',
+    '.tt-rk-sub{font-size:12px; font-weight:700; color:#8A7657; line-height:1.3; margin:-1px 0 3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}',
     '.tt-rk-foot{display:flex; align-items:baseline; gap:4px; border-top:1.5px solid #EADCC5; margin-top:4px; padding-top:4px;}',
-    '.tt-rk-foot span{font-size:11px; font-weight:900; color:#8A6A3F;}',
-    '.tt-rk-foot b{margin-left:auto; font-size:22px; font-weight:900; color:#6B3E0E;}',
+    '.tt-rk-foot span{font-size:12.5px; font-weight:900; color:#8A6A3F;}',
+    '.tt-rk-foot b{margin-left:auto; font-size:26px; font-weight:900; color:#6B3E0E;}',
     '.tt-score-foot{display:flex; align-items:center; gap:10px;}',
     '.tt-sf-hint{font-size:11.5px; font-weight:800; color:#8A7355;}',
     '.tt-final-btn{height:40px; padding:0 18px; border-radius:12px; font-size:14px; font-weight:900; background:#FFFDF8; border:1.5px solid #DECDB1; color:#5A4327; box-shadow:0 2px 0 #D8C5A5;}',
@@ -717,6 +723,25 @@
     '.tt-fk b{margin-left:auto; font-weight:900; white-space:nowrap;}',
     '.tt-fk.done b{color:#2E7A3E;}',
     '.tt-fk.miss b{color:#B03A2C;}',
+
+    /* v2.7 점수표 모달 */
+    '.tt-modal{position:absolute; inset:0; z-index:70; background:rgba(58,40,18,.5); display:flex; align-items:center; justify-content:center; padding:14px;}',
+    '.tt-modal-box{width:372px; max-width:96%; background:#FFFDF7; border:2px solid #C98643; border-radius:16px; box-shadow:0 16px 36px rgba(40,20,0,.4); padding:13px 16px 14px; display:flex; flex-direction:column; gap:9px;}',
+    '.tt-modal-hd{display:flex; align-items:center; gap:7px; color:#4A331C;}',
+    '.tt-modal-hd h3{margin:0; font-size:17px; font-weight:900; color:#4A331C;}',
+    '.tt-modal-ic{font-size:18px; line-height:1;}',
+    '.tt-modal-hd .x{margin-left:auto; width:28px; height:28px; border-radius:9px; border:1.5px solid #E0CDB0; background:#FFF8EA; font-size:13px; font-weight:900; color:#7A6446; flex:none;}',
+    '.tt-stbl{width:100%; border-collapse:separate; border-spacing:0; border:1.5px solid #E3D3B8; border-radius:11px; overflow:hidden; font-size:15px; font-weight:900; color:#4A331C;}',
+    '.tt-stbl th{background:#F7E7C6; color:#7A5A2E; font-size:12.5px; font-weight:900; padding:6px 12px; text-align:left; border-bottom:1.5px solid #E3D3B8;}',
+    '.tt-stbl th:last-child{text-align:right;}',
+    '.tt-stbl td{padding:5px 12px; border-bottom:1px solid #F0E5D1;}',
+    '.tt-stbl tr:last-child td{border-bottom:none;}',
+    '.tt-stbl tbody tr:nth-child(even) td{background:#FBF5E8;}',
+    '.tt-stbl td.pts{text-align:right; color:#8A4E1C; font-size:17px;}',
+    '.tt-sbonus{display:flex; flex-direction:column; gap:5px;}',
+    '.tt-sbrow{display:flex; align-items:center; gap:6px; height:36px; padding:0 11px; border-radius:10px; background:#FFF4DC; border:1.5px solid #EBD09B; font-size:14px; font-weight:900; color:#5B4326;}',
+    '.tt-sbrow b{margin-left:auto; font-size:16px; font-weight:900; color:#8A4E1C; white-space:nowrap;}',
+    '.tt-sbnote{font-size:11.5px; font-weight:800; color:#9B8463; text-align:center; line-height:1.35;}',
 
     /* 토스트 */
     '.tt-toast{position:absolute; left:50%; bottom:60px; transform:translateX(-50%); z-index:60; background:rgba(60,40,16,.94); color:#fff; padding:9px 18px; border-radius:999px; font-weight:900; font-size:13.5px; box-shadow:0 8px 20px rgba(0,0,0,.3); pointer-events:none; white-space:nowrap;}',
@@ -1680,7 +1705,7 @@
     var dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
     var ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     var off = r.pair >= 0 ? (r.side === 0 ? -1 : 1) * 15 : 0;
-    var trim = 30;
+    var trim = r.trim || 30;
     var ax = a.x + ux * trim + nx * off, ay = a.y + uy * trim + ny * off;
     var bx = b.x - ux * trim + nx * off, by = b.y - uy * trim + ny * off;
     var total = Math.hypot(bx - ax, by - ay);
@@ -1727,10 +1752,23 @@
     }
     return { x: pts[0].x, y: pts[0].y };
   }
+  function routeCurved(r) { return !!(r.via || r.bow); }
   function curveGeom(r) {
-    var raw = [{ x: CITIES[r.ai].x, y: CITIES[r.ai].y }];
-    for (var v = 0; v < r.via.length; v++) raw.push({ x: r.via[v][0], y: r.via[v][1] });
-    raw.push({ x: CITIES[r.bi].x, y: CITIES[r.bi].y });
+    var ax0 = CITIES[r.ai].x, ay0 = CITIES[r.ai].y, bx0 = CITIES[r.bi].x, by0 = CITIES[r.bi].y;
+    var raw = [{ x: ax0, y: ay0 }];
+    if (r.via) {
+      for (var v = 0; v < r.via.length; v++) raw.push({ x: r.via[v][0], y: r.via[v][1] });
+    } else if (r.bow) {
+      /* 완만한 곡선(bow): a→b 왼쪽 법선 쪽으로 bow만큼 휘는 2차 베지어를 점으로 펼친다 */
+      var bdx = bx0 - ax0, bdy = by0 - ay0, bl = Math.hypot(bdx, bdy) || 1;
+      var bcx = (ax0 + bx0) / 2 + (-bdy / bl) * 2 * r.bow, bcy = (ay0 + by0) / 2 + (bdx / bl) * 2 * r.bow;
+      var SEG = 32;
+      for (var tt = 1; tt < SEG; tt++) {
+        var uu = tt / SEG;
+        raw.push({ x: (1 - uu) * (1 - uu) * ax0 + 2 * (1 - uu) * uu * bcx + uu * uu * bx0, y: (1 - uu) * (1 - uu) * ay0 + 2 * (1 - uu) * uu * bcy + uu * uu * by0 });
+      }
+    }
+    raw.push({ x: bx0, y: by0 });
     var off = r.pair >= 0 ? (r.side === 0 ? -1 : 1) * 15 : 0;
     if (off) raw = routeOffsetPoly(raw, off);
     var pts = polyTrim(raw, r.trim || 30);
@@ -1782,7 +1820,7 @@
       if (S.owners[i] >= 0) continue;
       if (S.n <= 3 && ROUTES[i].pair >= 0 && S.owners[ROUTES[i].mate] >= 0) continue;
       var d;
-      if (ROUTES[i].via) d = distToPoly(p.x, p.y, curveGeom(ROUTES[i]).pts);
+      if (routeCurved(ROUTES[i])) d = distToPoly(p.x, p.y, curveGeom(ROUTES[i]).pts);
       else { var g = routeGeom(ROUTES[i]); d = distToSeg(p.x, p.y, g.x1, g.y1, g.x2, g.y2); }
       if (d < bestD) { bestD = d; best = i; }
     }
@@ -1808,15 +1846,20 @@
       '<circle cx="7.5" cy="15.2" r="2.4"/><circle cx="19" cy="15.2" r="2.4"/>' +
       '</g><rect x="15" y="4.7" width="4.6" height="3.4" rx=".9" fill="#fff" opacity=".55"/></svg>';
   }
+  /* 페리 기관차 실루엣 — 굴뚝·몸통·바퀴 2개만 남긴 단순한 증기기관차 (작게 줄여도 한눈에 기차) */
   function locoIco(cx, cy, scale) {
     scale = scale || 1;
     return '<g transform="translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ') scale(' + scale.toFixed(3) + ')" fill="#352A1E">' +
-      '<rect x="-19" y="-6" width="27" height="12" rx="3.5"/>' +
-      '<rect x="6" y="-12.5" width="12.5" height="16" rx="2.6"/>' +
-      '<rect x="-9" y="-12" width="5" height="7" rx="1.5"/>' +
-      '<rect x="8.5" y="-9" width="5.8" height="4" rx="1.2" fill="#FBF0D8" opacity=".85"/>' +
-      '<circle cx="-8" cy="8" r="3.2"/><circle cx="10" cy="8" r="3.2"/>' +
-      '<rect x="17" y="2" width="5" height="3.5" rx="1.2"/>' +
+      '<rect x="5.6" y="-10.8" width="7.2" height="2.6" rx="1.3"/>' +
+      '<rect x="7.2" y="-9.2" width="4" height="4.2"/>' +
+      '<rect x="-19" y="-8.6" width="11.6" height="11" rx="2.4"/>' +
+      '<rect x="-8.6" y="-5.8" width="21" height="8.2" rx="3"/>' +
+      '<circle cx="12.2" cy="-1.7" r="4.1"/>' +
+      '<path d="M12.4 2.4 L18.8 2.4 L18.8 4.8 L14.2 4.8 Z"/>' +
+      '<circle cx="-11" cy="6" r="4"/><circle cx="7.4" cy="6" r="4"/>' +
+      '<rect x="-15.6" y="-6" width="4.6" height="3.6" rx="1" fill="#FBF0D8" opacity=".9"/>' +
+      '<circle cx="-11" cy="6" r="1.35" fill="#FBF0D8" opacity=".85"/><circle cx="7.4" cy="6" r="1.35" fill="#FBF0D8" opacity=".85"/>' +
+      '<rect x="-0.6" y="-5.6" width="1.7" height="7.8" rx=".8" fill="#FBF0D8" opacity=".55"/>' +
       '</g>';
   }
 
@@ -1830,7 +1873,7 @@
     /* 검정=파스텔 슬레이트 실선 / 회색(무색)=연한 베이지 점선 틀(빛줄기 없음) / 흰색=순백+베이지 실선 */
     var hlOp = r.color === 'white' ? .7 : r.color === 'grey' ? 0 : r.color === 'black' ? .22 : .38;
     var cls = 'rt' + (clickable ? ' clickable' : '') + (selRi === ri ? ' sel' : '');
-    if (r.via) {
+    if (routeCurved(r)) {
       var cg = curveGeom(r);
       var o = '<g class="' + cls + '" data-ri="' + ri + '" data-c="' + r.color + '">';
       cg.cells.forEach(function (cell) {
@@ -1838,6 +1881,7 @@
         o += '<g transform="translate(' + cell.cx.toFixed(2) + ',' + cell.cy.toFixed(2) + ') rotate(' + cell.ang.toFixed(2) + ')">';
         o += '<rect class="rt-hit" x="' + (-sl / 2 - 7).toFixed(2) + '" y="' + (-h / 2 - 7) + '" width="' + (sl + 14).toFixed(2) + '" height="' + (h + 14) + '" rx="12"/>';
         o += '<rect class="rt-hl" x="' + (-sl / 2 - 5).toFixed(2) + '" y="' + (-h / 2 - 5) + '" width="' + (sl + 10).toFixed(2) + '" height="' + (h + 10) + '" rx="14"/>';
+        if (r.tunnel) o += '<rect class="tunnel-halo" x="' + (-sl / 2 - 8).toFixed(2) + '" y="' + (-h / 2 - 8) + '" width="' + (sl + 16).toFixed(2) + '" height="' + (h + 16) + '" rx="18" fill="none" stroke="#7A5C38" stroke-width="4.4" stroke-dasharray="14 10" stroke-linecap="round" opacity=".82"/>';
         o += '<rect x="' + (-sl / 2).toFixed(2) + '" y="' + (-h / 2) + '" width="' + sl.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
         if (hlOp > 0) o += '<rect x="' + (-sl / 2 + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, sl - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + hlOp + '"/>';
         o += '</g>';
@@ -1891,7 +1935,7 @@
     var pi = S.owners[ri];
     var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
     var h = 28;
-    if (r.via) {
+    if (routeCurved(r)) {
       var cg = curveGeom(r);
       var cs = '<g class="claimed' + (dim ? ' dim' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '">';
       cg.cells.forEach(function (cell) {
@@ -2063,6 +2107,13 @@
   }
 
   /* ================= 18. 화면 렌더 — 헤더 · 설정 ================= */
+  /* 상단 버튼 SVG — 캐스캐디아의 책(cs-ico-book)·셔플(cs-ico-shuffle)과 같은 도형 · 점수표는 표 모양 */
+  function hic(name) {
+    if (name === 'book') return '<svg class="tt-hic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2c2.8-.8 5.4-.4 8 1.2 2.6-1.6 5.2-2 8-1.2v13.4c-2.8-.8-5.4-.4-8 1.2-2.6-1.6-5.2-2-8-1.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6.4v13.4" stroke="currentColor" stroke-width="1.8"/></svg>';
+    if (name === 'shuffle') return '<svg class="tt-hic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4.4c4.6 0 5.6 10 10.2 10H21M3 17h4.4c1.4 0 2.4-.9 3.3-2.2M21 7h-3.4c-1.4 0-2.4.9-3.3 2.2M18.2 4.2L21 7l-2.8 2.8M18.2 14.2L21 17l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (name === 'table') return '<svg class="tt-hic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.6 9.4h16.8M9.4 9.4v10M14.8 9.4v10" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+    return '';
+  }
   function headerHTML() {
     return '<header class="bg-hdr tt-hdr">' +
       '<div class="bg-hdr-l">' +
@@ -2071,10 +2122,30 @@
         '<span class="bg-htitle">티켓 투 라이드: 유럽</span>' +
       '</div>' +
       '<div class="bg-hdr-r">' +
-        '<button type="button" class="bg-hbtn" data-bg-hdr="manual">📖 설명서</button>' +
-        '<button type="button" class="bg-hbtn" data-bg-hdr="new">🔄 새 게임</button>' +
+        '<button type="button" class="bg-hbtn tt-hbtn" data-act="scoreTable" aria-label="점수표 보기">' + hic('table') + ' 점수표</button>' +
+        '<button type="button" class="bg-hbtn tt-hbtn" data-bg-hdr="manual">' + hic('book') + ' 설명서</button>' +
+        '<button type="button" class="bg-hbtn tt-hbtn tt-gold" data-bg-hdr="new">' + hic('shuffle') + ' 새 게임</button>' +
       '</div>' +
     '</header>';
+  }
+
+  /* 점수표 모달 — 노선 길이별 점수(설명서 7쪽) + 남은 기차역 + 가장 긴 노선 */
+  var ROUTE_PTS_TBL = [1, 2, 3, 4, 5, 6].map(function (n) { return { n: n, pts: n === 5 ? 10 : ROUTE_PTS[n] }; });
+  function scoreTableHTML() {
+    var rows = ROUTE_PTS_TBL.map(function (x) {
+      return '<tr><td class="len">' + x.n + '칸</td><td class="pts">' + x.pts + '점</td></tr>';
+    }).join('');
+    return '<div class="tt-modal" data-act="scoreTableClose">' +
+      '<div class="tt-modal-box" role="dialog" aria-label="점수표">' +
+        '<div class="tt-modal-hd"><span class="tt-modal-ic">📊</span><h3>점수표</h3><button type="button" class="x" data-act="scoreTableClose" aria-label="닫기">✕</button></div>' +
+        '<table class="tt-stbl"><thead><tr><th>노선 길이</th><th>점수</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div class="tt-sbonus">' +
+          '<div class="tt-sbrow"><span>🏛️ 남은 기차역</span><b>1개당 +4점</b></div>' +
+          '<div class="tt-sbrow"><span>🚄 가장 긴 노선</span><b>+10점</b></div>' +
+        '</div>' +
+        '<div class="tt-sbnote">목적지 카드는 이으면 +점수 · 못 이으면 −점수 · 8칸 노선(1개)은 21점</div>' +
+      '</div>' +
+    '</div>';
   }
 
   function renderSetup() {
@@ -2211,8 +2282,8 @@
       if (!c) return '<div class="tt-ocard empty" data-open="' + i + '"></div>';
       var cc = RC[c], have = cur().hand[c] || 0;
       var bg = c === 'loco' ? '' : ('background:' + cc.solid + ';color:' + cc.ink + ';border-color:' + cc.dk + ';');
-      var lk = locoLock && c === 'loco';
-      return '<button type="button" class="tt-ocard' + (c === 'loco' ? ' loco' : '') + (lk ? ' loco-locked' : '') + '" data-act="open" data-i="' + i + '" style="' + bg + '" aria-label="공개 카드 ' + (c === 'loco' ? '기관차' : cc.ko) + (lk ? ' — 지금은 뽑을 수 없음' : '') + '"' + (lk ? ' aria-disabled="true"' : '') + '>' +
+      var lk = locoLock && c === 'loco';   /* 1장 뽑은 뒤 펼쳐진 기관차 — 흐림·자물쇠 없이 탭만 막고 안내 토스트만 */
+      return '<button type="button" class="tt-ocard' + (c === 'loco' ? ' loco' : '') + '" data-act="open" data-i="' + i + '" style="' + bg + '" aria-label="공개 카드 ' + (c === 'loco' ? '기관차' : cc.ko) + (lk ? ' — 지금은 뽑을 수 없음' : '') + '"' + (lk ? ' aria-disabled="true"' : '') + '>' +
         '<span class="oc-ic">' + trainGlyph() + '</span>' +
         '<span class="oc-nm">' + (c === 'loco' ? '기관차' : cc.ko) + '</span>' +
         (have > 0 ? '<span class="oc-cnt">' + have + '</span>' : '') +
@@ -2221,13 +2292,13 @@
     var ticketsOk = S.phase === 'play' && !S.ui.stationMode && !S.ui.tunnel && !S.ui.ticketPick && !S.play.pendingEnd && S.play.drawCount === 0 && S.destDeck.length > 0;
     return '<div class="tt-pub tt-card' + (locked ? ' locked' : '') + '">' +
       '<div class="tt-pub-hd"><span>🃏 공용 기차 카드</span>' +
+        '<span class="tt-discard-chip">버림 ' + S.trainDiscard.length + '장</span>' +
         (locked ? '<button type="button" class="tt-replace" data-act="replaceOpen">🔄 5장 교체</button>' : '<span class="pill">기관차 3장↑ 나오면 5장 교체</span>') +
       '</div>' +
       '<div class="tt-pub-row">' +
         '<div class="tt-deck">' +
           '<button type="button" class="tt-deck-card' + (locked ? ' locked' : '') + '" data-act="deck" aria-label="기차 덱에서 1장 뽑기">' + cardBackHTML('train') + '<b>' + S.trainDeck.length + '</b></button>' +
           '<span class="tt-deck-lab">기차 덱</span>' +
-          '<span class="tt-discard-chip">버림 ' + S.trainDiscard.length + '장</span>' +
         '</div>' +
         '<div class="tt-open' + (locked ? ' locked' : '') + '">' + open + '</div>' +
         '<div class="tt-deck">' +
@@ -2527,13 +2598,14 @@
     else if (S.ui.stationCity !== undefined && S.ui.stationCity !== null) pops = stationPopHTML();
     var hiId = (S.ui && S.ui.tixHi !== undefined && S.ui.tixHi !== null) ? S.ui.tixHi : null;
     var hl = hiId !== null ? TICKETS[hiId] : null;
+    var curCol = pc(S.turn);
     return '<div class="tt-play">' +
       '<div class="tt-main">' +
         '<div class="tt-mapwrap">' +
           '<div class="tt-mapbox">' + buildMapSVG({ interactive: true, stationMode: !!S.ui.stationMode, hl: hl }) + pops + zoomCtlHTML() + '</div>' +
           '<div class="tt-legend">' + legendHTML() + '</div>' +
         '</div>' +
-        '<aside class="tt-side">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + (S.ui.ticketPick ? ticketPickPopHTML() : '') + '</aside>' +
+        '<aside class="tt-side" style="--pcol:' + curCol.c + '">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + (S.ui.ticketPick ? ticketPickPopHTML() : '') + '</aside>' +
       '</div>' +
       barHTML() + endPopupHTML() +
     '</div>';
@@ -2657,7 +2729,7 @@
     else html = renderPlay();
     var overlay = '';
     if (S.ui && S.ui.finalFor !== undefined && S.ui.finalFor !== null) overlay = finalBoardHTML(S.ui.finalFor);
-    els.root.innerHTML = headerHTML() + html + overlay + revealHTML() +
+    els.root.innerHTML = headerHTML() + html + overlay + ((S.ui && S.ui.scoreTable) ? scoreTableHTML() : '') + revealHTML() +
       '<div id="ttToast" class="tt-toast"' + (toastText ? '' : ' hidden') + '>' + esc(toastText || '') + '</div>';
     rerenderToast();
     applyMapZoom();
@@ -2705,6 +2777,13 @@
       case 'zoomIn': zoomMapBy(1.35); break;
       case 'zoomOut': zoomMapBy(1 / 1.35); break;
       case 'zoomReset': resetMapZoom(); applyMapZoom(); break;
+      case 'scoreTable':
+        S.ui = S.ui || {};
+        S.ui.scoreTable = true;
+        render(); break;
+      case 'scoreTableClose':
+        if (S.ui) S.ui.scoreTable = false;
+        render(); break;
       case 'score':
         S.ui.scorePreview = true;
         S.ui.scoreSel = null;
@@ -2757,6 +2836,7 @@
     }
     var el = tgt.closest('[data-act]');
     if (el) {
+      if (el.classList && el.classList.contains('tt-modal') && tgt !== el) return;  /* 모달 안쪽 클릭은 유지, 바깥 덮개만 닫기 */
       if (el.disabled) return;
       act(el.getAttribute('data-act'), el, e);
       return;
@@ -2790,6 +2870,7 @@
     if (!els.root || !els.root.isConnected) return;
     if (e.key === 'Escape') {
       if (revealCard) { hideReveal(); return; }
+      if (S.ui && S.ui.scoreTable) { S.ui.scoreTable = false; render(); return; }
       if (S.ui.finalFor !== undefined && S.ui.finalFor !== null) { S.ui.finalFor = null; render(); }
       else if (S.ui.claim) { S.ui.claim = null; render(); }
       else if (S.ui.ticketPick) { cancelTicketPick(); }

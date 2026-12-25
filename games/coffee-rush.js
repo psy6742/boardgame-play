@@ -305,6 +305,9 @@
       endReasons: [],
       endNotice: null,          // v2.6: 종료 조건(더미 소진·싫어요 5장)을 처음 달성한 순간의 1회성 알림 팝업 { by: seat }
       phase: 'place',
+      prepReady: false,         // v2.7: 「카페 준비」 팝업 확인 전
+      openReady: false,         // v2.7: 배치 완료 후 「카페 오픈」 팝업 대기
+      cookieNotice: null,       // v2.7: 스페셜티 메뉴 완성 🍪+1 알림 팝업
       placement: { order: order, pos: 0, pending: null },
       turn: null,
       finalSeat: null,
@@ -347,6 +350,41 @@
     return out;
   }
   function queueCount(p) { return p.queue[0].length + p.queue[1].length + p.queue[2].length + p.queue[3].length; }
+
+  function collectedCount() {
+    var t = S && S.turn; if (!t) return 0;
+    var n = 0; for (var k in t.collected) n += t.collected[k];
+    return n;
+  }
+
+  /* v2.7 — 「이동 마치기」 버튼 삭제: 재료를 담거나 시간의 흐름을 누르는 순간이 이동의 끝이 된다 */
+  function canEndMove() {
+    var t = S.turn, p = S.players[S.current];
+    if (t.pawnIdx === null) return { ok: false, msg: '움직일 말을 먼저 고르세요' };
+    if (t.stepsTaken < 1) return { ok: false, msg: '이동은 필수예요 — 1칸 이상 움직여 주세요' };
+    if (pawnOnOther(p, t.pawnIdx)) return { ok: false, msg: '다른 말이 있는 칸에서는 멈출 수 없어요 — 한 칸 더 이동하거나 🍪 쿠키를 쓰세요' };
+    return { ok: true };
+  }
+  function applyMoveEnd() {
+    var t = S.turn, p = S.players[S.current];
+    var lastG = t.stepGains[t.stepGains.length - 1];
+    if (activeUpSet(p).dest2 && lastG && !lastG.skipped) {
+      addGain(lastG.gain, +1);
+      lastG.gain.tags.push('도착점×2');
+      lastG.final = true;
+    }
+    t.step = 3;
+    if (collectedCount() === 0) t.step = 4;
+  }
+  function endMove() {
+    var t = S.turn;
+    if (t.step !== 2) return true;
+    var chk = canEndMove();
+    if (!chk.ok) { flash(chk.msg); render(); return false; }
+    pushUndo();
+    applyMoveEnd();
+    return true;
+  }
 
   function startTurn() {
     var p = S.players[S.current];
@@ -437,10 +475,13 @@
     S.placement.pos++;
     var msg = p.name + (p.pawns.length > 1 ? ' ' + (pd.pawnIdx + 1) + '번째 말' : ' 말') + ' → ' + ING[pd.ing].name + ' 토큰을 컵 ' + (cupIdx + 1) + '에 담았어요';
     if (S.placement.pos >= S.placement.order.length) {
+      /* v2.7: 배치가 끝나면 바로 시작하지 않고 「카페 오픈」 팝업을 띄운 뒤 첫 차례 */
       S.phase = 'play';
       S.current = S.startSeat;
       startTurn();
-      flash('초기 배치 완료! ' + S.players[S.current].name + '부터 차례를 시작합니다');
+      S.openReady = true;
+      flashMsg = null;
+      if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
     } else {
       flash(msg);
     }
@@ -547,33 +588,21 @@
     flash('🦘 첫 이동 점프! 첫 칸 재료를 받지 않고 한 번 더 이동할 수 있어요 (+1칸)');
     render();
   }
-  function finishMove() {
-    var t = S.turn, p = S.players[S.current];
-    if (S.phase !== 'play' || t.step !== 2) return;
-    if (t.stepsTaken < 1) { flash('이동은 필수예요 — 1칸 이상 움직여 주세요'); render(); return; }
-    if (pawnOnOther(p, t.pawnIdx)) { flash('다른 말이 있는 칸에서는 멈출 수 없어요 — 한 칸 더 이동하거나 🍪 쿠키를 쓰세요'); render(); return; }
-    pushUndo();
-    var lastG = t.stepGains[t.stepGains.length - 1];
-    if (activeUpSet(p).dest2 && lastG && !lastG.skipped) {
-      addGain(lastG.gain, +1);
-      lastG.gain.tags.push('도착점×2');
-      lastG.final = true;
-    }
-    t.step = 3;
-    render();
-  }
+
 
   /* ---------- 재료 담기 ---------- */
   function addToCup(cupIdx) {
     var t = S.turn, p = S.players[S.current];
-    if (S.phase !== 'play' || t.step !== 3) return;
+    if (S.phase !== 'play' || (t.step !== 2 && t.step !== 3)) return;
     var ing = t.selectedIng;
     if (!ing) { flash('먼저 담을 재료 칩을 누른 뒤 컵을 눌러 주세요'); render(); return; }
     if (!(t.collected[ing] > 0)) return;
+    if (t.step === 2) { if (!endMove()) return; }
     pushUndo();
     p.cups[cupIdx].push(ing);
     t.collected[ing]--;
     if (t.collected[ing] <= 0) { delete t.collected[ing]; t.selectedIng = null; }
+    if (collectedCount() === 0) { t.step = 4; t.selectedIng = null; }
     render();
   }
   function emptyCup(cupIdx) {
@@ -585,16 +614,7 @@
     flash('컵 ' + (cupIdx + 1) + '을 비웠어요 — 재료는 공급처로 돌아갔어요');
     render();
   }
-  function finishFill() {
-    var t = S.turn;
-    if (S.phase !== 'play' || t.step !== 3) return;
-    var left = 0;
-    Object.keys(t.collected).forEach(function (k) { left += t.collected[k]; });
-    pushUndo();
-    t.collected = {}; t.selectedIng = null; t.step = 4;
-    flash(left > 0 ? '담지 않은 재료 ' + left + '개는 공급처로 돌아갔어요 — 4. 주문 처리로' : '컵에 재료를 다 담았어요 — 4. 주문 처리로');
-    render();
-  }
+
 
   /* ---------- 주문 처리 ---------- */
   function matchingCups(p, card) {
@@ -609,7 +629,8 @@
   }
   function processOrder(slot, idx, cupIdx) {
     var t = S.turn, p = S.players[S.current];
-    if (S.phase !== 'play' || t.step !== 4) return;
+    /* v2.7: 재료를 다 담아 collected 가 비었을 때만 주문 처리 가능 */
+    if (S.phase !== 'play' || t.step < 4 || collectedCount() > 0) return;
     var card = p.queue[slot] && p.queue[slot][idx];
     if (!card) return;
     if (matchingCups(p, card).indexOf(cupIdx) < 0) return;
@@ -619,14 +640,14 @@
     p.queue[slot].splice(idx, 1);
     p.likes++; t.processed++;
     var msg = '✅ ' + T.name + ' 완성! 👍 좋아요 +1';
-    if (T.sp) { p.cookies++; msg += ' · ★S 스펙셜티 🍪 쿠키 +1'; }
+    if (T.sp) { p.cookies++; msg += ' · ★S 스페셜티 🍪 쿠키 +1'; S.cookieNotice = { name: T.name, by: S.current }; }
     flash(msg + ' (이번 차례 처리 ' + t.processed + '장)');
     render();
   }
   /* 카드 본체를 탭하면 처리 — 일치하는 컵이 여러 개면 선택 팝업 */
   function onProcessCard(slot, idx) {
     var t = S.turn, p = S.players[S.current];
-    if (S.phase !== 'play' || t.step !== 4) return;
+    if (S.phase !== 'play' || t.step < 4 || collectedCount() > 0) return;
     var card = p.queue[slot] && p.queue[slot][idx];
     if (!card) return;
     var matches = matchingCups(p, card);
@@ -650,12 +671,30 @@
     pickCup = null;
     render();
   }
-  function finishOrders() {
+
+
+  /* ---------- 시간의 흐름 ---------- */
+  /* ---------- 시간의 흐름 (v2.7 — 남는 유일한 단계 버튼: 이동 마무리 · 주문 쇄도 · 대기열 밀기) ---------- */
+  function doTimeFlow(skipPush, leadMsg) {
     var t = S.turn;
-    if (S.phase !== 'play' || t.step !== 4) return;
-    pushUndo();
+    if (S.phase !== 'play' || !t) return;
+    var msgs = [];
+    if (leadMsg) msgs.push(leadMsg);
+    if (t.step <= 2) {
+      var chk = canEndMove();
+      if (!chk.ok) { flash(chk.msg); render(); return; }
+    }
+    if (!skipPush) pushUndo();
+    if (t.step <= 2) applyMoveEnd();
+    if (t.step === 3) {
+      var leftN = collectedCount();
+      if (leftN > 0) msgs.push('담지 않은 재료 ' + leftN + '개는 공급처로 돌아갔어요');
+      t.collected = {}; t.selectedIng = null;
+      t.step = 4;
+    }
+    var p = S.players[S.current];
+    /* 주문 쇄도 — 처리한 주문 1장마다 왼쪽 두 플레이어(2인은 상대)가 덱에서 1장씩 */
     var K = t.processed;
-    var msg = '';
     if (K > 0) {
       var n = S.n;
       var recipients = (n === 2) ? [(S.current + 1) % n] : [(S.current + 1) % n, (S.current + 2) % n];
@@ -668,26 +707,12 @@
       }
       if (short) setClosed('deck');
       var names = recipients.map(function (s) { return S.players[s].name; }).join('·');
-      msg = '주문 쇄도! 처리한 ' + K + '장만큼 ' + names + '이(가) 1번 대기열에 카드 ' + K + '장씩 받았어요';
-      if (short) msg += ' · 덱이 부족해 시작 토큰이 CLOSED로 뒤집혔어요';
+      msgs.push('주문 쇄도! 처리한 ' + K + '장만큼 ' + names + '이(가) 1번 대기열에 카드 ' + K + '장씩 받았어요');
+      if (short) msgs.push('덱이 부족해 시작 토큰이 CLOSED로 뒤집혔어요');
     }
-    t.step = 5;
-    /* v2.1: 「주문 처리 마치기 → 5. 시간의 흐름」 버튼을 누르면 5단계를 따로 누를 필요 없이 바로 시간의 흐름을 실행한다. */
-    doTimeFlow(true, msg);
-  }
-
-  /* ---------- 시간의 흐름 ---------- */
-  function doTimeFlow(skipPush, leadMsg) {
-    var t = S.turn;
-    if (S.phase !== 'play' || t.step !== 5) return;
-    if (!skipPush) pushUndo();
-    var p = S.players[S.current];
     var missed = p.queue[3].slice();
-    var msgs = [];
-    if (leadMsg) msgs.push(leadMsg);
     if (missed.length > 0) {
       p.dislikes += missed.length;
-      // v2.0: 쿠키는 ★S 스페셜티 메뉴 완성 시에만 +1 (시작 쿠키 0개 · 놓친 주문 쿠키 지급 없음)
       msgs.push('주문 ' + missed.length + '장이 밀려 👎 싫어요 +' + missed.length);
       if (p.dislikes >= 5) setClosed('dislike');
     }
@@ -765,21 +790,23 @@
    *  5. 통일 1줄 헤더 · 화면 그리기 — 설정
    * ------------------------------------------------------------------ */
 
-  var COFFEE_ICON_SVG = '<svg class="cr-hcof" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">' +
+  var COFFEE_ICON_SVG = '<svg class="cr-hcof" width="27" height="27" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M3.4 9.4 H14.8 V14 A4.6 4.6 0 0 1 10.2 18.6 H8 A4.6 4.6 0 0 1 3.4 14 Z" fill="#FFF8EC" stroke="#8E5F3D" stroke-width="1.7" stroke-linejoin="round"/>' +
     '<path d="M14.8 10.8 H16.8 A2.4 2.4 0 0 1 16.8 15.4 H14.8" fill="none" stroke="#8E5F3D" stroke-width="1.7"/>' +
     '<path d="M7.4 7 C 6.4 6, 8 5.2, 7 3.8 M11 7 C 10 6, 11.6 5.2, 10.6 3.8" fill="none" stroke="#C9A47E" stroke-width="1.5" stroke-linecap="round"/>' +
     '<path d="M2.8 20.6 H16" stroke="#C9A47E" stroke-width="1.7" stroke-linecap="round"/>' +
     '</svg>';
 
-  /* 통일 1줄 헤더 — 왼쪽: ← 홈 + 커피 아이콘 + 커피 러시 : 겨울 / 오른쪽: 📖 설명서 + 🔄 새 게임 */
+  /* v2.7 통일 1줄 헤더 — 캐스캐디아(cascadia.js)와 100% 같은 버튼 3종: ← 홈 · 설명서 · 새 게임 */
+  var CR_IC_BOOK = '<svg class="cr-hic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2c2.8-.8 5.4-.4 8 1.2 2.6-1.6 5.2-2 8-1.2v13.4c-2.8-.8-5.4-.4-8 1.2-2.6-1.6-5.2-2-8-1.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6.4v13.4" stroke="currentColor" stroke-width="1.8"/></svg>';
+  var CR_IC_SHUFFLE = '<svg class="cr-hic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4.4c4.6 0 5.6 10 10.2 10H21M3 17h4.4c1.4 0 2.4-.9 3.3-2.2M21 7h-3.4c-1.4 0-2.4.9-3.3 2.2M18.2 4.2L21 7l-2.8 2.8M18.2 14.2L21 17l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function headerHTML() {
     return '<div class="cr-header">' +
-      '<button type="button" class="cr-hbtn cr-hhome" data-act="home">← 홈</button>' +
-      '<span class="cr-hbrand">' + COFFEE_ICON_SVG + '<span class="cr-htitle">커피 러시 : 겨울</span></span>' +
+      '<button type="button" class="cr-homebtn" data-act="home" title="홈으로">← 홈</button>' +
+      '<span class="cr-brand">' + COFFEE_ICON_SVG + '<b>커피 러시 : 겨울</b></span>' +
       '<span class="cr-hgap"></span>' +
-      '<button type="button" class="cr-hbtn" data-act="manual">📖 설명서</button>' +
-      '<button type="button" class="cr-hbtn" data-act="newgame">🔄 새 게임</button>' +
+      '<button type="button" class="cr-hbtn" data-act="manual">' + CR_IC_BOOK + ' 설명서</button>' +
+      '<button type="button" class="cr-hbtn gold" data-act="newgame">' + CR_IC_SHUFFLE + ' 새 게임</button>' +
       '</div>';
   }
 
@@ -883,7 +910,7 @@
       '</div>' +
       '<div class="cr-sfoot">' +
         '<div class="cr-snote">기본 컵 3개 · 맞춤 규칙으로 플레이어별 <b>컵 4개</b> 사용 가능 (어린이 규칙은 사용하지 않아요) · 시작 쿠키 <b>0개</b></div>' +
-        '<button type="button" class="cr-bigbtn" data-act="startgame"' + (upCount === 4 ? '' : ' disabled') + '>☕ 카페 오픈! <small>게임 시작</small></button>' +
+        '<button type="button" class="cr-bigbtn" data-act="startgame"' + (upCount === 4 ? '' : ' disabled') + '>☕ 게임 시작 <small>카페 준비부터</small></button>' +
       '</div>' +
       flashHTML() +
       '</div>';
@@ -922,9 +949,7 @@
     var isPlace = S.phase === 'place';
     var t = S.turn;
     var cur = S.players[S.current];
-    var reach = {};
     var showMove = (!isPlace && S.phase === 'play' && t && t.step === 2);
-    if (showMove && t.pawnIdx !== null) reach = bfsReach(cur, t.pawnIdx, t.stepsLeft);
 
     var cells = '';
     for (var r = 0; r < 4; r++) {
@@ -933,25 +958,20 @@
         var def = ING[ing];
         var occ = occAt(r, c);
         var cls = 'cr-cell ing-' + ing + (def.spec ? ' spec' : '');
-        var dist = reach[r + '-' + c];
-        var passLb = '';
-        var clickable = false;
 
         if (isPlace) {
           if (S.placement.pending) {
             if (S.placement.pending.r === r && S.placement.pending.c === c) cls += ' cr-from';
-          } else if (occ.length === 0) { cls += ' cr-canplace'; clickable = true; }
+          } else if (occ.length === 0) { cls += ' cr-canplace'; }
         } else if (showMove) {
+          /* v2.7: 게임말을 눌러도 「이동 가능 칸 네모 · 숫자」 효과는 그리지 않는다 */
           var ownHere = cur.pawns.findIndex(function (pw) { return pw.r === r && pw.c === c; });
           if (t.pawnIdx === null) {
-            if (ownHere >= 0) { cls += ' cr-pick'; clickable = true; }
+            if (ownHere >= 0) cls += ' cr-pick';
           } else {
             var isFrom = (cur.pawns[t.pawnIdx].r === r && cur.pawns[t.pawnIdx].c === c);
             if (isFrom) cls += ' cr-from';
-            if (dist && dist === 1 && isValidTarget(cur, t.pawnIdx, r, c)) { cls += ' cr-can'; clickable = true; }
-            else if (dist) cls += ' cr-reach';
-            if (dist && occ.length > 0 && !isFrom) passLb = '<span class="cr-passlb">통과</span>';
-            if (t.stepsTaken === 0 && ownHere >= 0 && ownHere !== t.pawnIdx) { cls += ' cr-pick'; clickable = true; }
+            if (t.stepsTaken === 0 && ownHere >= 0 && ownHere !== t.pawnIdx) { cls += ' cr-pick'; }
           }
         }
 
@@ -974,8 +994,6 @@
           '<span class="cr-ingic">' + ingIcon(ing, 50) + '</span>' +
           '<span class="cr-ingnm">' + def.name + '</span>' +
           pawns +
-          (dist ? '<span class="cr-dist">' + dist + '</span>' : '') +
-          passLb +
           '</button>';
       }
     }
@@ -1013,62 +1031,47 @@
       return '<div class="cr-panel cr-status">' +
         '<div class="cr-status-line"><span class="cr-curbadge pc' + pl.color + '"><i></i>' + esc(pl.name) + '</span>' +
         '<span class="cr-hint">' + hint0 + '</span></div>' +
-        '<div class="cr-actions">' + undoBtnHTML() +
-        '<span class="cr-place-note">' + (pd ? '컵을 누르는 즉시 그 컵에 담겨요' : '말을 놓은 뒤 원하는 컵에 직접 담아요 · 이미 말이 있는 칸에는 놓을 수 없어요') + '</span></div>' +
-        '<div class="cr-legend">' + (flashMsg ? '<span class="cr-flashline">📣 ' + esc(flashMsg) + '</span>' : '시작 플레이어의 왼쪽 사람부터 돌고, 시작 플레이어가 마지막에 놓아요' + (S.n === 2 ? ' · 2인은 번갈아 말 2개씩' : '')) + '</div>' +
+        '<div class="cr-actions">' + undoBtnHTML() + '</div>' +
         '</div>';
     }
 
-    var hint = '', acts = '', legend = '';
     if (S.phase === 'end') {
-      /* v2.6: 종료 조건 달성 팝업을 기다리는 마지막 차례 화면(정적) */
       return '<div class="cr-panel cr-status">' +
         '<div class="cr-status-line"><span class="cr-curbadge pc' + p.color + '"><i></i>' + esc(p.name) + '</span>' +
         '<span class="cr-hint"><b>마지막 라운드 종료</b> — 확인을 누르면 결산 화면으로 넘어가요</span></div>' +
-        '<div class="cr-legend">시작 토큰이 CLOSED로 뒤집혔어요 — 모든 플레이어가 이번 라운드 차례를 마쳤어요</div>' +
+        '<div class="cr-actions">' + undoBtnHTML() + '</div>' +
         '</div>';
     }
+
     var standing = (t.pawnIdx !== null && t.stepsTaken > 0) ? pawnOnOther(p, t.pawnIdx) : false;
+    var tfBtn = '<button type="button" class="cr-btn primary cr-tfbtn" data-act="timeflow">🕒 시간의 흐름</button>';
+    var hint = '', acts = '';
 
     if (t.step === 1) {
-      hint = '<b>1. 업그레이드</b> — 타일 1개 활성화 (선택)';
-      acts = '<button type="button" class="cr-btn ghost" data-act="skip1">건너뛰고 2. 이동 →</button>';
-      legend = '아래 타일을 누르면 활성화 · 이번 차례부터 바로 적용 (+5점)';
+      hint = '<b>업그레이드</b> — 활성화할 타일을 누르거나 「다음에 하기」 (선택)';
+      acts = '<button type="button" class="cr-btn primary" data-act="skip1">다음에 하기 →</button>';
     } else if (t.step === 2) {
       var canCookie = (t.pawnIdx !== null && p.cookies > 0);
       var canJump = (t.jumpAvail && !t.jumpUsed);
-      var canFinish = (t.stepsTaken >= 1 && !standing);
       var stepsMsg = t.pawnIdx === null
         ? '움직일 <b>말</b>을 고르세요'
         : (t.stepsLeft > 0
             ? '남은 <b>' + t.stepsLeft + '칸</b> · 지금까지 ' + t.stepsTaken + '칸'
-            : '<b>이동 3칸을 다 썼어요</b> — 🍪 쿠키 사용 (+1칸) 버튼으로 1칸 더!');
-      hint = '<b>2. 이동</b> — ' + stepsMsg + (t.stepsTaken >= 1 ? '' : ' · 1~3칸 (필수)') + (standing ? ' · <b>여기서 멈출 수 없어요!</b>' : '');
+            : '<b>이동 3칸을 다 썼어요</b> — 🍪 쿠키 사용 (+1칸)으로 1칸 더');
+      hint = '<b>이동</b> — ' + stepsMsg + (t.stepsTaken >= 1 ? '' : ' · 1~3칸 (필수)') + (standing ? ' · <b>여기서 멈출 수 없어요!</b>' : '');
       acts = (canJump ? '<button type="button" class="cr-btn jump" data-act="jump">🦘 첫 점프: 첫 칸 포기 · +1칸</button>' : '') +
-        '<button type="button" class="cr-btn cookie" data-act="cookie"' + (canCookie ? '' : ' disabled') + '>🍪 쿠키 사용 (+1칸) <small>' + p.cookies + '개</small></button>' +
-        '<button type="button" class="cr-btn primary" data-act="finishmove"' + (canFinish ? '' : ' disabled') + '>이동 마치기 ▶</button>';
-      legend = '상하좌우 한 칸씩(대각선 업그레이드 시 대각선도) · 다른 말 칸은 통과만 · 추가 이동은 반드시 🍪 쿠키 사용 버튼으로!';
+        '<button type="button" class="cr-btn cookie" data-act="cookie"' + (canCookie ? '' : ' disabled') + '>🍪 쿠키 사용 (+1칸) <small>' + p.cookies + '개</small></button>' + tfBtn;
     } else if (t.step === 3) {
-      hint = '<b>3. 재료 담기</b> — 재료 칩 → 컵 순서로 누르기';
-      acts = '<button type="button" class="cr-btn primary" data-act="finishfill">담기 완료 → 4. 주문 처리</button>';
-      legend = '한 컵·여러 컵 자유 · 남은 재료는 공급처로 · 컵 비우기 가능';
-    } else if (t.step === 4) {
-      hint = '<b>4. 주문 처리</b> — 일치하는 <b>주문 카드를 터치</b>하면 바로 처리 (선택) · 처리 ' + t.processed + '장';
-      acts = '<button type="button" class="cr-btn primary" data-act="finishorders">주문 처리 마치기 → 5. 시간의 흐름</button>';
-      legend = t.processed > 0
-        ? '주문 쇄도: 처리한 ' + t.processed + '장만큼 ' + (S.n === 2 ? '상대방' : '왼쪽 두 플레이어') + '이(가) 카드 ' + t.processed + '장씩 받아요'
-        : '여러 장 가능 · ★S 스페셜티 메뉴를 처리하면 🍪 쿠키 +1 · 일치하는 컵이 여러 개면 선택 팝업이 열려요';
-    } else if (t.step === 5) {
-      hint = '<b>5. 시간의 흐름</b> — 대기열 밀고 차례 넘기기 (필수)';
-      acts = '<button type="button" class="cr-btn primary" data-act="timeflow">🕒 시간의 흐름 실행</button>';
-      legend = '4번 자리 카드는 싫어요 · 싫어요 5장이면 시작 토큰 CLOSED' + (S.n === 2 ? ' · 2인은 카드 1장을 1번에' : '');
+      hint = '<b>재료 담기</b> — 재료 칩 → 컵 순서로 담기';
+      acts = tfBtn;
+    } else {
+      hint = '<b>주문 처리</b> — 초록 테두리 주문 카드를 누르면 바로 처리 (선택) · 처리 ' + t.processed + '장';
+      acts = tfBtn;
     }
 
-    var legendOut = flashMsg ? '<span class="cr-flashline">📣 ' + esc(flashMsg) + '</span>' : legend;
     return '<div class="cr-panel cr-status">' +
       '<div class="cr-status-line"><span class="cr-curbadge pc' + p.color + '"><i></i>' + esc(p.name) + ' 차례</span><span class="cr-hint">' + hint + '</span></div>' +
       '<div class="cr-actions">' + acts + undoBtnHTML() + '</div>' +
-      '<div class="cr-legend">' + legendOut + '</div>' +
       '</div>';
   }
 
@@ -1100,7 +1103,8 @@
 
   function orderCardHTML(card, slot, idx, owner) {
     var T = ORDER_TYPES[card.tid];
-    var canProcess = (S.phase === 'play' && S.turn.step === 4 && owner === S.players[S.current]);
+    /* v2.7: 재료를 다 담은(step 4, collected 0) 뒤에만 조건 맞는 주문 카드가 초록 테두리로 뜬다 */
+    var canProcess = (S.phase === 'play' && S.turn.step >= 4 && collectedCount() === 0 && owner === S.players[S.current]);
     var matches = canProcess ? matchingCups(owner, card) : [];
     var rec = '';
     for (var i = 0; i < T.recipe.length; i++) {
@@ -1151,7 +1155,8 @@
     var t = S.turn;
     var pending = (S.phase === 'place') ? S.placement.pending : null;
     var canPlaceCup = !!pending;
-    var canAdd = isPlay && t.step === 3 && vs === S.current;
+    /* v2.7: 단계 구분 없이 — 재료가 1개라도 생기면(또는 담는 중이면) 바로 컵에 담기 가능 */
+    var canAdd = isPlay && vs === S.current && (t.step === 3 || (t.step === 2 && t.pawnIdx !== null && collectedCount() > 0));
     var canEmpty = isPlay && t.step >= 2 && t.step <= 4 && vs === S.current;
 
     var cups = '';
@@ -1195,8 +1200,9 @@
       else {
         for (var k = 0; k < keys.length; k++) {
           var ing = keys[k];
-          var sel = (t.step === 3 && t.selectedIng === ing);
-          pend += '<button type="button" class="cr-chip ri-' + ing + (sel ? ' sel' : '') + '" data-act="chip" data-ing="' + ing + '"' + (t.step === 3 ? '' : ' disabled') + '>' + ingIcon(ing, 26) + '<b>×' + t.collected[ing] + '</b></button>';
+          var chipOn = (t.step === 2 || t.step === 3);
+          var sel = (chipOn && t.selectedIng === ing);
+          pend += '<button type="button" class="cr-chip ri-' + ing + (sel ? ' sel' : '') + '" data-act="chip" data-ing="' + ing + '"' + (chipOn ? '' : ' disabled') + '>' + ingIcon(ing, 26) + '<b>×' + t.collected[ing] + '</b></button>';
         }
       }
       if (canAdd) hintTxt = '<span class="cr-hint-inline">담을 재료 칩을 고른 뒤 컵을 누르세요</span>';
@@ -1216,7 +1222,7 @@
     var vp = S.players[vs];
     var isPlay = S.phase === 'play';
     var t = S.turn;
-    var canAct = isPlay && t.step === 1 && vs === S.current;
+    var canAct = isPlay && t && t.step === 1 && vs === S.current;
 
     var tiles = '';
     for (var i = 0; i < vp.upgrades.length; i++) {
@@ -1231,9 +1237,7 @@
         '</button>';
     }
     return '<div class="cr-panel cr-ups pc' + vp.color + '">' +
-      '<div class="cr-ph"><b>⚡ ' + esc(vp.name) + '의 업그레이드 타일</b><span>' +
-      (canAct ? '좋아요 3장을 버리고 활성화할 타일 1개를 누르세요 (선택)' : '좋아요 3장을 버리고 차례 시작 때 1개 활성화 · 활성화마다 +5점 · 활성화되면 내 말 색으로 채워져요') +
-      '</span></div>' +
+      '<div class="cr-ph"><b>⚡ ' + esc(vp.name) + '의 업그레이드 타일</b></div>' +
       '<div class="cr-uprow">' + tiles + '</div>' +
       '</div>';
   }
@@ -1264,6 +1268,55 @@
       '</div></div>';
   }
 
+  /* v2.7 — 시작 구분 팝업 ① 카페 준비 */
+  function prepPopupHTML() {
+    var order = S.placement.order.map(function (seat, i) {
+      var pl = S.players[seat];
+      return '<span class="cr-prep-pc pc' + pl.color + '"><i></i><b>' + (i + 1) + '</b> ' + esc(pl.name) + '</span>';
+    }).join('');
+    return '<div class="cr-pop cr-prep" data-act="prep-bg"><div class="cr-prepbox">' +
+      '<div class="cr-prep-ic">☕</div>' +
+      '<div class="cr-prep-title">카페 준비</div>' +
+      '<div class="cr-prep-sub">' + S.n + '인 · 주문 카드 <b>' + S.deck.length + '</b>장 · 시작 플레이어 <b>' + esc(S.players[S.startSeat].name) + '</b></div>' +
+      '<div class="cr-prep-list">' +
+        '<div class="cr-prep-step"><b>1</b><span>차례 순서대로 <b>게임말</b>을 빈 칸에 놓아요' + (S.n === 2 ? ' (2인은 말 2개씩 번갈아)' : '') + '</span></div>' +
+        '<div class="cr-prep-step"><b>2</b><span>말을 놓은 칸의 <b>재료 토큰</b>은 원하는 <b>컵</b>을 눌러 담아요</span></div>' +
+        '<div class="cr-prep-step"><b>3</b><span>모두 놓으면 <b>카페 오픈!</b> 팝업과 함께 첫 차례를 시작해요</span></div>' +
+      '</div>' +
+      '<div class="cr-prep-order-lb">게임말 놓는 순서</div>' +
+      '<div class="cr-prep-order">' + order + '</div>' +
+      '<button type="button" class="cr-prepbtn" data-act="prepOk">게임말 놓으러 가기 →</button>' +
+      '</div></div>';
+  }
+
+  /* v2.7 — 시작 구분 팝업 ② 카페 오픈 */
+  function openPopupHTML() {
+    var first = S.players[S.current];
+    return '<div class="cr-pop cr-openpop" data-act="open-bg"><div class="cr-openbox">' +
+      '<div class="cr-open-ic">☕</div>' +
+      '<div class="cr-open-title">카페 오픈!</div>' +
+      '<div class="cr-open-sub">게임말 배치가 끝났어요 — 이제 영업을 시작합니다</div>' +
+      '<div class="cr-open-first pc' + first.color + '"><i class="cr-pdot"></i><b>' + esc(first.name) + '</b>부터 첫 차례</div>' +
+      '<div class="cr-open-note">이동 → 재료 담기 → 주문 처리(선택) → 🕒 시간의 흐름 순서로 진행해요</div>' +
+      '<button type="button" class="cr-openbtn" data-act="openOk">☕ 카페 오픈!</button>' +
+      '</div></div>';
+  }
+
+  /* v2.7 — ★S 스페셜티 메뉴 완성 🍪 쿠키 +1 알림 팝업 */
+  function cookiePopupHTML() {
+    if (!S.cookieNotice) return '';
+    var p = S.players[S.cookieNotice.by != null ? S.cookieNotice.by : S.current];
+    return '<div class="cr-pop cr-cookie" data-act="cookie-bg"><div class="cr-cookiebox">' +
+      '<div class="cr-cookie-ic">🍪</div>' +
+      '<div class="cr-cookie-title">스페셜티 메뉴 완성!</div>' +
+      '<div class="cr-cookie-name">★S ' + esc(S.cookieNotice.name) + '</div>' +
+      '<div class="cr-cookie-sub"><b>' + esc(p.name) + '</b> 님 쿠키 <b>+1</b> — 지금 쿠키 <b>' + p.cookies + '개</b></div>' +
+      '<div class="cr-cookie-note">🍪 쿠키는 이동 3칸을 다 쓴 뒤 1칸 더 움직일 때 쓸 수 있어요</div>' +
+      '<div class="cr-cookie-actions"><button type="button" class="cr-btn ghost" data-act="undo">↩ 되돌리기</button>' +
+      '<button type="button" class="cr-btn primary" data-act="cookieOk">확인</button></div>' +
+      '</div></div>';
+  }
+
   function finalStatusHTML() {
     var p = S.players[S.finalSeat];
     return '<div class="cr-panel cr-status cr-finalstatus">' +
@@ -1280,8 +1333,9 @@
       topHTML(stepNow) +
       '<div class="cr-body">' +
         '<div class="cr-left">' + boardHTML() + upsHTML() + '</div>' +
-        '<div class="cr-right">' + playersStripHTML() + queueHTML() + cupsHTML() + statusHTML() + '</div>' +
+        '<div class="cr-right pc' + S.players[viewSeat()].color + '">' + playersStripHTML() + queueHTML() + cupsHTML() + statusHTML() + '</div>' +
       '</div>' +
+      flashHTML() +
       '</div>';
   }
 
@@ -1408,7 +1462,7 @@
       '</div>' +
       '<div class="cr-body">' +
         '<div class="cr-left">' + boardHTML() + upsHTML() + '</div>' +
-        '<div class="cr-right">' + playersStripHTML() + queueHTML() + cupsHTML() + finalStatusHTML() + '</div>' +
+        '<div class="cr-right pc' + S.players[viewSeat()].color + '">' + playersStripHTML() + queueHTML() + cupsHTML() + finalStatusHTML() + '</div>' +
       '</div>' +
       '</div>';
   }
@@ -1477,6 +1531,27 @@
       return;
     }
 
+    /* --- v2.7: 카페 준비 · 카페 오픈 · 스페셜티 쿠키 팝업 --- */
+    if (act === 'prep-bg' || act === 'open-bg' || act === 'cookie-bg') return;
+    if (act === 'prepOk') {
+      if (S.phase === 'place') {
+        S.prepReady = true;
+        var firstSeat = S.placement.order[0];
+        flash('카페 준비 — ' + S.players[firstSeat].name + '부터 게임말을 놓아요 (빈 칸을 눌러 주세요)');
+        render();
+      }
+      return;
+    }
+    if (act === 'openOk') {
+      if (S.openReady) {
+        S.openReady = false;
+        flash('☕ 카페 오픈! ' + S.players[S.current].name + '부터 첫 차례를 시작합니다');
+        render();
+      }
+      return;
+    }
+    if (act === 'cookieOk') { S.cookieNotice = null; render(); return; }
+
     /* --- 종료 조건 달성 알림 팝업 (v2.6) --- */
     if (act === 'endn-bg') return;
     if (act === 'endNoticeOk') { confirmEndNotice(); return; }
@@ -1516,35 +1591,44 @@
     if (act === 'activate') { doActivate(el.getAttribute('data-id')); return; }
     if (act === 'cookie') { useCookie(); return; }
     if (act === 'jump') { useJump(); return; }
-    if (act === 'finishmove') { finishMove(); return; }
     if (act === 'chip') {
       var ing = el.getAttribute('data-ing');
-      if (S.turn.step === 3 && S.turn.collected[ing] > 0) {
+      if ((S.turn.step === 2 || S.turn.step === 3) && S.turn.collected[ing] > 0) {
+        if (S.turn.step === 2) { if (!endMove()) return; }
         S.turn.selectedIng = (S.turn.selectedIng === ing) ? null : ing;
         render();
       }
       return;
     }
-    if (act === 'cupclick') { if (S.turn.step === 3) addToCup(+el.getAttribute('data-i')); return; }
+    if (act === 'cupclick') { if (S.turn.step === 2 || S.turn.step === 3) addToCup(+el.getAttribute('data-i')); return; }
     if (act === 'emptycup') { emptyCup(+el.getAttribute('data-i')); return; }
-    if (act === 'finishfill') { finishFill(); return; }
     if (act === 'processcard') { onProcessCard(+el.getAttribute('data-slot'), +el.getAttribute('data-idx')); return; }
     if (act === 'process') { processOrder(+el.getAttribute('data-slot'), +el.getAttribute('data-idx'), +el.getAttribute('data-cup')); return; }
-    if (act === 'finishorders') { finishOrders(); return; }
     if (act === 'timeflow') { doTimeFlow(); return; }
   }
 
   function onCell(r, c) {
     if (!S) return;
     if (S.phase === 'place') { placePawn(r, c); return; }
-    if (S.phase !== 'play') return;
+    if (S.phase !== 'play' || S.openReady) return;
     var t = S.turn, p = S.players[S.current];
+    if (t.step === 1) {
+      /* v2.7: 업그레이드를 건너뛰고 바로 움직이려면 게임말을 누르면 된다 (「다음에 하기」와 같은 효과) */
+      var ownAt1 = -1;
+      for (var q = 0; q < p.pawns.length; q++) if (p.pawns[q].r === r && p.pawns[q].c === c) { ownAt1 = q; break; }
+      if (ownAt1 < 0) return;
+      pushUndo();
+      t.step = 2;
+      if (t.pawnIdx === null) t.pawnIdx = ownAt1;
+      render();
+      return;
+    }
     if (t.step !== 2) return;
     var ownIdx = -1;
     for (var i = 0; i < p.pawns.length; i++) if (p.pawns[i].r === r && p.pawns[i].c === c) { ownIdx = i; break; }
 
     if (t.pawnIdx === null) {
-      if (ownIdx >= 0) { t.pawnIdx = ownIdx; flash(p.name + ': ' + (ownIdx + 1) + '번째 말을 골랐어요 — 반짝이는 칸을 누르세요'); render(); }
+      if (ownIdx >= 0) { t.pawnIdx = ownIdx; flash(p.name + ': ' + (ownIdx + 1) + '번째 말을 골랐어요 — 옆 칸을 누르면 이동해요'); render(); }
       return;
     }
     if (t.stepsTaken === 0 && ownIdx >= 0 && ownIdx !== t.pawnIdx) {
@@ -1583,15 +1667,17 @@
 .cr-root .pc2{--pc:#3574C9; --pcd:#204E94; --pcl:#D7E6FA;}
 .cr-root .pc3{--pc:#3F9553; --pcd:#286A39; --pcl:#D8EFDD;}
 
-/* ───── 통일 1줄 헤더 ───── */
-.cr-header{flex:0 0 42px; min-height:0; display:flex; align-items:center; gap:8px; min-width:0;}
-.cr-hbtn{height:34px; padding:0 13px; border-radius:11px; font-size:14px; font-weight:800; color:#6B4A33; background:#FFF8EC;
-  border:2px solid #D8BE9C; box-shadow:0 2px 0 #D8BE9C; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:4px; flex:0 0 auto;}
+/* ───── 통일 1줄 헤더 (v2.7 — 캐스캐디아와 동일한 버튼 3종) ───── */
+.cr-header{flex:0 0 48px; min-height:0; display:flex; align-items:center; gap:8px; padding:0 2px; min-width:0;}
+.cr-homebtn{display:inline-flex; align-items:center; justify-content:center; height:34px; padding:0 14px; border-radius:11px; background:#FFFDF7; border:1.5px solid #D9D1BD; font-weight:800; font-size:14px; color:#33493C; white-space:nowrap; flex:none; box-shadow:0 2px 0 #E3DCC9;}
+.cr-homebtn:active{transform:translateY(1px); box-shadow:none;}
+.cr-hbtn{display:inline-flex; align-items:center; justify-content:center; gap:6px; height:34px; padding:0 12px; border-radius:11px; background:#FFFDF7; border:1.5px solid #D9D1BD; font-weight:700; font-size:14px; color:#33493C; white-space:nowrap; flex:none; box-shadow:0 2px 0 #E3DCC9;}
+.cr-hbtn:hover{filter:brightness(1.03);}
+.cr-hbtn.gold{background:#F6E3B4; border-color:#D9B25C; color:#6A4B10;}
 .cr-hbtn:active{transform:translateY(1px); box-shadow:none;}
-.cr-hbtn.cr-hhome{background:#FFFDF8;}
-.cr-hbrand{display:inline-flex; align-items:center; gap:7px; min-width:0; flex:0 0 auto;}
-.cr-hcof{display:block; flex:0 0 auto; filter:drop-shadow(0 1px 1px rgba(120,80,30,.22));}
-.cr-htitle{font-size:21px; font-weight:800; color:#6B4426; letter-spacing:-.4px; white-space:nowrap; line-height:1;}
+.cr-hic{width:1em; height:1em; display:inline-block; vertical-align:-0.14em; flex:none;}
+.cr-brand{display:inline-flex; align-items:center; gap:7px; min-width:0; flex:0 0 auto; font-weight:800; font-size:20px; letter-spacing:-.02em; white-space:nowrap; color:#4A3226;}
+.cr-hcof{width:27px; height:27px; display:block; flex:0 0 auto; filter:drop-shadow(0 1px 1px rgba(120,80,30,.22));}
 .cr-hgap{flex:1 1 auto; min-width:0;}
 
 /* ───── 상단 단계 · 덱 ───── */
@@ -1944,6 +2030,52 @@
 .cr-ownman-body th{background:#f6eddf;}
 .cr-ownman-body .note{background:#fff7e0; border:1px solid #f0d998; border-radius:10px; padding:7px 9px; margin:6px 0;}
 .cr-ownman-body .tip{background:#eaf4ff; border:1px solid #b9d6fa; border-radius:10px; padding:7px 9px; margin:6px 0;}
+/* ═════════ v2.7 — 캐스캐디아 스타일 헤더 · 우측 패널 테두리 · 업그레이드 확대 · 버튼 우측 정렬 ═════════ */
+.cr-right{border:2.5px solid var(--pc,#D8434E); border-radius:16px; padding:3px; background:rgba(255,251,244,.72);}
+.cr-left{flex:0 0 420px; width:420px; max-width:420px; gap:10px;}
+.cr-ups{padding:4px 6px; justify-content:center;}
+.cr-ups .cr-ph{min-height:18px; margin-bottom:2px; font-size:12px;}
+.cr-uprow{gap:5px;}
+.cr-up{height:53px; padding:2px 24px 2px 5px; gap:6px; border-radius:11px;}
+.cr-up-ic{width:27px; height:27px; border-radius:8px;}
+.cr-up-nm{font-size:13px;}
+.cr-up-tag{font-size:9.5px; right:3px; top:3px;}
+.cr-actions{justify-content:flex-end;}
+.cr-btn.cr-undo{margin-left:0;}
+
+/* ───── v2.7 시작 구분 팝업(카페 준비 · 카페 오픈) · 스페셜티 쿠키 팝업 ───── */
+.cr-prep{z-index:62;}
+.cr-prepbox{width:min(580px,100%); background:#FFFBF4; border:3px solid #E2B64B; border-radius:20px; padding:18px 20px 16px; display:flex; flex-direction:column; align-items:center; gap:7px; box-shadow:0 18px 40px rgba(0,0,0,.35); text-align:center;}
+.cr-prep-ic,.cr-open-ic,.cr-cookie-ic{width:54px; height:54px; border-radius:50%; background:#FFE9B8; border:2px solid #E2B64B; display:flex; align-items:center; justify-content:center; font-size:30px; line-height:1;}
+.cr-prep-title,.cr-open-title{font-size:30px; font-weight:800; color:#6B4426; letter-spacing:-.5px; line-height:1.15;}
+.cr-prep-sub,.cr-open-sub{font-size:14px; font-weight:700; color:var(--ink2);}
+.cr-prep-sub b{color:#B4463A;}
+.cr-prep-list{width:100%; display:flex; flex-direction:column; gap:6px; margin-top:4px; text-align:left;}
+.cr-prep-step{display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:12px; background:#FFF7E8; border:1.5px solid #E3CDB0; font-size:14px; font-weight:700; color:var(--ink); line-height:1.3;}
+.cr-prep-step>b{flex:0 0 24px; width:24px; height:24px; border-radius:50%; background:#E8963A; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:13px;}
+.cr-prep-step span b{color:#B4463A; font-weight:800;}
+.cr-prep-order-lb{width:100%; text-align:left; font-size:12px; font-weight:800; color:var(--muted); margin-top:4px;}
+.cr-prep-order{width:100%; display:flex; flex-wrap:wrap; gap:5px;}
+.cr-prep-pc{display:inline-flex; align-items:center; gap:4px; padding:3px 10px 3px 7px; border-radius:999px; background:var(--pcl); border:1.5px solid var(--pc); font-size:13.5px; font-weight:800; color:var(--ink); white-space:nowrap;}
+.cr-prep-pc i{width:9px; height:9px; border-radius:50%; background:var(--pc);}
+.cr-prep-pc b{font-weight:800; color:var(--pcd);}
+.cr-prepbtn,.cr-openbtn{width:100%; height:52px; margin-top:6px; border-radius:14px; background:linear-gradient(180deg,#F3A94C,#E08A28); color:#fff; font-size:19px; font-weight:800; border:2px solid #B76A14; box-shadow:0 4px 0 #B76A14; white-space:nowrap;}
+.cr-prepbtn:active,.cr-openbtn:active{transform:translateY(2px); box-shadow:0 1px 0 #B76A14;}
+.cr-openpop{z-index:62;}
+.cr-openbox{width:min(470px,100%); background:#FFFBF4; border:3px solid #E2B64B; border-radius:20px; padding:18px 20px 16px; display:flex; flex-direction:column; align-items:center; gap:6px; box-shadow:0 18px 40px rgba(0,0,0,.35); text-align:center;}
+.cr-open-first{display:inline-flex; align-items:center; gap:6px; padding:6px 16px; border-radius:999px; background:var(--pcl); border:2px solid var(--pc); font-size:16px; font-weight:800; color:var(--ink);}
+.cr-open-first b{color:var(--pcd);}
+.cr-open-note{font-size:12.5px; font-weight:700; color:var(--muted);}
+.cr-cookie{z-index:66;}
+.cr-cookiebox{width:min(430px,100%); background:#FFFBF4; border:3px solid #E2B64B; border-radius:20px; padding:16px 18px 14px; display:flex; flex-direction:column; align-items:center; gap:5px; box-shadow:0 18px 40px rgba(0,0,0,.35); text-align:center;}
+.cr-cookie-title{font-size:22px; font-weight:800; color:#6B4426;}
+.cr-cookie-name{font-size:18px; font-weight:800; color:#B77A08; background:#FFF3D4; border:2px solid #E2B64B; border-radius:12px; padding:4px 14px; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;}
+.cr-cookie-sub{font-size:15px; font-weight:700; color:var(--ink2);}
+.cr-cookie-sub b{color:#B4463A;}
+.cr-cookie-note{font-size:12px; font-weight:600; color:var(--muted); line-height:1.35;}
+.cr-cookie-actions{display:flex; gap:6px; width:100%; margin-top:4px;}
+.cr-cookie-actions .cr-btn{flex:1 1 0; height:40px; font-size:14.5px; justify-content:center;}
+
 `;
 
   function injectCSS() {
@@ -2096,8 +2228,20 @@
       if (!Array.isArray(s.history)) s.history = [];
       if (s.finalSeat === undefined) s.finalSeat = null;
       if (s.endNotice === undefined) s.endNotice = null;
+      /* v2.7: 예전 저장(v2.6 이하)에는 새 필드가 없다 — 진행 중인 저장은 팝업 없이 이어서 */
+      if (s.prepReady === undefined) s.prepReady = true;
+      if (s.openReady === undefined) s.openReady = false;
+      if (s.cookieNotice === undefined) s.cookieNotice = null;
+      if (s.phase === 'place' && s.placement.pos > 0) s.prepReady = true;
+      if (s.turn && s.turn.step > 4) s.turn.step = 4;
       return s;
     } catch (e) { return null; }
+  }
+
+  function appendOverlay(html) {
+    if (!html) return;
+    var host = rootEl.querySelector('.cr-root') || rootEl;
+    host.insertAdjacentHTML('beforeend', html);
   }
 
   function render() {
@@ -2105,9 +2249,13 @@
     if (!S) rootEl.innerHTML = setupHTML();
     else if (S.phase === 'end') rootEl.innerHTML = (S.finalSeat !== null && S.finalSeat !== undefined) ? finalViewHTML() : (S.endNotice ? gameHTML() : endHTML());
     else rootEl.innerHTML = gameHTML();
-    if (S && S.endNotice) rootEl.insertAdjacentHTML('beforeend', endNoticeHTML());
-    if (S && S.phase === 'play' && pickCup) rootEl.insertAdjacentHTML('beforeend', pickCupHTML());
-    if (ownManualOpen) rootEl.insertAdjacentHTML('beforeend', ownManualHTML());
+    /* v2.7: 팝업은 .cr-root 안에 넣어 색 변수(--pc · --ink 등)를 그대로 쓴다 */
+    if (S && S.endNotice) appendOverlay(endNoticeHTML());
+    if (S && S.phase === 'play' && pickCup) appendOverlay(pickCupHTML());
+    if (S && S.phase === 'play' && S.cookieNotice) appendOverlay(cookiePopupHTML());
+    if (S && S.phase === 'play' && S.openReady) appendOverlay(openPopupHTML());
+    if (S && S.phase === 'place' && !S.prepReady) appendOverlay(prepPopupHTML());
+    if (ownManualOpen) appendOverlay(ownManualHTML());
     saveNow();
   }
 

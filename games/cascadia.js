@@ -27,6 +27,15 @@
     river: { name: '강', base: '#7CC6E8', dark: '#236E93', light: '#E1F3FB', glyph: 'hab-river' }
   };
 
+  /* v2.7 광역 지형 보너스 OFF — 지형 색을 없애지 않고 은은한 파스텔·톤다운 회색빛으로 차분하게 */
+  var HAB_MUTED = {
+    mountain: { base: '#CDD2E0', dark: '#7E879C' },
+    forest: { base: '#C9D9CB', dark: '#78927D' },
+    meadow: { base: '#E9E2CB', dark: '#9C9177' },
+    wetland: { base: '#D6CCE2', dark: '#877A9C' },
+    river: { base: '#C8DEE9', dark: '#6F93A5' }
+  };
+
   // 야생동물 토큰 색 — 실물 토큰과 일치(곰 갈색 · 엘크 연갈색/베이지 · 연어 분홍 · 매 파랑 · 여우 주황)
   var ANI = {
     bear: { name: '곰', color: '#7A5236', soft: '#EAD7C4', ring: '#5A3B24', glyph: 'ani-bear' },
@@ -1200,8 +1209,8 @@
   var SPRITE = '' +
     '<symbol id="cs-hab-mountain" viewBox="0 0 48 48"><path d="M3.5 39.5 17.8 11l9 15.8 6.4-9.4 11.3 22.1z" fill="currentColor"/><path d="M17.8 11l4.9 8.6-4.9-2.5-3.9 2.7zM33.2 17.4l3.9 7.6-3.9-2.2-3.2 2.3z" fill="#FFFFFF" opacity=".55"/></symbol>' +
     '<symbol id="cs-hab-forest" viewBox="0 0 48 48"><path d="M14 5l8.4 13.2h-4.5l6.6 10.3H3.5l6.6-10.3H5.6z" fill="currentColor"/><path d="M36 16l6.6 10.4h-3.5l5 7.9H27.9l5-7.9h-3.5z" fill="currentColor"/><path d="M24 29.5l5.4 8.4h-3l4 6.6H17.6l4-6.6h-3z" fill="currentColor"/><rect x="12.2" y="28.5" width="3.6" height="6" rx="1.2" fill="currentColor"/></symbol>' +
-    '<symbol id="cs-hab-meadow" viewBox="0 0 48 48"><circle cx="34.5" cy="13.6" r="3.4" fill="currentColor"/><circle cx="40" cy="17.6" r="3.4" fill="currentColor"/><circle cx="37.9" cy="24.2" r="3.4" fill="currentColor"/><circle cx="31.1" cy="24.2" r="3.4" fill="currentColor"/><circle cx="29" cy="17.6" r="3.4" fill="currentColor"/><path d="M7 42c1.6-8 4.2-13.2 7.6-16.6M14.4 42c.2-6.6 1.6-11.4 4.2-15.4M21 42c-.8-7 .2-12.8 2.8-17.2M10.6 17.4c1.6 2 2.8 4.2 3.6 6.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>' +
-    '<symbol id="cs-hab-wetland" viewBox="0 0 48 48"><path d="M24 41V15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="20.6" y="7" width="6.8" height="17" rx="3.4" fill="currentColor"/><path d="M12.4 41c2.2-8.4 5.2-13.4 9.2-18.4M35.6 41c-2.2-8.4-5.2-13.4-9.2-18.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M5.5 44.2c4.2-3 8.2-3 12.2 0s8 3 12.2 0 8-3 12.2 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>' +
+    '<symbol id="cs-hab-meadow" viewBox="0 0 48 48"><g transform="translate(0 -14.5)"><path d="M4.2 43.4h39.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M6.6 41.8 L6.9 36.2 L9.4 39.2 L10.6 32.2 L13.2 38.8 L15 35.4 L16.6 41.8 Z" fill="currentColor"/><path d="M19.4 41.8 L19.6 36.8 L22 39.4 L23.6 33.4 L25.8 39.2 L27.6 36 L29 41.8 Z" fill="currentColor"/><path d="M31.4 41.8 L31.8 35.8 L34.4 39 L35.8 32.4 L38.2 38.8 L40 35.4 L41.6 41.8 Z" fill="currentColor"/></g></symbol>' +
+    '<symbol id="cs-hab-wetland" viewBox="0 0 48 48"><g transform="translate(0 -1.5)"><path d="M4 41.4c3.4-2.6 6.8-2.6 10.2 0s6.6 2.6 10 0 6.6-2.6 10 0 6.6 2.6 9.8 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M7 46.6c3.4-2.4 6.8-2.4 10.2 0s6.6 2.4 10 0 6.6-2.4 10 0 5.6 2 8.2.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="12.4" y="5" width="7.4" height="15.4" rx="3.7" fill="currentColor"/><path d="M16.1 20.4V38.8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="27.4" y="10.4" width="6.6" height="13.2" rx="3.3" fill="currentColor"/><path d="M30.7 23.6V38.8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M16.1 38.8c-2-5.6-4.8-9.2-8.8-11.2M30.7 38.8c1.8-4.6 4.4-7.6 8-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></g></symbol>' +
     '<symbol id="cs-hab-river" viewBox="0 0 48 48"><path d="M5 16.5c5.2-6.4 9.4-6.4 14.4 0s9.2 6.4 14.4 0 8.2-5.4 10-2.2M5 27c5.2-6.4 9.4-6.4 14.4 0s9.2 6.4 14.4 0 8.2-5.4 10-2.2M5 37.5c5.2-6.4 9.4-6.4 14.4 0s9.2 6.4 14.4 0 8.2-5.4 10-2.2" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></symbol>' +
     '<symbol id="cs-ani-bear" viewBox="0 0 48 48"><circle cx="11.6" cy="14.8" r="6.3" fill="currentColor"/><circle cx="36.4" cy="14.8" r="6.3" fill="currentColor"/><circle cx="11.6" cy="14.8" r="2.6" fill="#FFF1DE"/><circle cx="36.4" cy="14.8" r="2.6" fill="#FFF1DE"/><path d="M24 10.4c-8.4 0-14.6 6-14.6 14.3 0 8.5 6.2 14.4 14.6 14.4s14.6-5.9 14.6-14.4c0-8.3-6.2-14.3-14.6-14.3z" fill="currentColor"/><ellipse cx="24" cy="31" rx="7.3" ry="5.7" fill="#FFF1DE"/><ellipse cx="24" cy="28.4" rx="2.6" ry="1.9" fill="#2C231B"/><circle cx="18.2" cy="23.2" r="1.7" fill="#2C231B"/><circle cx="29.8" cy="23.2" r="1.7" fill="#2C231B"/></symbol>' +
     '<symbol id="cs-ani-elk" viewBox="0 0 48 48"><path d="M20.2 20c-1.6-5.2-5.4-8.4-10.6-10.8M17.4 14.2l-5.8-.2M19.4 17.4l-5.2-2.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M27.8 20c1.6-5.2 5.4-8.4 10.6-10.8M30.6 14.2l5.8-.2M28.6 17.4l5.2-2.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M13.6 24.4c-3.5-1.4-5.9-3.5-7-6.2 3.1.2 5.6 1.5 7.6 3.8zM34.4 24.4c3.5-1.4 5.9-3.5 7-6.2-3.1.2-5.6 1.5-7.6 3.8z" fill="currentColor"/><path d="M24 17.4c-5.6 0-9.4 4.7-9.4 11.1 0 8.2 4.2 14 9.4 14s9.4-5.8 9.4-14c0-6.4-3.8-11.1-9.4-11.1z" fill="currentColor"/><ellipse cx="24" cy="35.8" rx="4.6" ry="4.1" fill="#FFF1DE"/><ellipse cx="24" cy="34.4" rx="2.1" ry="1.6" fill="#2C231B"/><circle cx="19.6" cy="28.8" r="1.6" fill="#FFF1DE"/><circle cx="28.4" cy="28.8" r="1.6" fill="#FFF1DE"/></symbol>' +
@@ -1248,33 +1257,38 @@
   /* 타일 1칸 그래픽 (cell: {q,r,habs,animals,keystone,rot,token}) */
   function tileGraphics(cell, cx, cy, s, opts) {
     opts = opts || {};
+    var muted = !!opts.muted;
     var out = '';
     var V = hexVertices(cx, cy, s);
     var rot = cell.rot || 0;
     var fullPts = ptsStr(V);
     var h0 = HAB[cell.habs[0]];
     var h1 = cell.habs.length > 1 ? HAB[cell.habs[1]] : null;
+    var b0 = (muted && HAB_MUTED[cell.habs[0]]) ? HAB_MUTED[cell.habs[0]].base : h0.base;
+    var d0 = (muted && HAB_MUTED[cell.habs[0]]) ? HAB_MUTED[cell.habs[0]].dark : h0.dark;
+    var b1 = h1 ? ((muted && HAB_MUTED[cell.habs[1]]) ? HAB_MUTED[cell.habs[1]].base : h1.base) : null;
+    var d1 = h1 ? ((muted && HAB_MUTED[cell.habs[1]]) ? HAB_MUTED[cell.habs[1]].dark : h1.dark) : null;
 
     if (!opts.noShadow) {
       out += '<polygon points="' + fullPts + '" fill="#1E2E25" opacity=".14" transform="translate(0 ' + (s * 0.045).toFixed(2) + ')"/>';
     }
     var inner = '';
     if (!h1) {
-      inner += '<polygon points="' + fullPts + '" fill="' + h0.base + '"/>';
+      inner += '<polygon points="' + fullPts + '" fill="' + b0 + '"/>';
       // 지형 무늬
       var gsz = s * 0.96;
-      inner += '<use href="#cs-' + h0.glyph + '" x="' + (cx - gsz / 2).toFixed(2) + '" y="' + (cy - gsz / 2 - s * 0.02).toFixed(2) + '" width="' + gsz.toFixed(2) + '" height="' + gsz.toFixed(2) + '" color="' + h0.dark + '" opacity=".30"/>';
+      inner += '<use href="#cs-' + h0.glyph + '" x="' + (cx - gsz / 2).toFixed(2) + '" y="' + (cy - gsz / 2 - s * 0.02).toFixed(2) + '" width="' + gsz.toFixed(2) + '" height="' + gsz.toFixed(2) + '" color="' + d0 + '" opacity=".30"/>';
     } else {
       // 두 지형: 캐논(왼쪽위→오른쪽아래 대각) 반반
       var polyA = [V[5], V[0], V[1], V[2]];
       var polyB = [V[2], V[3], V[4], V[5]];
-      inner += '<polygon points="' + ptsStr(polyA) + '" fill="' + h0.base + '"/>';
-      inner += '<polygon points="' + ptsStr(polyB) + '" fill="' + h1.base + '"/>';
+      inner += '<polygon points="' + ptsStr(polyA) + '" fill="' + b0 + '"/>';
+      inner += '<polygon points="' + ptsStr(polyB) + '" fill="' + b1 + '"/>';
       var cA = { x: (polyA[0].x + polyA[1].x + polyA[2].x + polyA[3].x) / 4, y: (polyA[0].y + polyA[1].y + polyA[2].y + polyA[3].y) / 4 };
       var cB = { x: (polyB[0].x + polyB[1].x + polyB[2].x + polyB[3].x) / 4, y: (polyB[0].y + polyB[1].y + polyB[2].y + polyB[3].y) / 4 };
       var gs = s * 0.62;
-      inner += '<use href="#cs-' + h0.glyph + '" x="' + (cA.x - gs * 0.72).toFixed(2) + '" y="' + (cA.y - gs / 2).toFixed(2) + '" width="' + gs.toFixed(2) + '" height="' + gs.toFixed(2) + '" color="' + h0.dark + '" opacity=".36"/>';
-      inner += '<use href="#cs-' + h1.glyph + '" x="' + (cB.x - gs * 0.28).toFixed(2) + '" y="' + (cB.y - gs / 2).toFixed(2) + '" width="' + gs.toFixed(2) + '" height="' + gs.toFixed(2) + '" color="' + h1.dark + '" opacity=".36"/>';
+      inner += '<use href="#cs-' + h0.glyph + '" x="' + (cA.x - gs * 0.72).toFixed(2) + '" y="' + (cA.y - gs / 2).toFixed(2) + '" width="' + gs.toFixed(2) + '" height="' + gs.toFixed(2) + '" color="' + d0 + '" opacity=".36"/>';
+      inner += '<use href="#cs-' + h1.glyph + '" x="' + (cB.x - gs * 0.28).toFixed(2) + '" y="' + (cB.y - gs / 2).toFixed(2) + '" width="' + gs.toFixed(2) + '" height="' + gs.toFixed(2) + '" color="' + d1 + '" opacity=".36"/>';
       inner += '<line x1="' + V[2].x.toFixed(2) + '" y1="' + V[2].y.toFixed(2) + '" x2="' + V[5].x.toFixed(2) + '" y2="' + V[5].y.toFixed(2) + '" stroke="#FFFBF0" stroke-width="' + (s * 0.045).toFixed(2) + '" stroke-linecap="round"/>';
     }
     out += '<g' + (rot ? ' transform="rotate(' + (rot * 60) + ' ' + cx.toFixed(2) + ' ' + cy.toFixed(2) + ')"' : '') + '>' + inner + '</g>';
@@ -1320,28 +1334,28 @@
   }
 
   /* 타일 썸네일 (선택지 카드용) */
-  function tileThumb(tile, rot) {
+  function tileThumb(tile, rot, muted) {
     var s = 46, pad = 14;
     var vw = Math.ceil(s * SQ3 + pad * 2 + s * 0.35), vh = Math.ceil(s * 2 + pad * 2 + s * 0.2);
     var cx = pad + s * SQ3 / 2, cy = pad + s * 1.06;
     var cell = { q: 0, r: 0, habs: tile.habs, animals: tile.animals, keystone: tile.keystone, rot: rot || 0, token: null };
-    return '<svg class="cs-thumb" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true">' + tileGraphics(cell, cx, cy, s) + '</svg>';
+    return '<svg class="cs-thumb" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true">' + tileGraphics(cell, cx, cy, s, { muted: muted }) + '</svg>';
   }
   /* 선택한 타일(회전 중) 큰 미리보기 */
-  function tilePreview(tile, rot) {
+  function tilePreview(tile, rot, muted) {
     var s = 52, pad = 16;
     var vw = Math.ceil(s * SQ3 + pad * 2 + s * 0.4), vh = Math.ceil(s * 2 + pad * 2 + s * 0.25);
     var cx = pad + s * SQ3 / 2, cy = pad + s * 1.08;
     var cell = { q: 0, r: 0, habs: tile.habs, animals: tile.animals, keystone: tile.keystone, rot: rot || 0, token: null };
-    return '<svg class="cs-preview" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true">' + tileGraphics(cell, cx, cy, s, { noShadow: true }) + '</svg>';
+    return '<svg class="cs-preview" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true">' + tileGraphics(cell, cx, cy, s, { noShadow: true, muted: muted }) + '</svg>';
   }
   /* 선택지에서 고른 타일을 크게 확대한 미리보기(회전 상태 실시간 반영) */
-  function tilePreviewLarge(tile, rot) {
+  function tilePreviewLarge(tile, rot, muted) {
     var s = 90, pad = 20;
     var vw = Math.ceil(s * SQ3 + pad * 2), vh = Math.ceil(s * 2 + pad * 2 + s * 0.12);
     var cx = pad + s * SQ3 / 2, cy = pad + s * 1.06;
     var cell = { q: 0, r: 0, habs: tile.habs, animals: tile.animals, keystone: tile.keystone, rot: rot || 0, token: null };
-    return '<svg class="cs-bigprev-svg" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true">' + tileGraphics(cell, cx, cy, s) + '</svg>';
+    return '<svg class="cs-bigprev-svg" viewBox="0 0 ' + vw + ' ' + vh + '" aria-hidden="true">' + tileGraphics(cell, cx, cy, s, { muted: muted }) + '</svg>';
   }
 
   /* 동물 토큰 원형 배지 (HTML) */
@@ -1353,6 +1367,439 @@
   function habPill(h, cls) {
     var b = HAB[h];
     return '<span class="cs-habpill ' + (cls || '') + '" style="--hc:' + b.base + ';--hcd:' + b.dark + ';--hcl:' + b.light + '"><i>' + ic(b.glyph) + '</i>' + b.name + '</span>';
+  }
+
+  /* =====================================================================
+     v2.7 — SVG 동물 점수 카드 20장 (A·B·C·D × 곰·엘크·연어·매·여우)
+     · 시안(cascadia-v27-preview)의 A세트 스타일(300×197 · 육각 타일 + 초록 메달 배지) 그대로
+     · 숫자·문구·메모는 전부 CARD_RULES 에서 읽어 점수 계산과 100% 같은 기준을 쓴다.
+     · 피드백 ① 엘크 A '2점(1마리)' 위 가로줄 삭제 · ② 연어 A 구불구불(꺾인) 떼 그림
+     ===================================================================== */
+  function scF(n) { return (+n).toFixed(2); }
+  function scPts(a, l, i) { return String(CARD_RULES[a][l].items[i][1]).replace(/[^0-9+]/g, ''); }
+  function scKey(a, l, i) { return String(CARD_RULES[a][l].items[i][0]); }
+  var SC_HEX_DIRS = [-90, -30, 30, 90, 150, 210];
+  function scHexPts(cx, cy, s) {
+    return SC_HEX_DIRS.map(function (d) { var a = d * Math.PI / 180; return scF(cx + s * Math.cos(a)) + ',' + scF(cy + s * Math.sin(a)); }).join(' ');
+  }
+  function scBadge(cx, cy, r, txt, tone) {
+    var fs = String(txt).length >= 2 ? r * 0.86 : r * 1.06;
+    var c1 = tone === 'zero' ? '#A99D88' : '#2E7051';
+    var c2 = tone === 'zero' ? '#B9AD97' : '#3A8362';
+    return '<g><circle cx="' + scF(cx) + '" cy="' + scF(cy) + '" r="' + scF(r) + '" fill="' + c1 + '"/>' +
+      '<circle cx="' + scF(cx) + '" cy="' + scF(cy) + '" r="' + scF(r - 1.5) + '" fill="' + c2 + '" stroke="#F7F1DF" stroke-width="1.1" stroke-dasharray="1.5 1.7" opacity=".92"/>' +
+      '<text x="' + scF(cx) + '" y="' + scF(cy + fs * 0.36) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" font-weight="800" fill="#FFFDF4">' + esc(txt) + '</text></g>';
+  }
+  function scHex(cx, cy, s, fill, glyph, glyphColor, gs) {
+    var out = '<polygon points="' + scHexPts(cx, cy, s) + '" fill="' + fill + '" stroke="#FFFBF1" stroke-width="1.1" stroke-linejoin="round"/>';
+    if (glyph) {
+      var g = s * (gs || 1.32);
+      out += '<use href="#cs-' + glyph + '" x="' + scF(cx - g / 2) + '" y="' + scF(cy - g / 2 - 0.2) + '" width="' + scF(g) + '" height="' + scF(g) + '" color="' + glyphColor + '"/>';
+    }
+    return out;
+  }
+  function scPale(cx, cy, s, fill, glyph, glyphColor) {
+    var out = scHex(cx, cy, s, fill, glyph, glyphColor, 1.2);
+    var k = s * 0.46;
+    out += '<path d="M' + scF(cx - k) + ' ' + scF(cy - k) + 'L' + scF(cx + k) + ' ' + scF(cy + k) + 'M' + scF(cx + k) + ' ' + scF(cy - k) + 'L' + scF(cx - k) + ' ' + scF(cy + k) + '" stroke="#BE6350" stroke-width="1.9" stroke-linecap="round" fill="none" opacity=".88"/>';
+    return out;
+  }
+  var SC_TILE_FILL = { bear: '#7A5236', elk: '#BE9A62', salmon: '#E06386', hawk: '#5AA4D6', fox: '#E2833A' };
+  function scAnimalHex(cx, cy, s, a, gs) {
+    return scHex(cx, cy, s, SC_TILE_FILL[a], ANI[a].glyph, '#FFF9EC', gs || 1.32);
+  }
+  function scAnimalPale(cx, cy, s, a) {
+    return scPale(cx, cy, s, ANI[a].soft, ANI[a].glyph, '#FCF7EB');
+  }
+  /* 점수에 포함되지 않는 동물 타일(회색빛 · X 없음) */
+  function scMutedHex(cx, cy, s, a) {
+    var an = ANI[a], g = s * 1.28;
+    return '<polygon points="' + scHexPts(cx, cy, s) + '" fill="#EFE8D8" stroke="#FFFBF1" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<use href="#cs-' + an.glyph + '" x="' + scF(cx - g / 2) + '" y="' + scF(cy - g / 2 - 0.2) + '" width="' + scF(g) + '" height="' + scF(g) + '" color="' + an.color + '" opacity=".42"/>';
+  }
+  /* 동물 없는 맥락 타일(예: 엘크 D 의 중심 타일) */
+  function scContextHex(cx, cy, s, glyph, glyphColor, fill) {
+    var g = s * 1.08;
+    return '<polygon points="' + scHexPts(cx, cy, s) + '" fill="' + (fill || '#EFE6D2') + '" stroke="#FFFBF1" stroke-width="1.1" stroke-linejoin="round"/>' +
+      (glyph ? '<use href="#cs-' + glyph + '" x="' + scF(cx - g / 2) + '" y="' + scF(cy - g / 2) + '" width="' + scF(g) + '" height="' + scF(g) + '" color="' + glyphColor + '"/>' : '');
+  }
+  /* 육각 좌표 묶음을 (cx, cy) 중심으로 그리기 */
+  function scCluster(list, cx, cy, s, a, pale) {
+    var xs = list.map(function (p) { return SQ3 * s * (p[0] + p[1] / 2); });
+    var ys = list.map(function (p) { return 1.5 * s * p[1]; });
+    var mx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+    var my = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
+    var out = '';
+    list.forEach(function (p, i) {
+      if (pale) out += scAnimalPale(cx + xs[i] - mx, cy + ys[i] - my, s, a);
+      else out += scAnimalHex(cx + xs[i] - mx, cy + ys[i] - my, s, a, 1.34);
+    });
+    return out;
+  }
+  /* 아래쪽 숫자 칸 표: 머리글(마리 수·줄 수) → 가로줄 → 초록 메달 배지 */
+  function scColTable(labels, pts, x0, x1, yHead, yBadge, o) {
+    o = o || {};
+    var n = labels.length, cw = (x1 - x0) / n, r = o.r || 11.2, out = '';
+    var yLine = o.yLine != null ? o.yLine : yHead + 7;
+    var vTop = o.vTop != null ? o.vTop : yHead - 13;
+    for (var i = 0; i < n; i++) {
+      var cx = x0 + cw * (i + 0.5);
+      out += '<text x="' + scF(cx) + '" y="' + scF(yHead) + '" text-anchor="middle" font-size="' + (o.hfs || 13.4) + '" font-weight="800" fill="#4A3C2A">' + esc(labels[i]) + '</text>';
+      out += scBadge(cx, yBadge, r, pts[i], (o.zero && o.zero[i]) ? 'zero' : null);
+      if (i > 0) out += '<line x1="' + scF(x0 + cw * i) + '" y1="' + scF(vTop) + '" x2="' + scF(x0 + cw * i) + '" y2="' + scF(yBadge + r + 4.2) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+    }
+    out += '<line x1="' + x0 + '" y1="' + scF(yLine) + '" x2="' + x1 + '" y2="' + scF(yLine) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+    return out;
+  }
+  function scCaptionFit(cap, name) {
+    var avail = 286 - (79 + name.length * 19 + 8);
+    function em(ch) {
+      if (ch === ' ') return 0.32;
+      if (ch === '(' || ch === ')') return 0.42;
+      if (ch >= '0' && ch <= '9') return 0.58;
+      if (ch === '+' || ch === '·' || ch === '.' || ch === ',') return 0.45;
+      if (ch >= 'A' && ch <= 'z') return 0.6;
+      return 0.97;
+    }
+    var w = 0;
+    for (var i = 0; i < cap.length; i++) w += em(cap.charAt(i));
+    var fs = 12.5;
+    if (w * fs > avail) fs = avail / w;
+    return Math.max(8.6, Math.min(12.5, fs));
+  }
+
+  var SC_SHAPES = {
+    1: [[0, 0]],
+    2: [[0, 0], [1, 0]],
+    3: [[0, 0], [1, 0], [0, 1]],
+    4: [[0, 0], [1, 0], [0, 1], [1, 1]]
+  };
+
+  /* ---- 곰 ---- */
+  function scBearBody(a, l) {
+    var note = CARD_RULES[a][l].note || '';
+    var items = CARD_RULES[a][l].items;
+    var out = '';
+    if (l === 'A' || l === 'B') {
+      var n = items.length;
+      var top = 63, bottom = 186.5, rh = (bottom - top) / n;
+      out += '<text x="44" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7C6C52">' + (l === 'A' ? '짝 수' : '무리 수') + '</text>';
+      out += '<text x="99" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7C6C52">점수</text>';
+      out += '<line x1="12" y1="63" x2="132" y2="63" stroke="#E0D3B5" stroke-width="1.3"/>';
+      out += '<line x1="71.5" y1="48" x2="71.5" y2="186.5" stroke="#E0D3B5" stroke-width="1.3"/>';
+      for (var i = 0; i < n; i++) {
+        var cy = top + rh * (i + 0.5);
+        if (i > 0) out += '<line x1="12" y1="' + scF(top + rh * i) + '" x2="132" y2="' + scF(top + rh * i) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+        out += '<text x="44" y="' + scF(cy + 5.8) + '" text-anchor="middle" font-size="16.5" font-weight="800" fill="#4A3C2A">' + esc(scKey(a, l, i).replace(/쌍|무리/g, '').trim()) + '</text>';
+        out += scBadge(99, cy, 12.3, scPts(a, l, i));
+      }
+      out += '<line x1="12" y1="186.5" x2="132" y2="186.5" stroke="#E0D3B5" stroke-width="1.3"/>';
+      if (l === 'A') {
+        var s0 = 17, ox = 199.5, oy = 105;
+        var paleB = [[1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [2, 0], [2, -1]];
+        paleB.forEach(function (p) { var c = hexCenter(p[0], p[1], s0); out += scAnimalPale(ox + c.x, oy + c.y, s0, 'bear'); });
+        [[0, 0], [1, 0]].forEach(function (p) { var c = hexCenter(p[0], p[1], s0); out += scAnimalHex(ox + c.x, oy + c.y, s0, 'bear', 1.34); });
+        out += '<text x="214" y="172" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      } else {
+        /* 정확히 3마리 — 삼각형 무리 + 옆에 붙으면 4마리가 되는 자리 2곳은 흐린 X */
+        var s1 = 16.5, ox1 = 200, oy1 = 100;
+        [[1, 1], [-1, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], s1); out += scAnimalPale(ox1 + c.x, oy1 + c.y, s1, 'bear'); });
+        [[0, 0], [1, 0], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], s1); out += scAnimalHex(ox1 + c.x, oy1 + c.y, s1, 'bear', 1.34); });
+        out += '<text x="214" y="174" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      }
+      return out;
+    }
+    /* C·D — 무리 크기별 4칸 비교 (1·2·3 / 1·2·3·4) */
+    var cols = [48, 116, 184, 252];
+    var pts = [], labels = [];
+    if (l === 'C') {
+      pts = [scPts(a, l, 0), scPts(a, l, 1), scPts(a, l, 2), '0'];
+      labels = ['1마리', '2마리', '3마리', '4마리+'];
+    } else {
+      pts = ['0', scPts(a, l, 0), scPts(a, l, 1), scPts(a, l, 2)];
+      labels = ['1마리', '2마리', '3마리', '4마리'];
+    }
+    for (var ci = 0; ci < 4; ci++) {
+      var zero = (ci === 3 && l === 'C') || (ci === 0 && l === 'D');
+      out += scCluster(SC_SHAPES[ci + 1], cols[ci], 86, 12, 'bear', zero);
+      out += scBadge(cols[ci], 132, 12, pts[ci], zero ? 'zero' : null);
+      out += '<text x="' + cols[ci] + '" y="157" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4A3C2A">' + labels[ci] + '</text>';
+    }
+    out += '<text x="150" y="185" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    return out;
+  }
+
+  /* ---- 엘크 ---- */
+  function scElkBody(a, l) {
+    var note = CARD_RULES[a][l].note || '';
+    var out = '', i, k;
+    if (l === 'A') {
+      /* ★ 피드백① — 1마리(2점) 줄 위 가로줄 삭제: 줄 사이 선 3개만 */
+      var sE = 13, colW = SQ3 * sE;
+      var total = 23 + 12 + 4 * colW, startX = (300 - total) / 2, bcx = startX + 11.5, hexLeft = startX + 35;
+      [78, 110, 142].forEach(function (y) { out += '<line x1="14" y1="' + y + '" x2="286" y2="' + y + '" stroke="#E0D3B5" stroke-width="1.3"/>'; });
+      for (i = 0; i < 4; i++) {
+        var cy = 62 + 32 * i;
+        out += scBadge(bcx, cy, 11.4, scPts(a, l, i));
+        for (k = 0; k <= i; k++) out += scAnimalHex(hexLeft + colW / 2 + k * colW, cy, sE, 'elk', 1.34);
+      }
+      out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      return out;
+    }
+    if (l === 'B') {
+      var names = ['1마리', '나란히 2마리', '삼각형 3마리', '다이아몬드 4마리'];
+      var sB = 11, cwB = SQ3 * sB;
+      [75, 105, 135].forEach(function (y) { out += '<line x1="14" y1="' + y + '" x2="286" y2="' + y + '" stroke="#E0D3B5" stroke-width="1.3"/>'; });
+      for (var r = 0; r < 4; r++) {
+        var cy2 = 60 + 30 * r;
+        out += scBadge(34, cy2, 11.4, scPts(a, l, r));
+        var shape = SC_SHAPES[r + 1];
+        var xs = shape.map(function (p) { return cwB * (p[0] + p[1] / 2); });
+        var x0 = 108 - (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+        shape.forEach(function (p) { out += scAnimalHex(x0 + cwB * (p[0] + p[1] / 2), cy2 + 1.5 * sB * p[1], sB, 'elk', 1.34); });
+        out += '<text x="286" y="' + (cy2 + 5) + '" text-anchor="end" font-size="12.5" font-weight="800" fill="#4A3C2A">' + names[r] + '</text>';
+      }
+      out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      return out;
+    }
+    if (l === 'C') {
+      /* 이어진 무리 — 5마리 연결 그림 + 8칸 표 */
+      out += scCluster([[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]], 150, 76, 13, 'elk', false);
+      out += '<text x="150" y="106" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">이어져 있으면 한 무리로 세요</text>';
+      var labelsC = [], ptsC = [];
+      for (i = 0; i < 8; i++) { labelsC.push(scKey(a, l, i).replace(/마리/g, '')); ptsC.push(scPts(a, l, i)); }
+      out += scColTable(labelsC, ptsC, 14, 286, 138, 164, { r: 11.4, hfs: 13.2, vTop: 124, yLine: 144.5 });
+      return out;
+    }
+    /* D — 중심 타일 주위 고리 (최대 6마리) */
+    var sD = 12, cxD = 150, cyD = 78;
+    var ringD = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
+    out += scContextHex(cxD, cyD, sD, 'hab-meadow', '#B5A58A', '#EFE6D2');
+    ringD.forEach(function (p) { var c = hexCenter(p[0], p[1], sD); out += scAnimalHex(cxD + c.x, cyD + c.y, sD, 'elk', 1.34); });
+    var labelsD = [], ptsD = [];
+    for (i = 0; i < 6; i++) { labelsD.push(scKey(a, l, i).replace(/마리/g, '')); ptsD.push(scPts(a, l, i)); }
+    out += scColTable(labelsD, ptsD, 14, 286, 137, 163, { r: 11.4, hfs: 13.2, vTop: 123, yLine: 143.5 });
+    out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    return out;
+  }
+
+  /* ---- 연어 ---- */
+  function scSalmonBody(a, l) {
+    var note = CARD_RULES[a][l].note || '';
+    var out = '', i;
+    if (l === 'A') {
+      /* ★ 피드백② — 구불구불 꺾여서 이어지는 떼 (일직선이 아니어도 됨) */
+      var sS = 13.5, oxS = 120.8, oyS = 65.9;
+      [[2, 0], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sS); out += scAnimalPale(oxS + c.x, oyS + c.y, sS, 'salmon'); });
+      [[0, 0], [1, 0], [1, 1], [2, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sS); out += scAnimalHex(oxS + c.x, oyS + c.y, sS, 'salmon', 1.36); });
+      out += '<text x="150" y="121" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      var labelsA = [], ptsA = [];
+      for (i = 0; i < 7; i++) { labelsA.push(scKey(a, l, i).replace(/마리/g, '')); ptsA.push(scPts(a, l, i)); }
+      out += scColTable(labelsA, ptsA, 14, 286, 143, 168, { r: 11.2, hfs: 14.2, vTop: 131, yLine: 150 });
+      return out;
+    }
+    if (l === 'B') {
+      /* 떼 크기 — 5마리 꺾인 사슬 */
+      var sB2 = 12, oxB = 118.8, oyB = 59;
+      [[2, 0], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sB2); out += scAnimalPale(oxB + c.x, oyB + c.y, sB2, 'salmon'); });
+      [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]].forEach(function (p) { var c = hexCenter(p[0], p[1], sB2); out += scAnimalHex(oxB + c.x, oyB + c.y, sB2, 'salmon', 1.36); });
+      out += '<text x="150" y="121" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      var labelsB = [], ptsB = [];
+      for (i = 0; i < 5; i++) { labelsB.push(scKey(a, l, i).replace(/마리/g, '')); ptsB.push(scPts(a, l, i)); }
+      out += scColTable(labelsB, ptsB, 14, 286, 143, 167, { r: 11.6, hfs: 14.2, vTop: 131, yLine: 150 });
+      return out;
+    }
+    if (l === 'C') {
+      /* 3마리+ 떼만 점수 — 왼쪽 4마리 떼(점수) · 오른쪽 2마리 떼(흐린 X) */
+      out += scCluster([[0, 0], [1, 0], [0, 1], [1, 1]], 84, 76, 13, 'salmon', false);
+      out += scCluster([[0, 0], [1, 0]], 208, 76, 12, 'salmon', true);
+      out += '<text x="84" y="113" text-anchor="middle" font-size="11.2" font-weight="800" fill="#2E7051">3마리+ 떼</text>';
+      out += '<text x="208" y="113" text-anchor="middle" font-size="11.2" font-weight="800" fill="#8C6A2A">1~2마리 떼 · 0점</text>';
+      var labelsC = [], ptsC = [];
+      for (i = 0; i < 3; i++) { labelsC.push(scKey(a, l, i)); ptsC.push(scPts(a, l, i)); }
+      out += scColTable(labelsC, ptsC, 14, 286, 139, 165, { r: 12.2, hfs: 14.5, vTop: 125, yLine: 145.5 });
+      out += '<text x="150" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      return out;
+    }
+    /* D — 3마리+ 떼 + 인접 다른 동물 */
+    var sD2 = 11.2, oxD = 145, oyD = 76;
+    var othersD = [[[1, -1], 'elk'], [[-1, 0], 'bear'], [[1, 1], 'fox']];
+    othersD.forEach(function (it) { var c = hexCenter(it[0][0], it[0][1], sD2); out += scAnimalHex(oxD + c.x, oyD + c.y, sD2, it[1], 1.3); });
+    [[0, 0], [1, 0], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sD2); out += scAnimalHex(oxD + c.x, oyD + c.y, sD2, 'salmon', 1.34); });
+    out += scCluster([[0, 0], [1, 0]], 240, 76, 9.2, 'salmon', true);
+    out += '<text x="240" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8C6A2A">1~2마리 떼 0점</text>';
+    out += '<line x1="14" y1="110" x2="286" y2="110" stroke="#E0D3B5" stroke-width="1.3"/>';
+    out += '<text x="16" y="124" font-size="11" font-weight="800" fill="#7C6C52">점수 기준</text>';
+    out += '<text x="286" y="124" text-anchor="end" font-size="11" font-weight="800" fill="#7C6C52">점수</text>';
+    for (i = 0; i < 2; i++) {
+      var ry = 138 + i * 22;
+      var miniA = i === 0 ? 'salmon' : 'elk';
+      out += scAnimalHex(27, ry + 1, 8, miniA, 1.35);
+      out += '<text x="44" y="' + (ry + 5) + '" font-size="12.5" font-weight="800" fill="#4A3C2A">' + esc(scKey(a, l, i)) + '</text>';
+      if (i === 0) out += '<line x1="14" y1="150" x2="286" y2="150" stroke="#EADFC8" stroke-width="1.2"/>';
+      out += scBadge(262, ry + 1, 10, scPts(a, l, i));
+    }
+    out += '<text x="150" y="186" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    return out;
+  }
+
+  /* ---- 매 ---- */
+  function scHawkBody(a, l) {
+    var note = CARD_RULES[a][l].note || '';
+    var out = '', i;
+    if (l === 'A') {
+      var sH = 13.5, oxH = 150, oyH = 76;
+      [[0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sH); out += scAnimalPale(oxH + c.x, oyH + c.y, sH, 'hawk'); });
+      out += scAnimalHex(oxH, oyH, sH, 'hawk', 1.34);
+      var labelsA = [], ptsA = [];
+      for (i = 0; i < 8; i++) { labelsA.push(scKey(a, l, i).replace(/마리/g, '')); ptsA.push(scPts(a, l, i)); }
+      out += scColTable(labelsA, ptsA, 12, 288, 143.5, 169.5, { r: 11.1, hfs: 13.4, vTop: 131, yLine: 150.5 });
+      return out;
+    }
+    if (l === 'B') {
+      /* 인접하지 않고 가시선으로 이어진 매 — 매 · 다른 동물 · 매 · 다른 동물 · 매 한 줄 */
+      var sB = 12, oxB = 150 - 2 * SQ3 * sB, oyB = 74;
+      out += '<line x1="' + scF(oxB) + '" y1="' + oyB + '" x2="' + scF(oxB + 4 * SQ3 * sB) + '" y2="' + oyB + '" stroke="#9D6B5C" stroke-width="1.8" stroke-dasharray="3 2.4" stroke-linecap="round" opacity=".85"/>';
+      [[0, 'hawk'], [1, 'elk'], [2, 'hawk'], [3, 'bear'], [4, 'hawk']].forEach(function (it) {
+        out += scAnimalHex(oxB + it[0] * SQ3 * sB, oyB, sB, it[1], 1.3);
+      });
+      out += '<text x="150" y="119" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      var labelsB = [], ptsB = [];
+      for (i = 0; i < 7; i++) { labelsB.push(scKey(a, l, i).replace(/마리/g, '')); ptsB.push(scPts(a, l, i)); }
+      out += scColTable(labelsB, ptsB, 12, 288, 142, 167, { r: 11.3, hfs: 13.4, vTop: 129, yLine: 149 });
+      return out;
+    }
+    if (l === 'C') {
+      /* 인접하지 않은 두 매 사이 가시선 — 가운데 매에서 여섯 방향으로 뻗은 선 */
+      var sC = 8.6, oxC = 150, oyC = 84;
+      var ringC = [[2, 0], [2, -2], [0, -2], [-2, 0], [-2, 2], [0, 2]];
+      ringC.forEach(function (p) {
+        var c = hexCenter(p[0], p[1], sC);
+        out += '<line x1="150" y1="84" x2="' + scF(oxC + c.x) + '" y2="' + scF(oyC + c.y) + '" stroke="#9D6B5C" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" opacity=".8"/>';
+      });
+      ringC.forEach(function (p) { var c = hexCenter(p[0], p[1], sC); out += scAnimalHex(oxC + c.x, oyC + c.y, sC, 'hawk', 1.34); });
+      out += scAnimalHex(oxC, oyC, sC, 'hawk', 1.34);
+      var labelsC = [], ptsC = [];
+      for (i = 0; i < 4; i++) { labelsC.push(scKey(a, l, i)); ptsC.push(scPts(a, l, i)); }
+      out += scColTable(labelsC, ptsC, 14, 286, 141, 166, { r: 11.5, hfs: 14.5, vTop: 128, yLine: 148 });
+      out += '<text x="150" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      return out;
+    }
+    /* D — 짝지은 두 매 사이 가시선 위 다른 동물 */
+    var sD = 11, oxD = 150 - 2 * SQ3 * sD, oyD = 78;
+    out += '<line x1="' + scF(oxD) + '" y1="' + oyD + '" x2="' + scF(oxD + 4 * SQ3 * sD) + '" y2="' + oyD + '" stroke="#9D6B5C" stroke-width="1.8" stroke-dasharray="3 2.4" stroke-linecap="round" opacity=".85"/>';
+    [[0, 'hawk'], [1, 'elk'], [2, 'fox'], [3, 'bear'], [4, 'hawk']].forEach(function (it) {
+      out += scAnimalHex(oxD + it[0] * SQ3 * sD, oyD, sD, it[1], 1.3);
+    });
+    var labelsD = [], ptsD = [];
+    for (i = 0; i < 3; i++) { labelsD.push(scKey(a, l, i)); ptsD.push(scPts(a, l, i)); }
+    out += scColTable(labelsD, ptsD, 20, 280, 139, 165, { r: 12.2, hfs: 14.5, vTop: 126, yLine: 146 });
+    out += '<text x="150" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    return out;
+  }
+
+  /* ---- 여우 ---- */
+  function scFoxBody(a, l) {
+    var note = CARD_RULES[a][l].note || '';
+    var out = '', i;
+    if (l === 'A') {
+      var sF = 13.5, oxF = 150, oyF = 77;
+      var ringF = [[[0, -1], 'elk'], [[1, -1], 'salmon'], [[-1, 0], 'hawk'], [[1, 0], 'bear'], [[-1, 1], 'fox']];
+      var cSE = hexCenter(0, 1, sF);
+      out += scAnimalPale(oxF + cSE.x, oyF + cSE.y, sF, 'bear');
+      ringF.forEach(function (it) { var c = hexCenter(it[0][0], it[0][1], sF); out += scAnimalHex(oxF + c.x, oyF + c.y, sF, it[1], 1.3); });
+      out += scAnimalHex(oxF, oyF, sF, 'fox', 1.32);
+      out += '<text x="150" y="124" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      var labelsA = [], ptsA = [];
+      for (i = 0; i < 5; i++) { labelsA.push(scKey(a, l, i).replace(/종류/g, '')); ptsA.push(scPts(a, l, i)); }
+      out += scColTable(labelsA, ptsA, 18, 282, 146, 171.5, { r: 12, hfs: 15.2, vTop: 134, yLine: 153 });
+      return out;
+    }
+    if (l === 'B') {
+      /* 인접한 2마리+ 동물 종류 — 두 마리씩 있는 엘크·연어만 점수, 1마리 매·제외 여우는 흐림 */
+      var sB = 12.2, cxB = 150, cyB = 80;
+      var ringB = [
+        [[0, -1], 'elk', 0], [[1, -1], 'elk', 0], [[1, 0], 'salmon', 0],
+        [[0, 1], 'salmon', 0], [[-1, 1], 'hawk', 1], [[-1, 0], 'fox', 1]
+      ];
+      out += scAnimalHex(cxB, cyB, sB, 'fox', 1.32);
+      ringB.forEach(function (it) {
+        var c = hexCenter(it[0][0], it[0][1], sB);
+        out += it[2] ? scMutedHex(cxB + c.x, cyB + c.y, sB, it[1]) : scAnimalHex(cxB + c.x, cyB + c.y, sB, it[1], 1.3);
+      });
+      out += '<text x="150" y="122" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      var labelsB = [], ptsB = [];
+      for (i = 0; i < 3; i++) { labelsB.push(scKey(a, l, i)); ptsB.push(scPts(a, l, i)); }
+      out += scColTable(labelsB, ptsB, 20, 280, 141, 166, { r: 11.8, hfs: 14.5, vTop: 128, yLine: 148 });
+      return out;
+    }
+    if (l === 'C') {
+      /* 인접한 동물 1종의 최대 마릿수 — 여우 둘레에 엘크 4마리 */
+      var sC = 11, cxC = 150, cyC = 78;
+      var ringC = [
+        [[0, -1], 'elk'], [[1, -1], 'elk'], [[1, 0], 'elk'], [[0, 1], 'elk'], [[-1, 1], 'bear'], [[-1, 0], 'salmon']
+      ];
+      out += scAnimalHex(cxC, cyC, sC, 'fox', 1.32);
+      ringC.forEach(function (it) { var c = hexCenter(it[0][0], it[0][1], sC); out += scAnimalHex(cxC + c.x, cyC + c.y, sC, it[1], 1.3); });
+      var labelsC = [], ptsC = [];
+      for (i = 0; i < 6; i++) { labelsC.push(scKey(a, l, i).replace(/마리/g, '')); ptsC.push(scPts(a, l, i)); }
+      out += scColTable(labelsC, ptsC, 14, 286, 130, 155, { r: 11.6, hfs: 14.2, vTop: 117, yLine: 137 });
+      out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      return out;
+    }
+    /* D — 짝지은 여우 주변 8칸의 2마리+ 동물 종류 */
+    var sD = 9.6, oxD = 141.6, oyD = 82;
+    var ringD = [
+      [[0, -1], 'elk', 0], [[1, -1], 'bear', 0], [[-1, 0], 'salmon', 0], [[-1, 1], 'elk', 0],
+      [[0, 1], 'salmon', 0], [[2, 0], 'hawk', 1], [[2, -1], 'fox', 1], [[1, 1], 'bear', 0]
+    ];
+    ringD.forEach(function (it) {
+      var c = hexCenter(it[0][0], it[0][1], sD);
+      out += it[2] ? scMutedHex(oxD + c.x, oyD + c.y, sD, it[1]) : scAnimalHex(oxD + c.x, oyD + c.y, sD, it[1], 1.3);
+    });
+    [[0, 0], [1, 0]].forEach(function (p) { var c = hexCenter(p[0], p[1], sD); out += scAnimalHex(oxD + c.x, oyD + c.y, sD, 'fox', 1.34); });
+    out += '<text x="150" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    var labelsD = [], ptsD = [];
+    for (i = 0; i < 4; i++) { labelsD.push(scKey(a, l, i)); ptsD.push(scPts(a, l, i)); }
+    out += scColTable(labelsD, ptsD, 16, 284, 139, 164, { r: 11.8, hfs: 14.2, vTop: 126, yLine: 146 });
+    return out;
+  }
+
+  function scoreCardSVG(a, letter) {
+    if (!CARD_RULES[a]) return '';
+    letter = (CARD_RULES[a][letter]) ? letter : 'A';
+    var an = ANI[a], rule = CARD_RULES[a][letter];
+    var body = a === 'bear' ? scBearBody(a, letter) : a === 'elk' ? scElkBody(a, letter) : a === 'salmon' ? scSalmonBody(a, letter) : a === 'hawk' ? scHawkBody(a, letter) : scFoxBody(a, letter);
+    var fs = scCaptionFit(rule.lead, an.name);
+    return '<svg class="cs-scard" viewBox="0 0 300 197" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(an.name + ' 점수 카드 ' + letter + ' — ' + rule.lead) + '" data-animal="' + a + '" data-letter="' + letter + '">' +
+      '<rect x="1" y="1" width="298" height="195" rx="15" fill="#FCF7EA" stroke="#D6CBAE" stroke-width="1.6"/>' +
+      '<rect x="5.6" y="5.6" width="288.8" height="185.8" rx="11" fill="none" stroke="#EEE5CF" stroke-width="1.1"/>' +
+      '<rect x="12" y="10" width="31" height="31" rx="9.5" fill="#2F6E50"/>' +
+      '<text x="27.5" y="32.5" text-anchor="middle" font-size="19" font-weight="800" fill="#FFFDF4">' + letter + '</text>' +
+      '<circle cx="60" cy="25.5" r="13" fill="' + an.soft + '" stroke="' + an.color + '" stroke-width="1.8"/>' +
+      '<use href="#cs-' + an.glyph + '" x="52.5" y="18" width="15" height="15" color="' + an.color + '"/>' +
+      '<text x="79" y="32" font-size="18.5" font-weight="800" fill="#2B4436">' + an.name + '</text>' +
+      '<text x="286" y="31" text-anchor="end" font-size="' + fs.toFixed(1) + '" font-weight="700" fill="#8A6F3E">' + esc(rule.lead) + '</text>' +
+      body + '</svg>';
+  }
+
+  /* 서식지·야생동물 마크 안내 칸 (설정 화면 2×3 의 6번째 칸 · 점수 카드 팝업) */
+  function legendCellHTML(cls) {
+    var habs = HAB_KEYS.map(function (h) {
+      var b = HAB[h];
+      return '<span class="cs-litem hab"><i style="--hc:' + b.base + ';--hcd:' + b.dark + ';--hcl:' + b.light + '">' + ic(b.glyph) + '</i><b>' + b.name + '</b></span>';
+    }).join('');
+    var anis = ANI_KEYS.map(function (a) {
+      var n = ANI[a];
+      return '<span class="cs-litem ani"><i style="--ac:' + n.color + ';--acs:' + n.soft + '">' + ic(n.glyph) + '</i><b>' + n.name + '</b></span>';
+    }).join('');
+    return '<div class="cs-lcell ' + (cls || '') + '">' +
+      '<div class="cs-lcell-t">' + ic('ico-cards') + ' 서식지·야생동물 마크 안내</div>' +
+      '<div class="cs-lcell-h">서식지 5종</div>' +
+      '<div class="cs-lrow">' + habs + '</div>' +
+      '<div class="cs-lcell-h">야생동물 5종</div>' +
+      '<div class="cs-lrow">' + anis + '</div>' +
+      '</div>';
   }
 
   /* ---------- 보드 SVG ---------- */
@@ -1385,7 +1832,7 @@
     var sorted = cells.slice().sort(function (a, b) { return a.r - b.r || a.q - b.q; });
     sorted.forEach(function (c) {
       var p = hexCenter(c.q, c.r, S);
-      g += '<g class="cs-tile-cell" data-q="' + c.q + '" data-r="' + c.r + '">' + tileGraphics(c, p.x, p.y, S) + '</g>';
+      g += '<g class="cs-tile-cell" data-q="' + c.q + '" data-r="' + c.r + '">' + tileGraphics(c, p.x, p.y, S, { muted: opts.muted }) + '</g>';
     });
 
     // 토큰 놓을 수 있는 칸 강조
@@ -1418,7 +1865,7 @@
   }
 
   /* 전체 보기용 미니 보드 */
-  function miniBoardSVG(player) {
+  function miniBoardSVG(player, muted) {
     var S = 32;
     var cells = Array.from(player.board.values());
     if (!cells.length) return '';
@@ -1433,7 +1880,7 @@
     var g = '';
     cells.slice().sort(function (a, b) { return a.r - b.r || a.q - b.q; }).forEach(function (c) {
       var p = hexCenter(c.q, c.r, S);
-      g += tileGraphics(c, p.x, p.y, S, { noShadow: true });
+      g += tileGraphics(c, p.x, p.y, S, { noShadow: true, muted: muted });
     });
     return '<svg class="cs-mini-svg" viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" aria-label="' + esc(player.name) + '의 서식지">' + g + '</svg>';
   }
@@ -1474,7 +1921,7 @@
       '</header>';
   }
 
-  /* ---------- 설정 화면 ---------- */
+  /* ---------- 설정 화면 (v2.7 — 2×3 SVG 점수 카드 · 전반 확대) ---------- */
   function setupHTML() {
     var s = app.setup;
     var count = s.count;
@@ -1493,6 +1940,7 @@
     }).join('');
     var cardArea = '';
     if (s.mode === 'standard') {
+      /* 알파벳 칩만 — 글자 옆 긴 설명은 뺀다 */
       cardArea = ANI_KEYS.map(function (a) {
         var an = ANI[a], c = s.cards[a] || 'A';
         var chips = CARD_KEYS.map(function (k) {
@@ -1501,26 +1949,22 @@
         return '<div class="cs-anrow">' +
           '<span class="cs-an-name"><i class="cs-an-ico" style="--ac:' + an.color + ';--acs:' + an.soft + '">' + ic(an.glyph) + '</i>' + an.name + '</span>' +
           '<div class="cs-cardchips">' + chips + '</div>' +
-          '<span class="cs-rulemini">' + ruleMiniText(CARD_RULES[a][c], 4) + '</span>' +
           '</div>';
       }).join('');
     } else {
       var vr = VAR_RULES[s.mode];
       cardArea = '<div class="cs-varbox"><div class="cs-varbox-t"><b>' + vr.name + ' 변형 카드</b><span>다섯 동물 모두 이 카드 하나로 같은 규칙을 씁니다.</span></div>' + ruleChipsHTML(vr) + '</div>';
     }
-    // 오른쪽 미리보기
-    var prevCards = '';
+    /* 오른쪽 2×3 — 이번 판 동물 점수 카드 5장(SVG) + 서식지·야생동물 마크 안내 칸 */
+    var prevCells = '';
     if (s.mode === 'standard') {
-      prevCards = ANI_KEYS.map(function (a) {
-        var an = ANI[a], c = s.cards[a] || 'A';
-        return '<div class="cs-prevcard" style="--ac:' + an.color + ';--acs:' + an.soft + '">' +
-          '<div class="cs-prev-h"><i class="cs-an-ico" style="--ac:' + an.color + ';--acs:' + an.soft + '">' + ic(an.glyph) + '</i><b>' + an.name + '</b><span class="cs-letter">' + c + '</span></div>' +
-          ruleChipsHTML(CARD_RULES[a][c], 'sm') +
-          '</div>';
-      }).join('');
+      prevCells = ANI_KEYS.map(function (a) {
+        var c = s.cards[a] || 'A';
+        return '<div class="cs-pcell" title="' + ANI[a].name + ' 점수 카드 ' + c + '">' + scoreCardSVG(a, c) + '</div>';
+      }).join('') + legendCellHTML();
     } else {
       var vv = VAR_RULES[s.mode];
-      prevCards = '<div class="cs-prevcard big"><div class="cs-prev-h"><i class="cs-an-ico" style="--ac:#3E8663;--acs:#E3F0E7">' + ic('ico-cards') + '</i><b>' + vv.name + ' 변형</b><span class="cs-letter">공통</span></div>' + ruleChipsHTML(vv) + '<div class="cs-varnote">곰·엘크·연어·매·여우 모두 무리 크기만으로 계산합니다.</div></div>';
+      prevCells = '<div class="cs-pcell varbig"><div class="cs-varcard"><div class="cs-varbox-t"><b>' + vv.name + ' 변형 카드</b><span>다섯 동물 모두 이 카드 하나로 같은 규칙을 씁니다.</span></div>' + ruleChipsHTML(vv) + '<div class="cs-varnote">곰·엘크·연어·매·여우 모두 무리 크기만으로 계산합니다.</div></div></div>' + legendCellHTML('wide');
     }
     return '' +
       topHeaderHTML('<span class="cs-chip">' + ic('ico-tiles') + ' 실물 타일 <b>85</b>장 · 시작 타일 <b>5</b>세트</span>') +
@@ -1535,17 +1979,18 @@
       '<div class="cs-names">' + nameInputs + '</div>' +
       '</div>' +
       '<div class="cs-card cs-block cs-block-cards">' +
-      '<div class="cs-block-h"><span class="cs-num">3</span> 동물 점수 카드 <small>시작 전에 직접 선택 · 카드마다 규칙이 달라요</small>' +
+      '<div class="cs-block-h"><span class="cs-num">3</span> 동물 점수 카드' +
       '<span class="cs-spacer"></span>' +
       '<div class="cs-modebtns">' + modeBtns + '</div>' +
-      '<button class="cs-btn gold sm" data-act="setup-random">' + ic('ico-shuffle') + ' 랜덤 뽑기</button>' +
+      '<button class="cs-btn gold mid" data-act="setup-random">' + ic('ico-shuffle') + ' 랜덤 뽑기</button>' +
       '</div>' +
       '<div class="cs-cardarea">' + cardArea + '</div>' +
       '</div>' +
-      '<div class="cs-card cs-block cs-block-cor">' +
-      '<div class="cs-block-h"><span class="cs-num">4</span> 광역 지형 보너스' +
-      '<button class="cs-toggle ' + (s.corridor ? 'on' : '') + '" data-act="setup-corridor"><i></i><span>' + (s.corridor ? 'ON' : 'OFF') + '</span></button>' +
-      '<small>' + (s.corridor ? '1인: 7칸+ 지형마다 +2 · 2인: 1등 +2(동률 +1씩) · 3·4인: 1등 +3, 2등 +1' : '끄면 광역 지형 점수(최대 덩어리 + 상위권 보너스)를 0점 처리해요') + '</small>' +
+      '<div class="cs-card cs-block-cor">' +
+      '<div class="cs-cor-h">' +
+      '<span class="cs-cor-t"><span class="cs-num">4</span> 광역 지형 보너스</span>' +
+      '<button class="cs-toggle ' + (s.corridor ? 'on' : '') + '" data-act="setup-corridor" aria-pressed="' + s.corridor + '"><i></i></button>' +
+      '<span class="cs-cor-hint">' + (s.corridor ? '1인: 7칸+ 지형마다 +2 · 2인: 1등 +2(동률 +1씩) · 3·4인: 1등 +3, 2등 +1' : '끄면 광역 지형 점수(최대 덩어리 + 상위권 보너스)를 0점 처리해요') + '</span>' +
       '</div>' +
       '</div>' +
       '<button class="cs-start" data-act="start"><span>게임 시작</span><small>' + count + '인 · 타일 ' + tileN + '장 · ' + (s.mode === 'standard' ? '표준 카드 ' + ANI_KEYS.map(function (a) { return s.cards[a]; }).join('·') : VAR_RULES[s.mode].name + ' 카드') + '</small>' + ic('ico-arrow') + '</button>' +
@@ -1553,19 +1998,11 @@
       '<aside class="cs-set-right">' +
       '<div class="cs-card cs-prevwrap">' +
       '<div class="cs-prevtitle"><b>' + ic('ico-cards') + ' 이번 판 동물 점수 카드</b><small>' + (s.mode === 'standard' ? '표준 A~D · 곰·엘크·연어·매·여우' : VAR_RULES[s.mode].name + ' 변형') + '</small></div>' +
-      '<div class="cs-prevlist">' + prevCards + '</div>' +
-      '</div>' +
-      '<div class="cs-card cs-legend">' +
-      '<div class="cs-legend-row"><b>서식지 5종</b>' + HAB_KEYS.map(function (h) { return habPill(h); }).join('') + '</div>' +
-      '<div class="cs-legend-row"><b>야생동물 5종</b>' + ANI_KEYS.map(function (a) {
-        return '<span class="cs-anipill" style="--ac:' + ANI[a].color + ';--acs:' + ANI[a].soft + '"><i class="cs-an-ico" style="--ac:' + ANI[a].color + ';--acs:' + ANI[a].soft + '">' + ic(ANI[a].glyph) + '</i>' + ANI[a].name + '</span>';
-      }).join('') + '</div>' +
-      '<div class="cs-legend-note">타일 85장 = 단일 지형·핵심 25장 + 2지형·동물 2종 45장 + 2지형·동물 3종 15장 · 시작 타일 3칸 5세트 중 무작위 배정</div>' +
+      '<div class="cs-prevgrid">' + prevCells + '</div>' +
       '</div>' +
       '</aside>' +
       '</main>';
   }
-
   /* ---------- 플레이 화면 ---------- */
   function gameHTML() {
     var g = app.game;
@@ -1581,10 +2018,11 @@
     var selTile = g.sel ? g.display[g.sel.tileSlot].tile : null;
 
     var mirrorMode = (g.step === 'tile' || g.step === 'token') && g.sel && g.sel.free;
+    var mutedTiles = g.corridor === false;
     var boardOpts = {
       candidates: cands, spots: spots,
       mode: g.step === 'tile' ? 'tile' : (g.step === 'token' ? 'token' : ''),
-      pendingToken: g.pendingToken, view: app.ui.view, label: p.name + '의 서식지 판'
+      pendingToken: g.pendingToken, view: app.ui.view, label: p.name + '의 서식지 판', muted: mutedTiles
     };
 
     var tokens = g.display.map(function (d) { return d.token; });
@@ -1644,7 +2082,7 @@
           '<span class="cs-seldeg"><small>회전</small> ' + (g.rot * 60) + '°</span>' +
           '</div>' +
           '<div class="cs-selbig-main">' +
-          '<div class="cs-bigprev">' + tilePreviewLarge(tile, g.rot) + '</div>' +
+          '<div class="cs-bigprev">' + tilePreviewLarge(tile, g.rot, mutedTiles) + '</div>' +
           '<div class="cs-bigside">' +
           tokenDisc(tokSp, 'big') +
           '<b class="cs-bighabs">' + names + '</b>' +
@@ -1666,8 +2104,8 @@
       var cls2 = g.freeMode ? 'cs-pairbtn tile-btn' + (tilePicked ? ' sel' : '') : 'cs-pair-tile';
       var tokBtnCls = g.freeMode ? 'cs-pairbtn tok-btn' + (tokPicked ? ' sel' : '') : (g.replMode ? 'cs-pairbtn tok-btn replbtn' + (replOn ? ' sel' : '') : 'cs-pair-tok');
       var tileBlock = g.freeMode
-        ? '<button class="' + cls2 + '" data-act="free-tile" data-v="' + i + '" aria-label="선택지 ' + (i + 1) + ' 타일 고르기">' + tileThumb(tile) + '</button>'
-        : '<div class="' + cls2 + '">' + tileThumb(tile) + '</div>';
+        ? '<button class="' + cls2 + '" data-act="free-tile" data-v="' + i + '" aria-label="선택지 ' + (i + 1) + ' 타일 고르기">' + tileThumb(tile, 0, mutedTiles) + '</button>'
+        : '<div class="' + cls2 + '">' + tileThumb(tile, 0, mutedTiles) + '</div>';
       var tokBlock = (g.freeMode || g.replMode)
         ? '<button class="' + tokBtnCls + '" data-act="' + (g.freeMode ? 'free-token' : 'repl-toggle') + '" data-v="' + i + '" aria-label="선택지 ' + (i + 1) + ' 토큰 고르기">' + tokenDisc(tok) + (replOn ? '<span class="cs-replx">✕</span>' : '') + '</button>'
         : '<div class="' + tokBtnCls + '">' + tokenDisc(tok) + '</div>';
@@ -1702,10 +2140,10 @@
     var canReplStart = g.step === 'select' && !g.freeMode && !g.replMode && !supply4Lock && p.pine > 0;
     var canFreeStart = g.step === 'select' && !g.freeMode && !g.replMode && !supply4Lock && p.pine > 0;
     var pineBar = g.step !== 'select' ? '' : ('<div class="cs-pinebar">' +
-      '<div class="cs-pinehead">' + ic('ico-pinecone') + ' 솔방울 사용 <b>솔방울 보유 ' + p.pine + '개</b><small>남은 1개 = 1점</small></div>' +
+      '<div class="cs-pinehead">' + ic('ico-pinecone') + ' 솔방울<span class="cs-pinecnt">' + p.pine + '개</span></div>' +
       '<div class="cs-pinebtns">' +
-      '<button class="cs-pbtn" data-act="repl-start" ' + (canReplStart ? '' : 'disabled') + '><b>1</b>' + ic('ico-shuffle') + ' 토큰 교체</button>' +
-      '<button class="cs-pbtn" data-act="free-start" ' + (canFreeStart ? '' : 'disabled') + '><b>1</b>' + ic('ico-plus') + ' 자유 조합</button>' +
+      '<button class="cs-pbtn" data-act="repl-start" ' + (canReplStart ? '' : 'disabled') + '>' + ic('ico-shuffle') + ' 토큰 교체</button>' +
+      '<button class="cs-pbtn" data-act="free-start" ' + (canFreeStart ? '' : 'disabled') + '>' + ic('ico-plus') + ' 자유 조합</button>' +
       '</div></div>');
 
     var actMain = '';
@@ -1731,14 +2169,14 @@
     var soloNote = isSolo ? '<div class="cs-solonote">1인 솔로 · 덱에서 가장 먼(아래쪽) 한 쌍은 차례 끝에 제거돼요</div>' : '';
     var bigPick = g.step === 'tile' && !!g.sel;
 
-    var side = '<aside class="cs-side">' +
+    var hasBanner = isSolo || (g.step === 'select' && (!!supply || !!lockMsg));
+    var side = '<aside class="cs-side" style="--pcol:' + p.color + '">' +
       '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : supply4Lock ? '같은 토큰 4개 — 먼저 4개 교체' : g.step === 'select' ? (isSolo ? '4쌍 중 1쌍 · 맨 아래(덱에서 가장 먼 쪽)' : '4쌍 중 1쌍을 고르세요') : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 넘기기만 남음') + '</span></div>' +
       soloNote + supply + lockMsg +
-      '<div class="cs-pairs' + (bigPick ? ' tilepick' : '') + (supply4Lock ? ' locked' : '') + '">' + pairHTML + '</div>' +
+      '<div class="cs-pairs' + (bigPick ? ' tilepick' : '') + (supply4Lock ? ' locked' : '') + (hasBanner ? ' tight' : '') + '">' + pairHTML + '</div>' +
       modeBar +
       pineBar +
       actHTML +
-      '<div class="cs-side-help"><div><b>차례</b> 선택지 1쌍 → 타일(60° 회전) → 동물 토큰</div><div><b>과잉 공급</b> 3개 같으면 1회 무료 교체 · 4개 같으면 「4개 교체」를 눌러 전부 교체</div><div><b>솔방울</b> 1개로 자유 조합·토큰 교체 · 핵심 타일 동물 +1</div></div>' +
       '<div class="cs-side-foot">' + (isSolo ? '점수는 20턴을 마친 뒤 최종 점수표에서 공개돼요.' : '점수는 모두 20턴을 마친 뒤 최종 점수표에서 한 번에 공개돼요.') + '</div>' +
       '</aside>';
 
@@ -1886,7 +2324,7 @@
       return '<button class="cs-fbtab ' + (i === idx ? 'on' : '') + '" style="--pc:' + x.color + '" data-act="final-board" data-v="' + i + '">' +
         '<i class="cs-dot"></i>' + esc(x.name) + ' <b>' + x.total + '점</b>' + (x.winner ? ' ' + ic('ico-crown') : '') + '</button>';
     }).join('');
-    var board = boardSVG(p, { S: 46, id: 'csFinalBoardSvg', label: p.name + '의 최종 서식지 보드', view: { k: 1, tx: 0, ty: 0 } });
+    var board = boardSVG(p, { S: 46, id: 'csFinalBoardSvg', label: p.name + '의 최종 서식지 보드', view: { k: 1, tx: 0, ty: 0 }, muted: res.corridor === false });
     return '<div class="cs-modal" data-act="modal-bg"><div class="cs-modal-card finalboard" data-stop="1">' +
       '<div class="cs-modal-h"><h2>' + ic('ico-eye') + ' <span style="color:' + p.color + '">' + esc(p.name) + '</span> 최종 서식지 보드 <small>' + r.rank + '위 · ' + r.total + '점</small></h2>' +
       '<button class="cs-iconbtn" data-act="modal-close" aria-label="닫기">' + ic('ico-x') + '</button></div>' +
@@ -1912,29 +2350,26 @@
     var g = app.game;
     var inner = '';
     if (g.mode === 'standard') {
-      inner = '<div class="cs-mcards">' + ANI_KEYS.map(function (a) {
-        var an = ANI[a], c = g.cards[a] || 'A';
-        return '<div class="cs-mcard" style="--ac:' + an.color + ';--acs:' + an.soft + '">' +
-          '<div class="cs-mcard-h"><i class="cs-an-ico" style="--ac:' + an.color + ';--acs:' + an.soft + '">' + ic(an.glyph) + '</i><b>' + an.name + '</b><span class="cs-letter">' + c + '</span></div>' +
-          ruleChipsHTML(CARD_RULES[a][c]) + '</div>';
-      }).join('') + '</div>';
+      inner = '<div class="cs-mgrid">' + ANI_KEYS.map(function (a) {
+        var c = g.cards[a] || 'A';
+        return '<div class="cs-mcell">' + scoreCardSVG(a, c) + '</div>';
+      }).join('') + legendCellHTML() + '</div>';
     } else {
       var vv = VAR_RULES[g.mode];
-      inner = '<div class="cs-mcard big"><div class="cs-mcard-h"><i class="cs-an-ico" style="--ac:#3E8663;--acs:#E3F0E7">' + ic('ico-cards') + '</i><b>' + vv.name + ' 변형 카드</b><span class="cs-letter">공통</span></div>' + ruleChipsHTML(vv) + '<div class="cs-varnote">곰·엘크·연어·매·여우 모두 같은 무리 크기 규칙으로 계산합니다.</div></div>';
+      inner = '<div class="cs-mgrid"><div class="cs-mcell varbig"><div class="cs-varcard"><div class="cs-varbox-t"><b>' + vv.name + ' 변형 카드</b><span>다섯 동물 모두 이 카드 하나로 같은 규칙을 씁니다.</span></div>' + ruleChipsHTML(vv) + '<div class="cs-varnote">곰·엘크·연어·매·여우 모두 무리 크기 규칙으로 계산합니다.</div></div></div>' + legendCellHTML('wide') + '</div>';
     }
     return '<div class="cs-modal" data-act="modal-bg"><div class="cs-modal-card cards" data-stop="1">' +
-      '<div class="cs-modal-h"><h2>' + ic('ico-cards') + ' 이번 판 동물 점수 카드</h2><button class="cs-iconbtn" data-act="modal-close" aria-label="닫기">' + ic('ico-x') + '</button></div>' +
+      '<div class="cs-modal-h"><h2>' + ic('ico-cards') + ' 이번 판 동물 점수 카드</h2><span class="cs-mh-sub">' + (g.mode === 'standard' ? '표준 A~D · 곰·엘크·연어·매·여우' : VAR_RULES[g.mode].name + ' 변형') + '</span><button class="cs-iconbtn" data-act="modal-close" aria-label="닫기">' + ic('ico-x') + '</button></div>' +
       '<div class="cs-modal-body">' + inner + '</div>' +
-      '<div class="cs-modal-foot">동물 점수는 게임이 끝난 뒤 마지막 점수표에서 자동 계산됩니다.</div>' +
+      '<div class="cs-modal-foot">동물 점수는 게임이 끝난 뒤 마지막 점수표에서 카드 규칙대로 자동 계산됩니다.</div>' +
       '</div></div>';
   }
-
   function overviewModalHTML() {
     var g = app.game;
     var cards = g.players.map(function (p, i) {
       return '<div class="cs-ov-card ' + (i === g.turnIdx ? 'cur' : '') + '" style="--pc:' + p.color + '">' +
         '<div class="cs-ov-h"><i class="cs-dot"></i><b>' + esc(p.name) + '</b>' + (i === g.turnIdx ? '<span class="cs-cur">지금 차례</span>' : '') + '<span class="cs-spacer"></span><span class="cs-ov-meta">타일 ' + p.board.size + '칸 · 솔방울 ' + p.pine + '</span></div>' +
-        '<div class="cs-ov-map">' + miniBoardSVG(p) + '</div>' +
+        '<div class="cs-ov-map">' + miniBoardSVG(p, g.corridor === false) + '</div>' +
         '<div class="cs-ov-foot">' + p.turns + '/20턴 완료</div>' +
         '</div>';
     }).join('');
@@ -2596,7 +3031,8 @@
       setDeckEmpty: function () { if (app && app.game) app.game.deck = []; },
       allTiles: ALL_TILES,
       starters: STARTERS,
-      HAB: HAB, ANI: ANI, CARD_RULES: CARD_RULES, VAR_RULES: VAR_RULES
+      HAB: HAB, ANI: ANI, CARD_RULES: CARD_RULES, VAR_RULES: VAR_RULES,
+      scoreCardSVG: scoreCardSVG
     }
   };
 
@@ -3101,6 +3537,95 @@
     '.cs-fbs-an em{font-style:normal;font-size:10.5px;color:#6B7B70;background:#F1EBDD;border-radius:4px;padding:0 4px;}' +
     '.cs-fbs-an b{color:#245A3F;}' +
     '.cs-fbs-more{display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#7B8B80;}' +
-    '.cs-fbs-more b{color:#2B4436;font-weight:800;}';
+    '.cs-fbs-more b{color:#2B4436;font-weight:800;}' +
+    '.cs-side{border:2.5px solid var(--pcol,#3E8663);}' +
+    '.cs-side-help{display:none;}' +
+    '.cs-pairs{gap:5px;}' +
+    '.cs-pair{min-height:0;max-height:none;gap:6px;padding:0 7px 0 5px;}' +
+    '.cs-pair-tile,.cs-pairbtn.tile-btn{width:84px;height:84px;}' +
+    '.cs-pair-tok,.cs-pairbtn.tok-btn{width:56px;height:56px;}' +
+    '.cs-pair .cs-tok{width:50px;height:50px;font-size:29px;}' +
+    '.cs-pairbtn.tok-btn .cs-tok{width:52px;height:52px;font-size:30px;}' +
+    '.cs-pair-info{padding-left:2px;}' +
+    '.cs-pair-info b{font-size:16px;}' +
+    '.cs-pair-info span{font-size:12.8px;}' +
+    '.cs-pair-info small{font-size:11.2px;}' +
+    '.cs-pairs.tight .cs-pair-tile,.cs-pairs.tight .cs-pairbtn.tile-btn{width:74px;height:74px;}' +
+    '.cs-pairs.tight .cs-pair-tok,.cs-pairs.tight .cs-pairbtn.tok-btn{width:54px;height:54px;}' +
+    '.cs-pairs.tight .cs-tok{width:46px;height:46px;font-size:27px;}' +
+    '.cs-pairs.tight .cs-pairbtn.tok-btn .cs-tok{width:48px;height:48px;font-size:28px;}' +
+    '.cs-pinehead{font-size:14px;gap:5px;margin-bottom:6px;}' +
+    '.cs-pinecnt{margin-left:auto;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:#F6C33B;border:1.5px solid #C99B1E;color:#5A3E0C;font-size:12.5px;font-weight:800;white-space:nowrap;}' +
+    '.cs-pbtn b{display:none;}' +
+    '.cs-set-main{grid-template-columns:520px minmax(0,1fr);gap:14px;padding:2px 14px 12px;}' +
+    '.cs-set-left{gap:7px;}' +
+    '.cs-block{padding:9px 12px 10px;}' +
+    '.cs-block-h{font-size:16px;gap:7px;margin-bottom:6px;}' +
+    '.cs-block-h small{font-size:12.5px;}' +
+    '.cs-num{width:23px;height:23px;font-size:13px;}' +
+    '.cs-cntbtn{padding:6px 4px 5px;gap:1px;}' +
+    '.cs-cntbtn b{font-size:17px;line-height:1.25;}' +
+    '.cs-cntbtn small{font-size:12px;}' +
+    '.cs-namebox{height:42px;padding:3px 9px;}' +
+    '.cs-namebox input{font-size:15.5px;font-weight:800;padding:4px 0;}' +
+    '.cs-namebox small{font-size:11px;}' +
+    '.cs-block-cards{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;}' +
+    '.cs-modebtns{border-radius:11px;flex:none;}' +
+    '.cs-modebtn{height:30px;padding:0 11px;font-size:13.5px;font-weight:800;}' +
+    '.cs-btn.mid{height:32px;padding:0 11px;font-size:13.5px;border-radius:10px;flex:none;}' +
+    '.cs-cardarea{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-height:0;}' +
+    '.cs-anrow{flex:1 1 0;min-height:0;height:auto;display:flex;align-items:center;gap:10px;padding:0 10px 0 9px;border-radius:12px;}' +
+    '.cs-an-name{flex:1 1 auto;width:auto;min-width:0;gap:9px;font-size:17px;}' +
+    '.cs-an-ico{width:34px;height:34px;font-size:20px;border-width:1.8px;}' +
+    '.cs-cardchips{gap:7px;}' +
+    '.cs-cchip{width:45px;height:37px;border-radius:10px;font-size:17.5px;}' +
+    '.cs-block-cor{padding:8px 12px 9px;}' +
+    '.cs-cor-h{display:flex;align-items:center;gap:8px;}' +
+    '.cs-cor-t{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:16px;color:#2B4436;white-space:nowrap;flex:none;}' +
+    '.cs-cor-h .cs-toggle{width:60px;height:29px;}' +
+    '.cs-cor-h .cs-toggle i{width:25px;height:25px;box-shadow:0 1px 2px rgba(60,50,20,.18);}' +
+    '.cs-cor-h .cs-toggle.on i{transform:translateX(31px);}' +
+    '.cs-cor-hint{flex:1 1 auto;min-width:0;text-align:right;font-size:12px;font-weight:600;color:#73857A;line-height:1.28;white-space:normal;word-break:keep-all;}' +
+    '.cs-start{height:58px;}' +
+    '.cs-start span{font-size:21px;}' +
+    '.cs-start small{font-size:13px;}' +
+    '.cs-start .cs-ic{font-size:23px;}' +
+    '.cs-set-right{display:flex;min-height:0;}' +
+    '.cs-prevwrap{flex:1 1 auto;min-width:0;min-height:0;padding:9px 12px 11px;display:flex;flex-direction:column;gap:8px;}' +
+    '.cs-prevtitle b{font-size:16.5px;display:inline-flex;align-items:center;gap:5px;}' +
+    '.cs-prevtitle b .cs-ic{font-size:17px;color:#3E8663;}' +
+    '.cs-prevtitle small{font-size:12.5px;}' +
+    '.cs-prevgrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;}' +
+    '.cs-pcell{min-width:0;min-height:0;display:flex;}' +
+    '.cs-pcell.varbig{grid-column:1/-1;grid-row:1/3;align-items:center;justify-content:center;}' +
+    '.cs-scard{width:100%;height:100%;display:block;filter:drop-shadow(0 1.5px 1.2px rgba(70,60,30,.12));}' +
+    '.cs-scard text{font-family:inherit;}' +
+    '.cs-varcard{width:100%;padding:12px 14px;border-radius:14px;background:#FBF8EE;border:1.5px dashed #D8CEB4;}' +
+    '.cs-lcell{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:8px 11px;border-radius:14px;background:#FBF8EE;border:1.5px dashed #D8CEB4;overflow:hidden;}' +
+    '.cs-lcell.wide{grid-column:1/-1;}' +
+    '.cs-lcell-t{font-size:14.5px;font-weight:800;color:#2B4436;display:flex;align-items:center;gap:5px;margin-bottom:4px;white-space:nowrap;}' +
+    '.cs-lcell-t .cs-ic{font-size:15px;color:#3E8663;}' +
+    '.cs-lcell-h{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:#5E7466;margin-top:3px;white-space:nowrap;}' +
+    '.cs-lcell-h:after{content:\'\';flex:1 1 auto;height:1px;background:#E6DDC8;}' +
+    '.cs-lrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:3px 0 3px;}' +
+    '.cs-litem{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;}' +
+    '.cs-litem i{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none;}' +
+    '.cs-litem.hab i{background:var(--hcl);color:var(--hcd);border:1.8px solid var(--hc);}' +
+    '.cs-litem.ani i{background:var(--acs);color:var(--ac);border:1.8px solid var(--ac);}' +
+    '.cs-litem b{font-size:13px;font-weight:800;color:#33493C;line-height:1.2;white-space:nowrap;}' +
+    '.cs-modal-card.cards{width:1000px;}' +
+    '.cs-mh-sub{font-size:12px;font-weight:600;color:#7B8B80;}' +
+    '.cs-mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:2px;}' +
+    '.cs-mcell{min-width:0;display:flex;}' +
+    '.cs-mcell.varbig{grid-column:1/-1;align-items:center;}' +
+    '.cs-mcell .cs-scard{width:100%;height:auto;}' +
+    '.cs-root.cs-compact .cs-lcell{padding:5px 7px;}' +
+    '.cs-root.cs-compact .cs-lcell-t{font-size:12px;margin-bottom:2px;}' +
+    '.cs-root.cs-compact .cs-lcell-h{font-size:10.5px;margin-top:1px;}' +
+    '.cs-root.cs-compact .cs-lrow{gap:2px;margin:2px 0;}' +
+    '.cs-root.cs-compact .cs-litem i{width:26px;height:26px;font-size:14px;}' +
+    '.cs-root.cs-compact .cs-litem b{font-size:11px;}' +
+    '.cs-root.cs-compact .cs-prevtitle b{font-size:14px;}' +
+    '.cs-root.cs-compact .cs-prevtitle small{font-size:11px;}';
 
 })();

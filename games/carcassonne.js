@@ -1317,7 +1317,6 @@ function beginTurnEnd(){
   if (!S || S.screen !== 'game') return;
   S.step = 'end';
   S.opts = [];
-  if (ui) ui.hoverNode = null;
   updateAll();
   keepView();
   fitNow();
@@ -1497,10 +1496,22 @@ function injectStyle(){
     '.cg-set-flow{display:flex;justify-content:center;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#6B5334;background:#F8EFE0;border:1.5px dashed #DCC8A6;border-radius:12px;padding:7px 10px;}',
     '.cg-set-flow span:nth-child(even){color:#B09A78;}',
     '.cg-start-btn{align-self:center;height:46px;min-width:240px;font-size:17.5px;border-radius:14px;}',
-    /* 게임 레이아웃 */
-    '.cg-game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 292px;grid-template-rows:minmax(0,1fr) 50px;gap:8px;padding:8px 10px 10px;overflow:hidden;}',
+    /* ===== v2.7 상단 헤더 — 캐스캐디아(cs-top/cs-homebtn/cs-btn) 스타일 통일 ===== */
+    '.cg-top{position:absolute;left:0;right:0;top:0;height:48px;z-index:30;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;}',
+    '.cg-homebtn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:11px;background:#FFFDF7;border:1.5px solid #D9D1BD;font-weight:800;font-size:14px;color:#33493C;white-space:nowrap;flex:none;box-shadow:0 2px 0 #E3DCC9;}',
+    '.cg-homebtn:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-brand{display:flex;align-items:center;gap:7px;font-weight:800;font-size:20px;letter-spacing:-.02em;color:#263A2F;white-space:nowrap;}',
+    '.cg-brand b{font-weight:800;}',
+    '.cg-bico{font-size:24px;line-height:1;display:inline-block;flex:none;}',
+    '.cg-spacer{flex:1 1 auto;}',
+    '.cg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:11px;background:#FFFDF7;border:1px solid #D9D1BD;font-weight:700;font-size:14px;color:#33493C;white-space:nowrap;box-shadow:0 2px 0 #E3DCC9;}',
+    '.cg-btn:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-btn.gold{background:#F6E3B4;border-color:#D9B25C;color:#6A4B10;}',
+    '.cg-ic{width:1em;height:1em;display:inline-block;vertical-align:-0.14em;flex:none;}',
+    /* ===== v2.7 게임 레이아웃 — 하단 바 삭제 · 보드와 우측 패널을 세로로 길게 ===== */
+    '.cg-game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 308px;grid-template-rows:minmax(0,1fr);gap:8px;padding:2px 10px 10px;overflow:hidden;}',
     '.cg-board-wrap{grid-column:1;grid-row:1;position:relative;border-radius:18px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 28% 18%,#d5e8b6 0%,#b3d48d 48%,#93bc6a 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),inset 0 8px 26px rgba(40,70,20,.2),0 8px 20px rgba(92,64,30,.14);}',
-    '.cg-plane{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;--mkw:15.2px;--mkh:16px;}',
+    '.cg-plane{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;}',
     '.cg-tile{position:absolute;width:64px;height:64px;border-radius:2px;overflow:hidden;}',
     /* v2.2: 반짝임 애니메이션 없이 선명한 고정 테두리 */
     '.cg-tile.last::after{content:"";position:absolute;inset:0;border:3px solid rgba(255,255,255,.96);border-radius:3px;box-shadow:0 0 0 2px rgba(30,60,30,.45) inset,0 0 14px 3px rgba(255,255,255,.55);pointer-events:none;opacity:1;}',
@@ -1516,92 +1527,114 @@ function injectStyle(){
     '.cg-mbadge{position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #fff;box-sizing:content-box;overflow:hidden;display:block;line-height:0;box-shadow:0 1px 3px rgba(0,0,0,.5),0 0 0 1px rgba(30,20,10,.3);}',
     '.cg-mbadge .cg-rb{display:block;width:100%;height:100%;border-radius:50%;}',
     '.cg-meeple.farmer .cg-mbadge{right:auto;left:50%;bottom:-15px;margin-left:-11px;}',
-    /* v2.3: 놓기 전 선택지 — 흰색 반투명 고스트 미플(중립색 · 유채색 없음) · 흰 점선 외곽 + 아주 얇은 어두운 테두리 보조
-       크기는 64px 타일에서 15.2×16px(타일과 같은 비율), 들판은 실제 농부처럼 90° 눕힘. ::after는 넓힌 투명 터치 영역 */
-    '.cg-mk{position:absolute;width:var(--mkw,15.2px);height:var(--mkh,16px);margin:calc(var(--mkh,16px) / -2) 0 0 calc(var(--mkw,15.2px) / -2);z-index:8;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 1.3px rgba(0,0,0,.55));}',
+    /* v2.7: 합법 미플 배치 자리(고스트 미플 마커) — 오른쪽 「뽑은 타일」 112px 타일 위에 표시한다.
+       드래그용 미플을 이 마커 위로 끌어 자석처럼 붙인 뒤 손을 떼면 보드 같은 자리에 놓인다(마커 탭 배치 없음). */
+    '.cg-mk{position:absolute;width:var(--mkw,15.2px);height:var(--mkh,16px);margin:calc(var(--mkh,16px) / -2) 0 0 calc(var(--mkw,15.2px) / -2);z-index:8;pointer-events:none;filter:drop-shadow(0 1px 1.3px rgba(0,0,0,.55));}',
     '.cg-mk svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;}',
     '.cg-mk.is-field svg{transform:rotate(90deg) scale(.92);transform-origin:50% 50%;}',
-    '.cg-mk::after{content:"";position:absolute;inset:-3px;border-radius:5px;}',
-    '.cg-mk.dim{opacity:.26;}',
-    '.cg-mk.hov{filter:drop-shadow(0 0 2.5px #fff) drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 1px 1.5px rgba(0,0,0,.65));z-index:11;transform:scale(1.2);}',
-    '.cg-mk.snap{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px rgba(255,255,255,1)) drop-shadow(0 1px 1.5px rgba(0,0,0,.65));z-index:12;transform:scale(1.34);}',
-    /* v2.2: 끌고 있는 미플(반투명) + 손가락 점 + 스냅 연결선 */
-    '.cg-dragmeeple{position:absolute;width:32px;height:35px;margin:-29px 0 0 -16px;z-index:14;pointer-events:none;opacity:.9;filter:drop-shadow(0 7px 6px rgba(0,0,0,.4));transform:rotate(-7deg) scale(1.06);transform-origin:50% 70%;}',
+    '.cg-mk.dim{opacity:.24;}',
+    '.cg-mk.snap{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px rgba(255,255,255,1)) drop-shadow(0 1px 1.5px rgba(0,0,0,.65));z-index:12;transform:scale(1.36);}',
+    /* v2.7: 끌고 있는 미플(뽑은 타일 위 짧은 드래그) + 손가락 점 + 스냅 연결선 — 화면 좌표(fixed) */
+    '.cg-dragmeeple{position:fixed;width:46px;height:50px;z-index:72;pointer-events:none;opacity:.95;filter:drop-shadow(0 8px 7px rgba(0,0,0,.4));transform:translate(-50%,-90%) rotate(-7deg);transform-origin:50% 70%;}',
     '.cg-dragmeeple svg{display:block;width:100%;height:100%;}',
-    '.cg-touch{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;z-index:13;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.5) 0%,rgba(255,255,255,.26) 46%,rgba(255,255,255,0) 70%);border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 4px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.18);}',
-    '.cg-snap-line{position:absolute;left:0;top:0;overflow:visible;z-index:12;pointer-events:none;}',
-    /* v2.3: 하단 바 — 역할 미리보기 문구 + 미플 건너뛰기 버튼 전용(끌기는 오른쪽 패널의 내 미플에서 시작) */
-    '.cg-mbar{grid-column:1 / span 2;grid-row:2;display:flex;align-items:center;gap:12px;padding:0 8px 0 14px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#FBF3E4);border:1.5px solid #E6D6BC;box-shadow:0 4px 10px rgba(92,64,30,.10);min-width:0;}',
-    '.cg-mbar-mid{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;}',
-    '.mbar-hint{font-size:13.5px;font-weight:800;color:#7A5E38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.role-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 15px 0 11px;border-radius:999px;background:linear-gradient(180deg,#FFFDF9,#FFF4E0);border:2px solid #A98455;color:#2B2118;font-size:15.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;box-shadow:0 2px 0 rgba(90,60,20,.18),0 0 0 3px rgba(255,255,255,.8);}',
-    '.role-pill .cg-rb{width:21px;height:21px;border-radius:50%;display:block;flex:0 0 auto;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #A98455;}',
-    '.role-sub{font-size:13px;font-weight:800;color:#8A7354;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.cg-skipbtn{flex:0 0 auto;height:38px;padding:0 16px;border-radius:12px;font-size:13.5px;font-weight:900;background:linear-gradient(180deg,#CF6C42,#B1502A);border:1.5px solid #8E3C1C;color:#fff;box-shadow:0 3px 0 #7B3115;}',
-    '.cg-skipbtn:active{transform:translateY(1px);box-shadow:none;}',
-    /* v2.6: 수동 차례 넘기기 버튼 — 미플 단계 뒤 'end' 단계에서만 표시(미플 건너뛰기 자리) */
-    '.cg-nextbtn{flex:0 0 auto;height:40px;padding:0 20px;border-radius:12px;font-size:15px;font-weight:900;letter-spacing:-.2px;background:linear-gradient(180deg,#3F8E63,#2E6F4C);border:1.5px solid #235A3C;color:#fff;box-shadow:0 3px 0 #1D4B31;white-space:nowrap;}',
-    '.cg-nextbtn:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-touch{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;z-index:71;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.5) 0%,rgba(255,255,255,.26) 46%,rgba(255,255,255,0) 70%);border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 4px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.18);}',
+    '.cg-snap-line{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:70;overflow:visible;pointer-events:none;}',
     '.cg-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:5px;z-index:9;}',
     '.cg-zoom button{width:40px;height:40px;border-radius:12px;background:rgba(255,253,248,.95);border:1.5px solid #DECDB1;font-size:19px;font-weight:900;color:#5A4327;box-shadow:0 3px 8px rgba(60,40,20,.25);}',
     '.cg-zoom button:active{transform:scale(.94);}',
-    /* 오른쪽 패널 */
-    '.cg-panel{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden;}',
-    '.cg-panel section{background:linear-gradient(180deg,#FFFDF9,#FBF3E5);border-radius:16px;border:1.5px solid #E6D6BC;box-shadow:0 4px 10px rgba(92,64,30,.08);padding:8px 10px;}',
-    '.cg-turn{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;}',
-    '.cg-turn-who{display:flex;align-items:center;gap:7px;font-size:16.5px;font-weight:900;color:#3A2A17;min-width:0;}',
-    '.cg-turn-who #cgTurnName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.cg-undo{margin-left:auto;flex:0 0 auto;height:30px;padding:0 10px;border-radius:10px;font-size:12.5px;font-weight:900;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;white-space:nowrap;}',
-    '.cg-undo.cancel{border-color:#C4603A;color:#9C4424;}',
+    /* ===== v2.7 우측 패널 — 현재 플레이어 색 둥근 테두리(전체 공통 규칙) ===== */
+    '.cg-panel{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden;padding:7px;border-radius:20px;border:2.5px solid var(--pcol,#D9C7A8);background:linear-gradient(180deg,#FFFCF6 0%,#F4EAD8 100%);box-shadow:0 0 0 2px var(--pcolsoft,rgba(120,90,50,.08)),0 5px 14px rgba(92,64,30,.14);}',
+    '.cg-panel section{background:#FFFFFF;border-radius:14px;border:1.5px solid #EFE2CC;box-shadow:0 2px 5px rgba(92,64,30,.05);padding:7px 9px;}',
+    /* ① 차례 — 플레이어 이름 + 타일 배치 취소(색 채우기 + 흰 원형 되돌리기 SVG) */
+    '.cg-turn{display:flex;align-items:center;flex:0 0 auto;padding:6px 8px 6px 10px;}',
+    '.cg-turn-who{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;}',
+    '.cg-turn-who #cgTurnName{font-size:18px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cg-undo{margin-left:auto;flex:0 0 auto;height:36px;padding:0 13px 0 10px;border-radius:11px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:900;letter-spacing:-.2px;color:#fff;background:linear-gradient(180deg,var(--pcol,#C4603A),var(--pcold,#9C4424));border:1.5px solid var(--pcold,#8E3C1C);box-shadow:0 2px 0 var(--pcold,#7B3115);white-space:nowrap;text-shadow:0 1px 1px rgba(0,0,0,.18);}',
+    '.cg-undo .cg-uico{width:17px;height:17px;flex:0 0 auto;display:block;}',
     '.cg-undo:active{transform:translateY(1px);box-shadow:none;}',
-    '.cg-undo:disabled{opacity:.4;}',
+    '.cg-undo:disabled{opacity:1;background:#F2E8D6;border-color:#E2D3B8;color:#B09C7E;box-shadow:0 2px 0 #E2D3B8;text-shadow:none;}',
+    /* v2.7: 노랑 차례 — 글자를 더 어둡게, 색 채운 버튼은 밝은 금색 바탕 + 진한 갈색 글씨로 가독성 확보 */
+    '.cg-panel.is-yellow .cg-undo:not(:disabled){background:linear-gradient(180deg,#FFD24A,#E0A008);border-color:#B07A05;box-shadow:0 2px 0 #B07A05;color:#4A3200;text-shadow:none;}',
     '.cg-dot{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px rgba(60,40,20,.18);flex:0 0 auto;}',
-    '.cg-step{font-size:12.5px;font-weight:800;color:#7A5E38;line-height:1.38;}',
+    /* ② 각 플레이어별 점수 상황 — 이름 아랫줄에 남은 미플 그림을 나란히 */
+    '.cg-players{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;overflow:hidden;}',
+    '.cg-prow{display:flex;flex-direction:column;gap:1px;padding:4px 8px 4px 9px;border-radius:12px;border:1.5px solid #F0E4CF;background:#FFFEFA;}',
+    '.cg-pline{display:flex;align-items:center;gap:7px;min-width:0;}',
+    '.cg-prow .cg-dot{width:15px;height:15px;}',
+    '.cg-pname{font-size:14.5px;font-weight:900;color:#4A3418;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;}',
+    '.cg-score{font-size:21px;font-weight:900;color:#3A2A17;font-variant-numeric:tabular-nums;line-height:1;min-width:26px;text-align:right;}',
+    '.cg-pmee{display:flex;align-items:center;gap:2px;min-height:21px;padding-left:22px;}',
+    '.cg-pm{flex:0 0 auto;width:19px;height:21px;display:block;}',
+    '.cg-pm svg{display:block;width:100%;height:100%;}',
+    '.cg-mytempty{font-size:12px;font-weight:900;color:#95805F;white-space:nowrap;}',
+    '.cg-players.many{gap:4px;}',
+    '.cg-players.many .cg-prow{padding:2px 8px 2px 9px;}',
+    '.cg-players.many .cg-pm{width:17px;height:19px;}',
+    '.cg-players.many .cg-pmee{min-height:19px;}',
+    '.cg-players.many .cg-score{font-size:19px;}',
+    /* ③ 뽑은 타일 — 배치 전·후 모두 112px 고정 통일. 배치 후에는 타일 위에 고스트 마커 + 오른쪽에 큼직한 미플 1개 */
     '.cg-draw{flex:0 0 auto;}',
-    '.cg-draw-head{font-size:12px;font-weight:900;color:#8A7354;margin-bottom:5px;display:flex;align-items:center;gap:6px;}',
+    '.cg-draw-head{font-size:12.5px;font-weight:900;color:#8A7354;margin-bottom:5px;display:flex;align-items:center;gap:6px;}',
     '.cg-src{font-size:10.5px;font-weight:900;color:#fff;background:#2F8BD6;border-radius:999px;padding:1px 7px;}',
     '.cg-src:empty{display:none;}',
     '.cg-draw-body{display:flex;gap:10px;align-items:center;}',
-    '.cg-preview{width:104px;height:104px;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#cfe3b0;box-shadow:0 3px 8px rgba(20,40,20,.25),0 0 0 2px #fff;}',
-    '.cg-preview svg{display:block;width:100%;height:100%;}',
-    '.cg-preview.dim{opacity:.72;}',
-    '.cg-draw-side{display:flex;flex-direction:column;gap:5px;flex:1 1 auto;min-width:0;}',
-    '.cg-rot-btn{height:40px;font-size:13.5px;padding:0 8px;border-radius:11px;}',
-    '.cg-deck{flex:0 0 auto;}',
-    '.cg-deck-row{display:flex;align-items:baseline;gap:5px;font-size:13px;font-weight:800;color:#7A6444;}',
-    '.cg-deck-row b{font-size:19px;color:#3A2A17;font-variant-numeric:tabular-nums;}',
+    '.cg-preview{position:relative;width:112px;height:112px;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#cfe3b0;box-shadow:0 3px 8px rgba(20,40,20,.25),0 0 0 2px #fff;--mkw:27px;--mkh:28px;}',
+    '.cg-preview > svg{display:block;width:100%;height:100%;}',
+    '.cg-preview.dim{opacity:.9;}',
+    '.cg-preview.armed{box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(47,158,68,.55),0 4px 12px rgba(20,40,20,.3);}',
+    '.cg-draw-side{flex:1 1 auto;min-width:0;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}',
+    '.cg-rot-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border-radius:13px;font-size:17px;font-weight:900;letter-spacing:-.2px;color:#5A4327;background:linear-gradient(180deg,#FFFDF8,#F6EAD4);border:1.5px solid #DECDB1;box-shadow:0 3px 0 #D8C5A5;}',
+    '.cg-rot-btn .cg-ric{width:21px;height:21px;display:block;}',
+    '.cg-rot-btn:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-mytray{display:flex;align-items:center;justify-content:center;min-height:70px;}',
+    '.cg-bigmeeple{flex:0 0 auto;width:64px;height:70px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:linear-gradient(180deg,#FFFFFF,#FFF5E4);border:2px solid #E2CDA8;box-shadow:0 3px 0 #D8C5A5,0 6px 12px rgba(92,64,30,.14);touch-action:none;cursor:default;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}',
+    '.cg-bigmeeple svg{display:block;width:52px;height:60px;pointer-events:none;}',
+    '.cg-mytray.can-drag .cg-bigmeeple{cursor:grab;border-color:var(--pcol,#CDA878);box-shadow:0 3px 0 rgba(150,110,60,.3),0 6px 14px rgba(92,64,30,.2);}',
+    '.cg-mytray.can-drag .cg-bigmeeple:active{cursor:grabbing;transform:translateY(1px);}',
+    '.cg-mytempty-sil{width:64px;height:70px;border-radius:16px;border:2.5px dashed #D2BC98;background:rgba(255,247,235,.7);display:flex;align-items:center;justify-content:center;}',
+    '.cg-mytempty-sil svg{display:block;width:46px;height:54px;}',
+    '.cg-rolebox{min-height:32px;display:flex;align-items:center;justify-content:center;}',
+    '.cg-mytcap{font-size:11px;font-weight:800;color:#8A7354;white-space:nowrap;line-height:1.15;}',
+    '.role-pill{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px 0 5px;border-radius:999px;background:linear-gradient(180deg,#FFFDF9,#FFF4E0);border:2px solid #A98455;color:#2B2118;font-size:13px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;box-shadow:0 2px 0 rgba(90,60,20,.18),0 0 0 2px rgba(255,255,255,.85);}',
+    '.role-pill .cg-rb{width:20px;height:20px;border-radius:50%;display:block;flex:0 0 auto;box-shadow:0 0 0 1.5px #fff,0 0 0 3px #A98455;}',
+    /* ④ 남은 타일 N장 + 오른쪽에 미플 건너뛰기 · 차례 넘기기 ➜ */
+    '.cg-deck{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 9px;min-height:58px;}',
+    '.cg-deck-info{display:flex;flex-direction:column;gap:2px;min-width:0;}',
+    '.cg-deck-row{display:flex;align-items:baseline;gap:5px;font-size:13px;font-weight:800;color:#7A6444;white-space:nowrap;}',
+    '.cg-deck-row b{font-size:20px;color:#3A2A17;font-variant-numeric:tabular-nums;}',
     '.cg-deck-river b{color:#1d6fb8;}',
-    '.cg-players{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden;}',
-    '.cg-prow{display:grid;grid-template-columns:15px minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:3px 6px;border-radius:11px;border:1.5px solid transparent;}',
-    '.cg-prow.cur{background:#FFF2E2;border-color:#E9C7A0;}',
-    '.cg-prow .cg-pname{font-size:12.5px;font-weight:900;color:#4A3418;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    /* v2.3: 다른 플레이어 줄은 색 점 + 이름 + 남은 미플 수 배지(×N) + 점수만 (미플 7개 그림 나열 X) */
-    '.cg-pcnt{flex:0 0 auto;height:20px;min-width:32px;padding:0 6px;border-radius:999px;background:#F4E7D2;border:1.5px solid #E2CFAF;color:#7A5E38;font-size:11.5px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;white-space:nowrap;}',
-    '.cg-prow.cur .cg-pcnt{background:#fff;border-color:#D9B98F;color:#4A3418;}',
-    /* v2.3: 현재 차례 플레이어의 남은 미플만 크게(26px 미플 SVG) — 여기서 바로 보드로 끌어 놓는다 */
-    '.cg-mytray{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:12px;background:#FFF7EC;border:1.5px dashed #DCC5A2;min-height:39px;}',
-    '.cg-mytlab{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#7A5E38;line-height:1.15;white-space:nowrap;}',
-    '.cg-mytlab b{display:block;font-size:11px;color:#4A3418;font-variant-numeric:tabular-nums;}',
-    '.cg-myrow{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:1px;overflow:hidden;}',
-    '.cg-pmeeple{flex:0 0 auto;width:28px;height:31px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.72);border:1.5px solid rgba(160,120,70,.3);touch-action:none;cursor:default;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}',
-    '.cg-pmeeple svg{display:block;width:26px;height:28px;pointer-events:none;}',
-    '.cg-mytray.can-drag .cg-pmeeple{background:#fff;border-color:#CDA878;box-shadow:0 2px 0 rgba(150,110,60,.28);cursor:grab;}',
-    '.cg-mytray.can-drag .cg-pmeeple:active{cursor:grabbing;}',
-    '.cg-mytempty{font-size:11px;font-weight:800;color:#95805F;padding:0 2px;}',
-    /* v2.3: 4~5명일 때도 오른쪽 패널 안에 다 들어가게 조금 더 좁힘 */
-    '.cg-players.many{gap:3px;}',
-    '.cg-players.many .cg-prow{padding:1px 6px;}',
-    '.cg-players.many .cg-score{font-size:18px;min-width:28px;}',
-    '.cg-players.many .cg-pcnt{height:18px;min-width:29px;font-size:11px;}',
-    '.cg-players.many .cg-mytray{min-height:36px;padding:2px 6px;}',
-    '.cg-players.many .cg-pmeeple{width:25px;height:28px;}',
-    '.cg-players.many .cg-pmeeple svg{width:23px;height:25px;}',
-    '.cg-score{font-size:21px;font-weight:900;color:#3A2A17;font-variant-numeric:tabular-nums;min-width:32px;text-align:right;}',
-    '.cg-log{flex:0 0 auto;height:64px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;}',
-    '.cg-log div{font-size:11.5px;font-weight:800;color:#7A6444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cg-deck-act{margin-left:auto;display:flex;align-items:center;gap:6px;flex:0 0 auto;}',
+    '.cg-skipbtn{flex:0 0 auto;height:40px;padding:0 14px;border-radius:12px;font-size:14px;font-weight:900;background:linear-gradient(180deg,#CF6C42,#B1502A);border:1.5px solid #8E3C1C;color:#fff;box-shadow:0 3px 0 #7B3115;white-space:nowrap;}',
+    '.cg-skipbtn:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-nextbtn{flex:0 0 auto;height:40px;padding:0 15px;border-radius:12px;font-size:14.5px;font-weight:900;letter-spacing:-.2px;background:linear-gradient(180deg,#3F8E63,#2E6F4C);border:1.5px solid #235A3C;color:#fff;box-shadow:0 3px 0 #1D4B31;white-space:nowrap;}',
+    '.cg-nextbtn:active{transform:translateY(1px);box-shadow:none;}',
+    /* ⑤ 점수 · 완성 기록 — 13px 확대, 최신 기록이 맨 위에 쌓이고 이전 기록은 스크롤해서 다 본다 */
+    '.cg-log{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;padding-right:2px;}',
+    '.cg-log div{flex:0 0 auto;font-size:13px;font-weight:800;line-height:1.32;color:#7A6444;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}',
     '.cg-log div:first-child{color:#9C4424;}',
     '.cg-log .cg-log-empty{color:#B09A78;font-weight:700;}',
     '.cg-log .cg-log-empty:first-child{color:#B09A78;}',
+    '.cg-log::-webkit-scrollbar{width:6px;}',
+    '.cg-log::-webkit-scrollbar-thumb{background:#DCC9AA;border-radius:999px;}',
+    /* v2.7: 점수표 모달 */
+    '.cg-modal-back{position:absolute;inset:0;z-index:80;background:rgba(46,30,12,.5);display:flex;align-items:center;justify-content:center;padding:14px;}',
+    '.cg-modal-card{width:min(760px,96%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#FFFDF9,#FBF2E2);border-radius:22px;border:1.5px solid #E3D1B2;box-shadow:0 24px 60px rgba(20,12,2,.5), inset 0 2px 0 rgba(255,255,255,.9);padding:14px 20px 16px;}',
+    '.cg-modal-head{display:flex;align-items:center;gap:8px;}',
+    '.cg-modal-title{font-size:20px;font-weight:900;letter-spacing:-.4px;color:#3A2A17;display:flex;align-items:center;gap:8px;}',
+    '.cg-modal-close{margin-left:auto;height:34px;padding:0 14px;border-radius:11px;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;font-size:14px;font-weight:800;}',
+    '.cg-modal-close:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-modal-sub{font-size:12.5px;font-weight:700;color:#8A7354;margin-top:-4px;}',
+    '.cg-score-table{width:100%;border-collapse:separate;border-spacing:0 6px;}',
+    '.cg-score-table th{font-size:12px;font-weight:900;color:#8A7354;text-align:left;padding:0 10px 2px;}',
+    '.cg-score-table td{background:#FFF9EF;border-top:1.5px solid #E6D6BC;border-bottom:1.5px solid #E6D6BC;padding:8px 10px;font-size:13.5px;font-weight:700;color:#5B472F;vertical-align:middle;}',
+    '.cg-score-table td:first-child{border-left:1.5px solid #E6D6BC;border-radius:12px 0 0 12px;width:120px;}',
+    '.cg-score-table td:last-child{border-right:1.5px solid #E6D6BC;border-radius:0 12px 12px 0;}',
+    '.cg-score-table tr td:first-child{font-weight:900;color:#3A2A17;}',
+    '.cg-terrain{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;}',
+    '.cg-tbadge{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;flex:none;}',
+    '.cg-tbadge .cg-rb{width:26px;height:26px;display:block;border-radius:50%;}',
+    '.cg-modal-note{font-size:11.5px;font-weight:700;color:#8A7354;line-height:1.45;}',
+    '.cg-pts{font-weight:900;color:#9C4424;}',
     /* 종료 화면 — 따뜻한 카드형 */
     '.cg-game-over{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);}',
     '.cg-over{position:absolute;inset:0;background:rgba(46,30,12,.5);display:flex;align-items:center;justify-content:center;z-index:40;padding:10px;}',
@@ -1675,7 +1708,86 @@ function ensurePrefsColors(){
   while (prefs.names.length < prefs.n) prefs.names.push('');
 }
 function prefName(i){ var nm = prefs.names && prefs.names[i]; return (nm && String(nm).trim()) ? String(nm).trim() : ('플레이어 ' + (i+1)); }
-function cgHeader(){ return (window.BG_APP && window.BG_APP.headerHTML) ? window.BG_APP.headerHTML('carcassonne') : ''; }
+/* v2.7: 상단 헤더 아이콘 — 캐스캐디아의 cs-ico-book / cs-ico-shuffle 과 같은 모양·크기(1em=14px) */
+var HDR_ICONS = {
+  score: '<svg class="cg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="4.2" width="16.8" height="15.6" rx="2.6"/><path d="M3.6 9.6h16.8M9.6 9.6v10.2"/><path d="M13.2 13.4h4.2M13.2 16.8h3"/></svg>',
+  book: '<svg class="cg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2c2.8-.8 5.4-.4 8 1.2 2.6-1.6 5.2-2 8-1.2v13.4c-2.8-.8-5.4-.4-8 1.2-2.6-1.6-5.2-2-8-1.2z"/><path d="M12 6.4v13.4" stroke-width="1.8"/></svg>',
+  shuffle: '<svg class="cg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4.4c4.6 0 5.6 10 10.2 10H21M3 17h4.4c1.4 0 2.4-.9 3.3-2.2M21 7h-3.4c-1.4 0-2.4.9-3.3 2.2M18.2 4.2L21 7l-2.8 2.8M18.2 14.2L21 17l-2.8 2.8"/></svg>',
+  undo: '<svg class="cg-uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+  rotate: '<svg class="cg-ric" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.8v4.8h-4.8"/></svg>'
+};
+function cgHeader(){
+  return '<header class="cg-top">' +
+    '<button type="button" class="cg-homebtn" data-bg-hdr="home" title="홈으로">← 홈</button>' +
+    '<div class="cg-brand"><span class="cg-bico" aria-hidden="true">🏰</span><b>카르카손</b></div>' +
+    '<span class="cg-spacer"></span>' +
+    '<button type="button" class="cg-btn" data-bg-hdr="score">' + HDR_ICONS.score + ' 점수표</button>' +
+    '<button type="button" class="cg-btn" data-bg-hdr="manual">' + HDR_ICONS.book + ' 설명서</button>' +
+    '<button type="button" class="cg-btn gold" data-bg-hdr="new">' + HDR_ICONS.shuffle + ' 새 게임</button>' +
+  '</header>';
+}
+function hexToRgba(hex, a){
+  var h = String(hex || '').replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var n = parseInt(h, 16);
+  if (isNaN(n)) return 'rgba(0,0,0,' + a + ')';
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+
+/* v2.7: 점수표 모달 — 도로 / 성 / 수도원 / 들판 */
+var scoreModalEl = null;
+function scoreModalHTML(){
+  function terr(kind, name){ return '<span class="cg-terrain"><span class="cg-tbadge">' + roleBadgeSVG(kind) + '</span>' + name + '</span>'; }
+  return '<div class="cg-modal-back" id="cgScoreModal">' +
+    '<div class="cg-modal-card" role="dialog" aria-modal="true" aria-labelledby="cgScoreTitle">' +
+      '<div class="cg-modal-head">' +
+        '<div class="cg-modal-title" id="cgScoreTitle">' + HDR_ICONS.score + ' 점수표</div>' +
+        '<button type="button" class="cg-modal-close" id="cgScoreClose">닫기 ✕</button>' +
+      '</div>' +
+      '<div class="cg-modal-sub">카르카손 기본판 · 완성된 지형은 바로 점수가 되고, 미완성 지형과 들판(농부)은 게임이 끝날 때 계산해요.</div>' +
+      '<table class="cg-score-table">' +
+        '<thead><tr><th>지형</th><th>완성했을 때</th><th>게임이 끝날 때 (미완성)</th></tr></thead>' +
+        '<tbody>' +
+          '<tr><td>' + terr('road', '도로') + '</td>' +
+              '<td>길이 이어진 <b>타일 1장당 <span class="cg-pts">1점</span></b></td>' +
+              '<td>타일 1장당 <b><span class="cg-pts">1점</span></b> (미완성도 같은 점수)</td></tr>' +
+          '<tr><td>' + terr('city', '성') + '</td>' +
+              '<td>타일 1장당 <b><span class="cg-pts">2점</span></b> + 방패 1개당 <b><span class="cg-pts">2점</span></b></td>' +
+              '<td>타일 1장당 <b><span class="cg-pts">1점</span></b> + 방패 1개당 <b><span class="cg-pts">1점</span></b></td></tr>' +
+          '<tr><td>' + terr('cloister', '수도원') + '</td>' +
+              '<td>수도원 타일을 포함한 <b>3×3(9칸)이 모두 차면 <span class="cg-pts">9점</span></b></td>' +
+              '<td>수도원을 둘러싼 타일 1장당 <b><span class="cg-pts">1점</span></b> (수도원 자기 타일 포함)</td></tr>' +
+          '<tr><td>' + terr('field', '들판') + '</td>' +
+              '<td>— (농부는 게임 끝에만 점수)</td>' +
+              '<td>들판에 닿은 <b>완성된 성 1개당 <span class="cg-pts">3점</span></b></td></tr>' +
+        '</tbody>' +
+      '</table>' +
+      '<div class="cg-modal-note">※ 미완성 지형은 게임이 끝났을 때만 점수로 계산해요. 성 하나에 미플이 여럿이면 미플이 더 많은 사람이 점수를 받아요. 들판은 「농부 규칙」을 켰을 때만 계산해요.</div>' +
+    '</div></div>';
+}
+function closeScoreModal(){
+  if (scoreModalEl && scoreModalEl.parentNode) scoreModalEl.parentNode.removeChild(scoreModalEl);
+  scoreModalEl = null;
+}
+function openScoreModal(){
+  if (!root) return;
+  closeScoreModal();
+  var host = root.querySelector('.cg-root') || root;
+  host.insertAdjacentHTML('beforeend', scoreModalHTML());
+  scoreModalEl = host.querySelector('#cgScoreModal');
+  if (!scoreModalEl) return;
+  var cl = scoreModalEl.querySelector('#cgScoreClose');
+  if (cl) cl.addEventListener('click', closeScoreModal);
+  scoreModalEl.addEventListener('click', function(e){ if (e.target === scoreModalEl) closeScoreModal(); });
+}
+var CG_KEY_BOUND = false;
+function bindKeyOnce(){
+  if (CG_KEY_BOUND) return;
+  CG_KEY_BOUND = true;
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && scoreModalEl) closeScoreModal();
+  });
+}
 
 function renderSetup(){
   injectStyle();
@@ -1805,8 +1917,8 @@ var BADGE_ART = {
   city: '<path fill="#fff" fill-rule="evenodd" d="M6.5 22.25V9.75H10.6V13.75H13.5V9.75H18.5V13.75H21.4V9.75H25.5V22.25ZM13.9 22.25V18.25A2.1 2.1 0 0 1 18.1 18.25V22.25Z"/>',
   road: '<path d="M11.5 28.6C11.5 21.6 20.5 20.6 20.5 13.6C20.5 9 18.4 6.6 16 3.4" fill="none" stroke="#fff" stroke-width="9.6" stroke-linecap="round"/>' +
         '<path d="M11.5 28.6C11.5 21.6 20.5 20.6 20.5 13.6C20.5 9 18.4 6.6 16 3.4" fill="none" stroke="#6E563B" stroke-width="2.6" stroke-dasharray="2.6 3"/>',
-  field: '<path d="M16 28.6V9.4" fill="none" stroke="#FFD43B" stroke-width="2.4" stroke-linecap="round"/>' +
-         '<g fill="#FFD43B">' +
+  field: '<path d="M16 28.6V9.4" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>' +
+         '<g fill="#FFFFFF">' +
          '<ellipse cx="16" cy="6.2" rx="2.3" ry="3.8"/>' +
          '<ellipse cx="13.5" cy="10.4" rx="3.6" ry="2" transform="rotate(-122 13.5 10.4)"/>' +
          '<ellipse cx="18.5" cy="10.4" rx="3.6" ry="2" transform="rotate(-58 18.5 10.4)"/>' +
@@ -1837,14 +1949,9 @@ function meepleHTML(m, extra){
     '<div class="cg-mbody">' + svgMeeple(col) + '</div>' +
     '<span class="cg-mbadge">' + roleBadgeSVG(m.kind) + '</span></div>';
 }
-/* v2.2: 놓을 자리는 지형의 실제 앵커(도로·강 곡선 위 보정 좌표 포함) 자리에 점·고리 마커 하나만.
-   v2.1의 layoutSpots() 4개 이상 고리 배치는 완전히 제거했다. */
-var MD = null;        // 미플 끌어놓기 상태 { pid, node, proxy, touch, line, lineEl }
-var SNAP_PX = 54;     // 자석 스냅 반경(화면 px)
-function markerHTML(o, x, y){
-  var cls = 'cg-mk' + (o.kind === 'field' ? ' is-field' : '');
-  return '<div class="' + cls + '" data-node="' + o.node + '" data-kind="' + o.kind + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px" title="' + htmlEsc(o.label) + '" role="button" aria-label="' + htmlEsc(o.label) + '">' + ghostSVG() + '</div>';
-}
+/* v2.7: 놓을 자리는 오른쪽 「뽑은 타일」 112px 타일 위에 고스트 미플 마커로 표시한다.
+   드래그용 미플 1개를 바로 옆 타일 위 원하는 자리로 짧게 끌어 놓으면 자석처럼 붙는다(맵 드래그·마커 탭 배치 없음). */
+var MD = null;        // 미플 끌어놓기 상태 { pid, node, ptype, proxy, touch, line, lineEl }
 function findOpt(node){
   if (!S || !S.opts) return null;
   for (var i = 0; i < S.opts.length; i++) if (S.opts[i].node === node) return S.opts[i];
@@ -1853,66 +1960,63 @@ function findOpt(node){
 function dragAllowed(){
   return !!(S && S.screen === 'game' && S.step === 'meeple' && S.placed && S.opts && S.opts.length && S.players[S.cur].meeples > 0);
 }
+function previewMarkerHTML(o){
+  var cls = 'cg-mk cg-pmk' + (o.kind === 'field' ? ' is-field' : '');
+  return '<div class="' + cls + '" data-node="' + o.node + '" data-kind="' + o.kind + '" style="left:' + (o.a[0] * 100).toFixed(2) + '%;top:' + (o.a[1] * 100).toFixed(2) + '%">' + ghostSVG() + '</div>';
+}
+function silhouetteSVG(){
+  return '<svg viewBox="0 0 64 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<path d="' + MEEPLE_OUTLINE + '" fill="rgba(190,160,120,.14)" stroke="#B7A181" stroke-width="3.2" stroke-linejoin="round" stroke-dasharray="6 4.5"/></svg>';
+}
+function previewMarkers(){
+  return ui.preview ? ui.preview.querySelectorAll('.cg-mk') : [];
+}
 function refreshBar(){
-  if (!S || !ui.mbarMid) return;
+  if (!S || !ui.roleBox) return;
   var meepleStep = (S.step === 'meeple');
   var endStep = (S.step === 'end');
-  var dragging = !!MD;
   if (ui.skip) ui.skip.hidden = !meepleStep;
   if (ui.next) ui.next.hidden = !endStep;
-  var node = null, sub = '';
-  if (dragging){ node = MD.node; sub = node ? '손을 떼면 여기에 놓여요' : ''; }
-  else if (meepleStep && ui.hoverNode){ node = ui.hoverNode; sub = '탭하면 여기에 놓아요'; }
-  var opt = (meepleStep && node) ? findOpt(node) : null;
+  if (!S.placed){ ui.roleBox.innerHTML = ''; return; }
+  var pl = S.players[S.cur];
+  if (pl.meeples <= 0){
+    ui.roleBox.innerHTML = '<span class="cg-mytempty">미플 없음</span>';
+    return;
+  }
+  if (!meepleStep){ ui.roleBox.innerHTML = ''; return; }
+  var opt = (MD && MD.node) ? findOpt(MD.node) : null;
   if (opt){
     var k = KIND_META[opt.kind] || KIND_META.field;
-    ui.mbarMid.innerHTML = '<span class="role-pill">' + roleBadgeSVG(opt.kind) + k.terrain + ' · ' + k.label + '</span>' +
-      (sub ? '<span class="role-sub">' + sub + '</span>' : '');
+    ui.roleBox.innerHTML = '<span class="role-pill">' + roleBadgeSVG(opt.kind) + '<span>' + k.terrain + ' · ' + k.label + '</span></span>';
   } else {
-    var hint;
-    if (meepleStep) hint = dragging ? '빛나는 자리 가까이로 미플을 끌어다 놓으세요' : '빛나는 자리를 탭하거나, 오른쪽 내 미플을 보드로 끌어다 놓으세요';
-    else if (endStep){
-      if (!S.riverDeck.length && !S.deck.length) hint = '마지막 타일이에요 — 「차례 넘기기 ➜」를 누르면 게임이 끝나고 점수를 계산해요';
-      else hint = '「차례 넘기기 ➜」를 누르면 ' + htmlEsc(playerName((S.cur + 1) % S.players.length)) + ' 차례로 넘어가요';
-    }
-    else hint = '타일을 놓으면 미플 자리가 여기에 표시돼요';
-    ui.mbarMid.innerHTML = '<span class="mbar-hint">' + hint + '</span>';
+    ui.roleBox.innerHTML = '<span class="cg-mytcap">뽑은 타일로 끌어 놓기</span>';
   }
 }
-function setHoverNode(node){
-  if (!S || S.step !== 'meeple' || MD) node = null;
-  if (ui.hoverNode === node) return;
-  ui.hoverNode = node;
-  if (ui.plane){
-    var mks = ui.plane.querySelectorAll('.cg-mk');
-    for (var i = 0; i < mks.length; i++) mks[i].classList.toggle('hov', mks[i].getAttribute('data-node') === node);
-  }
-  refreshBar();
-}
-function markDragClasses(snapNode){
-  if (!ui.plane) return;
-  var mks = ui.plane.querySelectorAll('.cg-mk');
-  for (var i = 0; i < mks.length; i++){
-    var m = mks[i], isT = (m.getAttribute('data-node') === snapNode);
-    m.classList.toggle('snap', isT);
-    m.classList.toggle('dim', !!snapNode && !isT);
-    m.classList.remove('hov');
-  }
+function clearDragNodes(){
+  if (!MD) return;
+  window.removeEventListener('pointermove', moveMeepleDrag);
+  window.removeEventListener('pointerup', endMeepleDrag);
+  window.removeEventListener('pointercancel', endMeepleDrag);
+  [MD.proxy, MD.touch, MD.line].forEach(function(el){ if (el && el.parentNode) el.parentNode.removeChild(el); });
+  MD = null;
+  if (ui && ui.preview) ui.preview.classList.remove('armed');
 }
 function beginMeepleDrag(e){
   if (!dragAllowed() || MD) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
   var pl = S.players[S.cur];
-  MD = { pid: e.pointerId, node: null, proxy: null, touch: null, line: null, lineEl: null };
-  ui.hoverNode = null;
-  ui.plane.insertAdjacentHTML('beforeend',
-    '<svg class="cg-snap-line" width="1" height="1"><line x1="0" y1="0" x2="0" y2="0" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="4 5" stroke-linecap="round" opacity=".9"/></svg>' +
+  MD = { pid: e.pointerId, node: null, ptype: e.pointerType || 'mouse', proxy: null, touch: null, line: null, lineEl: null };
+  document.body.insertAdjacentHTML('beforeend',
+    '<svg class="cg-snap-line" width="100%" height="100%"><line x1="0" y1="0" x2="0" y2="0" stroke="#ffffff" stroke-width="2.4" stroke-dasharray="4 5" stroke-linecap="round" opacity=".95"/></svg>' +
     '<div class="cg-touch"></div><div class="cg-dragmeeple">' + svgMeeple(pl.color) + '</div>');
-  MD.line = ui.plane.querySelector('.cg-snap-line');
+  var lines = document.body.querySelectorAll('.cg-snap-line');
+  var touches = document.body.querySelectorAll('.cg-touch');
+  var proxies = document.body.querySelectorAll('.cg-dragmeeple');
+  MD.line = lines[lines.length - 1] || null;
   MD.lineEl = MD.line ? MD.line.querySelector('line') : null;
-  MD.touch = ui.plane.querySelector('.cg-touch');
-  MD.proxy = ui.plane.querySelector('.cg-dragmeeple');
+  MD.touch = touches[touches.length - 1] || null;
+  MD.proxy = proxies[proxies.length - 1] || null;
   if (MD.line) MD.line.style.display = 'none';
   window.addEventListener('pointermove', moveMeepleDrag);
   window.addEventListener('pointerup', endMeepleDrag);
@@ -1921,42 +2025,39 @@ function beginMeepleDrag(e){
 }
 function moveMeepleDrag(e){
   if (!MD || (e.pointerId !== undefined && e.pointerId !== MD.pid)) return;
-  if (!S || S.step !== 'meeple' || !ui.boardWrap || !ui.plane) return;
-  var wr = ui.boardWrap.getBoundingClientRect();
-  var sx = e.clientX - wr.left, sy = e.clientY - wr.top;
-  var sc = S.view.scale || 1;
-  var wx = (sx - S.view.tx) / sc, wy = (sy - S.view.ty) / sc;
-  var best = null, bestD = 1e9;
-  for (var i = 0; i < S.opts.length; i++){
-    var o = S.opts[i];
-    var mx = S.view.tx + (S.placed.x + o.a[0]) * CELL * sc;
-    var my = S.view.ty + (S.placed.y + o.a[1]) * CELL * sc;
-    var d = Math.hypot(sx - mx, sy - my);
-    if (d < bestD){ bestD = d; best = o; }
+  if (!S || S.step !== 'meeple' || !ui.preview) return;
+  var px = e.clientX, py = e.clientY;
+  if (MD.proxy){ MD.proxy.style.left = px.toFixed(1) + 'px'; MD.proxy.style.top = py.toFixed(1) + 'px'; }
+  if (MD.touch){ MD.touch.style.left = px.toFixed(1) + 'px'; MD.touch.style.top = py.toFixed(1) + 'px'; }
+  var mks = previewMarkers();
+  var target = null, targetC = null, bestD = 1e9;
+  for (var i = 0; i < mks.length; i++){
+    var r = mks[i].getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var d = Math.hypot(px - cx, py - cy);
+    if (d < bestD){ bestD = d; target = mks[i]; targetC = { cx: cx, cy: cy }; }
   }
-  var target = (best && bestD <= SNAP_PX) ? best : null;
-  MD.node = target ? target.node : null;
-  markDragClasses(MD.node);
-  if (MD.proxy){ MD.proxy.style.left = (wx - 2).toFixed(1) + 'px'; MD.proxy.style.top = (wy - 4).toFixed(1) + 'px'; }
-  if (MD.touch){ MD.touch.style.left = wx.toFixed(1) + 'px'; MD.touch.style.top = wy.toFixed(1) + 'px'; }
-  if (target && MD.line && MD.lineEl){
+  var snapPx = (MD.ptype === 'touch') ? 42 : 32;
+  if (bestD > snapPx){ target = null; targetC = null; }
+  MD.node = target ? target.getAttribute('data-node') : null;
+  for (var j = 0; j < mks.length; j++){
+    var isT = (mks[j] === target);
+    mks[j].classList.toggle('snap', isT);
+    mks[j].classList.toggle('dim', !!target && !isT);
+  }
+  if (target && MD.line && MD.lineEl && targetC){
     MD.line.style.display = '';
-    MD.lineEl.setAttribute('x1', (wx - 2).toFixed(1)); MD.lineEl.setAttribute('y1', (wy - 10).toFixed(1));
-    MD.lineEl.setAttribute('x2', ((S.placed.x + target.a[0]) * CELL).toFixed(1)); MD.lineEl.setAttribute('y2', ((S.placed.y + target.a[1]) * CELL).toFixed(1));
+    MD.lineEl.setAttribute('x1', px.toFixed(1)); MD.lineEl.setAttribute('y1', (py - 12).toFixed(1));
+    MD.lineEl.setAttribute('x2', targetC.cx.toFixed(1)); MD.lineEl.setAttribute('y2', targetC.cy.toFixed(1));
   } else if (MD.line){ MD.line.style.display = 'none'; }
+  if (ui.preview) ui.preview.classList.toggle('armed', !!target);
   refreshBar();
 }
 function endMeepleDrag(e){
   if (!MD) return;
   if (e && e.pointerId !== undefined && e.pointerId !== MD.pid) return;
   var node = MD.node;
-  window.removeEventListener('pointermove', moveMeepleDrag);
-  window.removeEventListener('pointerup', endMeepleDrag);
-  window.removeEventListener('pointercancel', endMeepleDrag);
-  if (MD.proxy && MD.proxy.parentNode) MD.proxy.parentNode.removeChild(MD.proxy);
-  if (MD.touch && MD.touch.parentNode) MD.touch.parentNode.removeChild(MD.touch);
-  if (MD.line && MD.line.parentNode) MD.line.parentNode.removeChild(MD.line);
-  MD = null;
+  clearDragNodes();
   if (S) S.suppressClickUntil = Date.now() + 350;
   if (node && dragAllowed()){
     placeMeeple(node);
@@ -1980,48 +2081,55 @@ function renderGame(){
           '<button type="button" data-z="fit" aria-label="전체 보기">⤢</button>' +
         '</div>' +
       '</div>' +
-      '<aside class="cg-panel">' +
+      '<aside class="cg-panel" id="cgPanel">' +
         '<section class="cg-turn">' +
           '<div class="cg-turn-who"><span class="cg-dot" id="cgTurnDot"></span><span id="cgTurnName">차례</span>' +
-            '<button type="button" id="cgUndo" class="cg-undo" disabled>↩ 되돌리기</button></div>' +
-          '<div class="cg-step" id="cgStepText"></div>' +
+            '<button type="button" id="cgUndo" class="cg-undo" disabled>' + HDR_ICONS.undo + '<span id="cgUndoLab">되돌리기</span></button></div>' +
         '</section>' +
-        '<section class="cg-draw">' +
+        '<section class="cg-players" id="cgPlayers"></section>' +
+        '<section class="cg-draw" id="cgDraw">' +
           '<div class="cg-draw-head">뽑은 타일 <span class="cg-src" id="cgDrawSrc"></span></div>' +
           '<div class="cg-draw-body">' +
             '<div class="cg-preview" id="cgPreview"></div>' +
-            '<div class="cg-draw-side">' +
-              '<button type="button" class="pill-btn ghost cg-rot-btn" id="cgRotate">⟳ 회전</button>' +
+            '<div class="cg-draw-side" id="cgDrawSide">' +
+              '<button type="button" class="cg-rot-btn" id="cgRotate">' + HDR_ICONS.rotate + '<span>회전</span></button>' +
+              '<div class="cg-mytray" id="cgMyTray" hidden></div>' +
+              '<div class="cg-rolebox" id="cgRoleBox" aria-live="polite"></div>' +
             '</div>' +
           '</div>' +
         '</section>' +
         '<section class="cg-deck">' +
-          '<div class="cg-deck-row"><span>남은 타일</span><b id="cgDeckMain">0</b><span>장</span></div>' +
-          '<div class="cg-deck-row cg-deck-river" id="cgDeckRiver" hidden><span>🌊 강 타일</span><b id="cgDeckRiverN">0</b><span>장</span></div>' +
+          '<div class="cg-deck-info">' +
+            '<div class="cg-deck-row"><span>남은 타일</span><b id="cgDeckMain">0</b><span>장</span></div>' +
+            '<div class="cg-deck-row cg-deck-river" id="cgDeckRiver" hidden><span>🌊 강 타일</span><b id="cgDeckRiverN">0</b><span>장</span></div>' +
+          '</div>' +
+          '<div class="cg-deck-act">' +
+            '<button type="button" class="cg-skipbtn" id="cgSkip" hidden>미플 건너뛰기</button>' +
+            '<button type="button" class="cg-nextbtn" id="cgNext" hidden>차례 넘기기 ➜</button>' +
+          '</div>' +
         '</section>' +
-        '<section class="cg-players" id="cgPlayers"></section>' +
         '<section class="cg-log" id="cgLog"></section>' +
       '</aside>' +
-      '<div class="cg-mbar" id="cgMbar">' +
-        '<div class="cg-mbar-mid" id="cgMbarMid"></div>' +
-        '<button type="button" class="cg-skipbtn" id="cgSkip" hidden>미플 건너뛰기</button>' +
-        '<button type="button" class="cg-nextbtn" id="cgNext" hidden>차례 넘기기 ➜</button>' +
-      '</div>' +
     '</div>' +
     '</div>' +
   '</div>';
 
   ui = {
     root: root.querySelector('.cg-root'),
+    panel: root.querySelector('#cgPanel'),
     boardWrap: root.querySelector('#cgBoardWrap'),
     plane: root.querySelector('#cgPlane'),
     turnDot: root.querySelector('#cgTurnDot'),
     turnName: root.querySelector('#cgTurnName'),
-    stepText: root.querySelector('#cgStepText'),
     undo: root.querySelector('#cgUndo'),
+    undoLab: root.querySelector('#cgUndoLab'),
+    draw: root.querySelector('#cgDraw'),
     preview: root.querySelector('#cgPreview'),
     drawSrc: root.querySelector('#cgDrawSrc'),
+    drawSide: root.querySelector('#cgDrawSide'),
     rotate: root.querySelector('#cgRotate'),
+    myTray: root.querySelector('#cgMyTray'),
+    roleBox: root.querySelector('#cgRoleBox'),
     skip: root.querySelector('#cgSkip'),
     next: root.querySelector('#cgNext'),
     deckMain: root.querySelector('#cgDeckMain'),
@@ -2029,9 +2137,7 @@ function renderGame(){
     deckRiverN: root.querySelector('#cgDeckRiverN'),
     players: root.querySelector('#cgPlayers'),
     log: root.querySelector('#cgLog'),
-    mbar: root.querySelector('#cgMbar'),
-    mbarMid: root.querySelector('#cgMbarMid'),
-    hoverNode: null
+    logKey: null
   };
 
   ui.undo.addEventListener('click', function(){ undo(); });
@@ -2044,25 +2150,12 @@ function renderGame(){
   ui.skip.addEventListener('click', skipMeeple);
   ui.next.addEventListener('click', nextTurn);
 
-  /* v2.3: 오른쪽 패널에 크게 보이는 '내 미플'에서 끌어 보드에 놓는다(아래에서 끌면 iPadOS 홈 제스처에 먹힘).
-     touch-action:none 은 .cg-pmeeple CSS에 적용 — 끄는 동안 보드 패닝은 잠금 */
-  ui.players.addEventListener('pointerdown', function(e){
+  /* v2.7: 미플은 「뽑은 타일」 오른쪽의 큼직한 미플 1개를 112px 타일 위로 짧게 끌어 놓는다(드래그만, 탭 배치 없음) */
+  ui.drawSide.addEventListener('pointerdown', function(e){
     if (!dragAllowed()) return;
-    var mp = e.target.closest ? e.target.closest('.cg-pmeeple') : null;
+    var mp = e.target.closest ? e.target.closest('.cg-bigmeeple') : null;
     if (!mp) return;
     beginMeepleDrag(e);
-  });
-
-  ui.plane.addEventListener('pointerover', function(e){
-    if (!S || S.step !== 'meeple' || MD) return;
-    if (e.pointerType === 'touch') return;
-    var mk = e.target.closest ? e.target.closest('.cg-mk') : null;
-    if (mk) setHoverNode(mk.getAttribute('data-node'));
-  });
-  ui.plane.addEventListener('pointerout', function(e){
-    if (!S || S.step !== 'meeple' || MD) return;
-    var mk = e.target.closest ? e.target.closest('.cg-mk') : null;
-    if (mk && ui.hoverNode === mk.getAttribute('data-node')) setHoverNode(null);
   });
 
   ui.plane.addEventListener('click', function(e){
@@ -2073,8 +2166,6 @@ function renderGame(){
       placeTile(+c[0], +c[1]);
       return;
     }
-    var sp = e.target.closest ? e.target.closest('.cg-mk') : null;
-    if (sp){ ui.hoverNode = null; placeMeeple(sp.getAttribute('data-node')); return; }
   });
 
   ui.root.querySelector('.cg-zoom').addEventListener('click', function(e){
@@ -2113,103 +2204,96 @@ function updateBoard(){
     });
   }
   S.meeples.forEach(function(m){ html += meepleHTML(m); });
-  if (S.step === 'meeple' && S.placed){
-    (S.opts || []).forEach(function(o){
-      html += markerHTML(o, (S.placed.x + o.a[0]) * CELL, (S.placed.y + o.a[1]) * CELL);
-    });
-  }
   ui.plane.innerHTML = html;
-  if (ui.hoverNode){
-    var mks = ui.plane.querySelectorAll('.cg-mk');
-    for (var i = 0; i < mks.length; i++) if (mks[i].getAttribute('data-node') === ui.hoverNode) mks[i].classList.add('hov');
-  }
 }
 
 function updatePanel(){
   var pl = S.players[S.cur], col = COLORS[pl.color];
+  /* v2.7: 우측 패널 전체를 현재 플레이어 색 둥근 테두리로 */
+  if (ui.panel){
+    ui.panel.style.setProperty('--pcol', col.main);
+    ui.panel.style.setProperty('--pcold', col.dark);
+    ui.panel.style.setProperty('--pcolsoft', hexToRgba(col.main, .18));
+    ui.panel.classList.toggle('is-yellow', pl.color === 'yellow');
+  }
   ui.turnDot.style.background = col.main;
   ui.turnName.textContent = playerName(S.cur) + ' 차례';
-  ui.turnName.style.color = col.dark;
+  /* 노랑 차례는 글자색을 더 어둡게 보정해 가독성 확보 */
+  ui.turnName.style.color = (pl.color === 'yellow') ? '#5C3F00' : col.dark;
 
-  /* 되돌리기 — 미플 단계에서는 '타일 배치 취소'로 동작 */
+  /* ① 타일 배치 취소 — 색 채우기 + 흰 원형 되돌리기 SVG (단계에 따라 '되돌리기') */
   if (ui.undo){
     ui.undo.disabled = !canUndo();
     var isMeeple = (S.step === 'meeple');
-    ui.undo.textContent = isMeeple ? '↩ 타일 배치 취소' : '↩ 되돌리기';
-    ui.undo.classList.toggle('cancel', isMeeple);
+    if (ui.undoLab) ui.undoLab.textContent = isMeeple ? '타일 배치 취소' : '되돌리기';
   }
 
-  var stepMsg;
-  if (S.step === 'place'){
-    if (S.current && S.current.fromRiver){
-      stepMsg = '🌊 강 타일 — 강이 이어지는 반짝이는 칸에 놓으세요. (⟳ 회전)';
-    } else {
-      stepMsg = '① 반짝이는 칸을 눌러 타일을 놓으세요. (⟳ 회전)';
-    }
-  } else if (S.step === 'meeple'){
-    stepMsg = '② 빛나는 자리를 탭하거나, 오른쪽 내 미플을 끌어다 놓으세요. 안 놓으려면 「미플 건너뛰기」.';
-  } else {
-    if (!S.riverDeck.length && !S.deck.length) stepMsg = '③ 마지막 타일이에요. 「차례 넘기기 ➜」를 누르면 게임이 끝나고 점수를 계산해요.';
-    else stepMsg = '③ 「차례 넘기기 ➜」를 누르면 ' + playerName((S.cur + 1) % S.players.length) + ' 차례로 넘어가요.';
-  }
-  ui.stepText.textContent = stepMsg;
-
+  /* ③ 뽑은 타일 — 배치 전·후 모두 112px 고정. 배치 후(meeple)에는 타일 위에 고스트 마커 */
+  var meepleStep = (S.step === 'meeple');
   if (S.step === 'place' && S.current){
     ui.preview.classList.remove('dim');
+    ui.preview.classList.remove('armed');
     ui.preview.innerHTML = tileSVG(S.current.typeId, S.rot);
     ui.drawSrc.textContent = S.current.fromRiver ? '강' : '';
-    ui.rotate.disabled = false;
-    ui.rotate.style.visibility = 'visible';
-    ui.skip.hidden = true;
   } else if (S.placed){
     ui.preview.classList.add('dim');
-    ui.preview.innerHTML = tileSVG(S.placed.typeId, S.placed.rot);
+    ui.preview.classList.remove('armed');
+    var pv = tileSVG(S.placed.typeId, S.placed.rot);
+    if (meepleStep){
+      (S.opts || []).forEach(function(o){ pv += previewMarkerHTML(o); });
+    }
+    ui.preview.innerHTML = pv;
     ui.drawSrc.textContent = '';
-    ui.rotate.disabled = true;
-    ui.rotate.style.visibility = 'hidden';
-    ui.skip.hidden = (S.step !== 'meeple');   // v2.6: 'end' 단계에서는 「차례 넘기기 ➜」만 표시
+  }
+  ui.rotate.hidden = !(S.step === 'place' && S.current);
+
+  /* 배치 후 미플 드래그 영역 — 큼직한 미플 딱 1개(남은 미플 0이면 점선 실루엣 + '미플 없음') */
+  var showSlot = !!(S.placed && (meepleStep || pl.meeples <= 0));
+  ui.myTray.hidden = !showSlot;
+  if (showSlot){
+    if (pl.meeples > 0){
+      ui.myTray.innerHTML = '<span class="cg-bigmeeple" id="cgBigMeeple" role="button" aria-label="남은 미플 ' + pl.meeples + '개 — 뽑은 타일로 끌어 놓기">' + svgMeeple(pl.color) + '</span>';
+    } else {
+      ui.myTray.innerHTML = '<span class="cg-mytempty-sil" aria-hidden="true">' + silhouetteSVG() + '</span>';
+    }
+    ui.myTray.classList.toggle('can-drag', dragAllowed());
   }
 
   ui.deckMain.textContent = S.deck.length;
   if (S.riverDeck.length){ ui.deckRiver.hidden = false; ui.deckRiverN.textContent = S.riverDeck.length; }
   else ui.deckRiver.hidden = true;
 
-  /* v2.3: 오른쪽 패널 — 다른 플레이어는 색 점 · 이름 · 남은 미플 수 배지(×N) · 점수만,
-     현재 차례 플레이어만 남은 미플을 크게(미플 SVG) 보여 주고 거기서 바로 끌어 보드에 놓는다. */
+  /* ② 각 플레이어별 점수 상황 — 이름 아랫줄에 남은 미플 그림을 나란히 */
   var ph = '';
   S.players.forEach(function(p, i){
     var c = COLORS[p.color];
     var isCur = (i === S.cur);
-    ph += '<div class="cg-prow' + (isCur ? ' cur' : '') + '" data-p="' + i + '" title="' + c.name + '">' +
-      '<span class="cg-dot" style="background:' + c.main + '"></span>' +
-      '<span class="cg-pname">' + htmlEsc(p.name) + '</span>' +
-      '<span class="cg-pcnt" title="남은 미플 ' + p.meeples + '/7">×' + p.meeples + '</span>' +
-      '<span class="cg-score">' + p.score + '</span>' +
+    var pm = '';
+    for (var k = 0; k < p.meeples; k++) pm += '<span class="cg-pm">' + svgMeeple(p.color) + '</span>';
+    if (!p.meeples) pm = '<span class="cg-mytempty">남은 미플 없음</span>';
+    ph += '<div class="cg-prow' + (isCur ? ' cur' : '') + '" data-p="' + i + '" title="' + c.name + '"' +
+        (isCur ? ' style="border-color:' + c.main + ';background:' + hexToRgba(c.main, .10) + '"' : '') + '>' +
+      '<div class="cg-pline">' +
+        '<span class="cg-dot" style="background:' + c.main + '"></span>' +
+        '<span class="cg-pname">' + htmlEsc(p.name) + '</span>' +
+        '<span class="cg-score">' + p.score + '</span>' +
+      '</div>' +
+      '<div class="cg-pmee" title="남은 미플 ' + p.meeples + '/7">' + pm + '</div>' +
       '</div>';
-    if (isCur){
-      var canDrag = dragAllowed();
-      var tray = '';
-      for (var k = 0; k < p.meeples; k++){
-        tray += '<span class="cg-pmeeple" data-pmeeple="' + (k + 1) + '" aria-hidden="true">' + svgMeeple(p.color) + '</span>';
-      }
-      if (!p.meeples) tray = '<span class="cg-mytempty">남은 미플이 없어요</span>';
-      ph += '<div class="cg-mytray' + (canDrag ? ' can-drag' : '') + '" id="cgMyTray">' +
-        '<span class="cg-mytlab">내 미플<b>' + p.meeples + '개</b></span>' +
-        '<div class="cg-myrow">' + tray + '</div></div>';
-    }
   });
   ui.players.innerHTML = ph;
   ui.players.classList.toggle('many', S.players.length >= 4);
 
+  /* ⑤ 점수·완성 기록 — 최신 기록이 맨 위, 이전 기록도 스크롤해서 다 본다 */
   var lh = '';
-  var shown = 0;
-  for (var i=0; i<S.log.length && shown < 3; i++){
+  for (var i = 0; i < S.log.length; i++){
     if (!S.log[i]) continue;
     lh += '<div>' + htmlEsc(S.log[i]) + '</div>';
-    shown++;
   }
-  if (!shown) lh = '<div class="cg-log-empty">점수 · 완성 기록이 여기에 보여요</div>';
+  if (!lh) lh = '<div class="cg-log-empty">점수 · 완성 기록이 여기에 보여요</div>';
   ui.log.innerHTML = lh;
+  var logKey = S.log.length + '|' + (S.log[0] || '');
+  if (ui.logKey !== logKey){ ui.logKey = logKey; ui.log.scrollTop = 0; }
   refreshBar();
 }
 function htmlEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
@@ -2220,12 +2304,6 @@ function htmlEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, funct
 function applyView(){
   if (!ui.plane || !S) return;
   ui.plane.style.transform = 'translate(' + S.view.tx + 'px,' + S.view.ty + 'px) scale(' + S.view.scale + ')';
-  /* v2.3: 고스트 미플 마커는 타일과 같은 비율(64px 타일에서 15.2×16px)로 보이고,
-     아주 축소했을 때만 화면 최소 11px이 되도록 조금 키운다(최대 19 plane px) */
-  var sc = S.view.scale || 1;
-  var mkw = Math.max(15.2, Math.min(19, 11 / sc));
-  ui.plane.style.setProperty('--mkw', mkw.toFixed(2) + 'px');
-  ui.plane.style.setProperty('--mkh', (mkw * 16 / 15.2).toFixed(2) + 'px');
 }
 function boardBBox(includeMarks){
   var minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
@@ -2682,13 +2760,13 @@ var MANUAL_HTML = '' +
 
 '<h2>📱 이 앱 사용법</h2><ul>' +
 '<li><b>타일 옮기기</b>: 게임판을 손가락으로 끌면(드래그) 판이 움직여요. 두 손가락으로 벌리면(핀치) 확대·축소, 오른쪽 아래 <b>＋ － ⤢</b> 버튼으로도 조절할 수 있어요.</li>' +
-'<li><b>회전</b>: 오른쪽 「⟳ 회전」 버튼을 누를 때마다 타일이 90°씩 돌아가요. 반짝이는 칸을 누르면 그 자리에 타일이 놓여요.</li>' +
-'<li><b>미플</b>: 타일을 놓으면 놓을 수 있는 지형의 실제 자리(길·성·수도원·들판)에 작은 <b>흰색 고스트 미플 마커</b>가 보여요(들판 자리는 농부처럼 옆으로 누운 모양). 마커를 탭하면 바로 그 지형에 미플이 놓여요. 또는 <b>오른쪽 패널에 현재 차례 플레이어의 남은 미플이 크게 보이고</b>, 그 미플을 보드의 자리로 끌어다 놓아도 가까운 자리에 자석처럼 붙어요. 끌거나 마커 위에 올리면 하단 바에 역할(<b>성·기사 / 길·강도 / 수도원·수도승 / 들판·농부</b>)이 미리 보이고, 안 놓으려면 오른쪽 「미플 건너뛰기」를 눌러요. 놓은 미플은 플레이어 색 입체 미플에 역할 배지가 붙고, 농부는 옆으로 눕혀 보여요. 오른쪽 점수판의 이름 옆 <b>×숫자</b> 배지로 남은 미플 수를 알 수 있어요.</li>' +
-'<li><b>배치 취소 · 되돌리기</b>: 타일을 놓은 직후에는 「↩ 타일 배치 취소」로 놓기 전으로 돌아가 다른 칸에 놓을 수 있어요. 오른쪽 「↩ 되돌리기」 버튼은 미플 놓기·건너뛰기·점수·게임 종료 직후까지 모든 상황에서 직전으로 되돌려요.</li>' +
-'<li><b>차례 넘기기 ➜</b>: 미플을 놓거나 건너뛰면(점수 계산까지 끝나면) 바로 다음 사람으로 넘어가지 않고 하단 바에 <b>「차례 넘기기 ➜」</b> 버튼이 보여요. 결과를 확인한 뒤 누르면 다음 플레이어 차례로 넘어가요. 잘못 눌렀거나 고치고 싶으면 「↩ 되돌리기」로 직전으로 돌아가면 돼요.</li>' +
-'<li><b>이어서 하기</b>: 진행 중인 게임은 이 기기에 자동으로 저장돼요. 홈으로 갔다가 다시 들어오거나 페이지를 새로고침해도 하던 게임이 그대로 이어져요. 새로 시작하려면 오른쪽 위 「🔄 새 게임」을 누르세요.</li>' +
+'<li><b>회전</b>: 오른쪽 「뽑은 타일」 옆의 회전 버튼을 누를 때마다 타일이 90°씩 돌아가요. 반짝이는 칸을 누르면 그 자리에 타일이 놓여요.</li>' +
+'<li><b>미플</b>: 타일을 놓으면 오른쪽 <b>「뽑은 타일」</b> 112px 타일 위에 놓을 수 있는 지형의 실제 자리(길·성·수도원·들판)가 <b>흰색 고스트 미플 마커</b>로 보여요(들판 자리는 농부처럼 옆으로 누운 모양). 바로 옆의 <b>큼직한 미플 1개를 뽑은 타일 위 원하는 자리로 짧게 끌어다 놓으면</b> 가까운 자리에 자석처럼 붙어요. 자리에 닿으면 미플 아래에 역할(<b>성·기사 / 길·강도 / 수도원·수도승 / 들판·농부</b>)이 미리 보이고, 손을 떼면 보드의 같은 자리에 미플이 놓여요. 안 놓으려면 「미플 건너뛰기」를 눌러요. 놓은 미플은 플레이어 색 입체 미플에 역할 배지가 붙고, 농부는 옆으로 눕혀 보여요. 오른쪽 점수판의 이름 아랫줄에 남은 미플이 그림으로 보여요.</li>' +
+'<li><b>배치 취소 · 되돌리기</b>: 타일을 놓은 직후에는 오른쪽 차례 칸의 「타일 배치 취소」 버튼으로 놓기 전으로 돌아가 다른 칸에 놓을 수 있어요. 같은 자리의 「되돌리기」 버튼은 미플 놓기·건너뛰기·점수·게임 종료 직후까지 모든 상황에서 직전으로 되돌려요.</li>' +
+'<li><b>차례 넘기기 ➜</b>: 미플을 놓거나 건너뛰면(점수 계산까지 끝나면) 바로 다음 사람으로 넘어가지 않고, 오른쪽 「남은 타일」 줄에 <b>「차례 넘기기 ➜」</b> 버튼이 보여요. 결과를 확인한 뒤 누르면 다음 플레이어 차례로 넘어가요. 잘못 눌렀거나 고치고 싶으면 「되돌리기」로 직전으로 돌아가면 돼요.</li>' +
+'<li><b>이어서 하기</b>: 진행 중인 게임은 이 기기에 자동으로 저장돼요. 홈으로 갔다가 다시 들어오거나 페이지를 새로고침해도 하던 게임이 그대로 이어져요. 새로 시작하려면 상단 「새 게임」을 누르세요.</li>' +
 '<li><b>강 확장 · 농부 규칙</b>: 설정 화면의 확장 규칙에서 각각 켜고 끌 수 있어요. 농부 규칙을 끄면 들판에 미플을 놓지 않아요.</li>' +
-'<li><b>점수</b>: 오른쪽 점수판에 항상 실시간 점수가 보여요. 완성된 길·성·수도원은 즉시 점수가 오르고 미플이 돌아와요.</li>' +
+'<li><b>점수</b>: 오른쪽 점수판에 항상 실시간 점수가 보여요. 완성된 길·성·수도원은 즉시 점수가 오르고 미플이 돌아와요. 상단 「점수표」 버튼을 누르면 지형별 점수를 한눈에 볼 수 있어요. 오른쪽 아래 「점수·완성 기록」은 최신 기록이 맨 위에 쌓이고, 스크롤하면 이전 기록도 다 볼 수 있어요.</li>' +
 '<li><b>농부 점수</b>: 들판의 농부 점수는 게임이 끝난 뒤 마지막 종료 화면에서 합산해요. 🏁 게임 종료 화면에서 <b>👁 마지막 플레이 상황 보기</b>를 누르면 플레이 중 완성되어 치워진 강도·기사·수도승은 빼고 <b>미완성 미플과 모든 농부가 마지막 자리 그대로</b> 남아 있어요. 농부 규칙을 켰다면 오른쪽 <b>🌾 농부 점수</b> 목록에 들판별 점수(예: 빨강 농부 · 완성된 성 2개 = 6점)가 보이고, 목록 항목이나 보드의 농부 미플을 누르면 그 농부의 들판 전체가 <b>금색 점선 테두리</b>로, 그 들판과 맞닿은 완성된 성이 <b>파란 테두리와 +3점 배지</b>로 강조돼요. 「전체 보기」를 누르면 강조가 풀려요.</li></ul>';
 
 /* =========================================================
@@ -2697,6 +2775,16 @@ var MANUAL_HTML = '' +
 function mount(container, callbacks){
   root = container;
   cb = callbacks || {};
+  bindKeyOnce();
+  /* v2.7: 상단 「점수표」 버튼 — app.js 공통 위임은 home/manual/new 만 처리하므로 여기서 점수표 모달을 연다 */
+  if (root && !root.__cgScoreBound){
+    root.__cgScoreBound = true;
+    root.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-bg-hdr="score"]') : null;
+      if (!b) return;
+      openScoreModal();
+    });
+  }
   injectStyle();
   /* v2.3: 진행 중(또는 종료) 게임이 저장돼 있으면 설정 화면을 건너뛰고 바로 그 게임을 복원한다 */
   if (resumeSavedGame()) return;
@@ -2704,10 +2792,13 @@ function mount(container, callbacks){
 }
 function newGame(){
   /* v2.3: 헤더·종료 화면의 「새 게임」만 저장을 지우고 설정 화면으로 돌아간다 */
+  closeScoreModal();
   clearSavedGame();
   renderSetup();
 }
 function unmount(){
+  clearDragNodes();
+  closeScoreModal();
   root = null; S = null; ui = {}; history = [];
 }
 

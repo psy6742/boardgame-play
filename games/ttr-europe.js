@@ -72,14 +72,14 @@
     ['런던', '암스테르담', 2, 'grey', { ferry: 2 }],
     ['런던', '디에프', 2, 'grey', { dbl: 'grey', ferry: 1 }],
     ['디에프', '브레스트', 2, 'orange'],
-    ['디에프', '브뤼셀', 3, 'green'],
+    ['디에프', '브뤼셀', 2, 'green'],
     ['디에프', '파리', 1, 'purple'],
     ['브레스트', '파리', 3, 'black'],
-    ['브레스트', '팜플로나', 4, 'purple'],
+    ['브레스트', '팜플로나', 4, 'purple', { via: [[340,1012],[365,1014],[405,1016],[452,1026],[484,1050],[505,1078],[522,1114],[538,1162],[548,1215],[554,1270],[558,1325],[560,1375],[554,1415],[545,1445],[540,1462]], trim: 52 }],
     /* 저지대 · 독일 */
     ['파리', '브뤼셀', 2, 'yellow', { dbl: 'red' }],
     ['파리', '프랑크푸르트', 3, 'white', { dbl: 'orange' }],
-    ['파리', '팜플로나', 4, 'blue', { dbl: 'green' }],
+    ['파리', '팜플로나', 4, 'blue', { dbl: 'green', via: [[670,1180],[655,1290],[640,1370],[625,1420]], trim: 52 }],
     ['파리', '마르세유', 4, 'grey'],
     ['파리', '취리히', 3, 'grey', { tunnel: 1 }],
     ['브뤼셀', '암스테르담', 1, 'black'],
@@ -96,7 +96,7 @@
     ['스톡홀름', '상트페테르부르크', 8, 'grey', { tunnel: 1 }],
     ['베를린', '그단스크', 4, 'grey'],
     ['그단스크', '바르샤바', 2, 'grey'],
-    ['그단스크', '리가', 4, 'black'],
+    ['그단스크', '리가', 3, 'black'],
     /* 중부 유럽 */
     ['베를린', '바르샤바', 4, 'purple', { dbl: 'yellow' }],
     ['베를린', '빈', 3, 'green'],
@@ -112,7 +112,7 @@
     ['취리히', '마르세유', 2, 'purple', { tunnel: 1 }],
     /* 이베리아 */
     ['마르세유', '팜플로나', 4, 'red'],
-    ['마르세유', '바르셀로나', 4, 'grey', { tunnel: 1 }],
+    ['마르세유', '바르셀로나', 4, 'grey'],
     ['마르세유', '로마', 4, 'grey', { tunnel: 1 }],
     ['팜플로나', '바르셀로나', 2, 'grey', { tunnel: 1 }],
     ['팜플로나', '마드리드', 3, 'black', { dbl: 'white', tunnel: 1 }],
@@ -174,11 +174,11 @@
     RD.forEach(function (d) {
       var a = CITY_IX[d[0]], b = CITY_IX[d[1]], o = d[4] || {};
       if (a === undefined || b === undefined) { console.error('unknown city', d[0], d[1]); return; }
-      var base = { ai: a, bi: b, n: d[2], tunnel: !!o.tunnel, ferry: o.ferry || 0 };
+      var base = { ai: a, bi: b, n: d[2], tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0 };
       if (o.dbl) {
         var i0 = ROUTES.length;
-        var r0 = { ai: a, bi: b, n: d[2], color: d[3], tunnel: !!o.tunnel, ferry: o.ferry || 0, pair: pairId, side: 0, mate: i0 + 1 };
-        var r1 = { ai: a, bi: b, n: d[2], color: o.dbl, tunnel: !!o.tunnel, ferry: o.ferry || 0, pair: pairId, side: 1, mate: i0 };
+        var r0 = { ai: a, bi: b, n: d[2], color: d[3], tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0, pair: pairId, side: 0, mate: i0 + 1 };
+        var r1 = { ai: a, bi: b, n: d[2], color: o.dbl, tunnel: !!o.tunnel, ferry: o.ferry || 0, via: o.via || null, trim: o.trim || 0, pair: pairId, side: 1, mate: i0 };
         ROUTES.push(r0, r1);
         pairId++;
       } else {
@@ -248,28 +248,38 @@
   });
 
   /* ================= 4. 육지 실루엣 · 바다 이름 (지도 배경) ================= */
-  var LAND = "M66,1452 80,1492 78,1526 86,1560 86,1610 66,1632 78,1652 78,1672 64,1704 64,1794 88,1816 118,1886 176,1894 200,1908 204,1930 190,1948 190,1956 228,1994 270,1982 306,1952 324,1948 346,1934 372,1936 406,1922 474,1920 508,1878 552,1868 578,1816 588,1806 620,1792 622,1728 600,1706 604,1686 676,1610 720,1572 748,1568 754,1550 800,1518 798,1486 808,1470 834,1448 864,1438 884,1442 938,1476 940,1510 946,1520 992,1526 1014,1510 1038,1476 1022,1454 1026,1434 1068,1400 1096,1392 1112,1368 1148,1342 1162,1338 1178,1342 1192,1360 1204,1364 1228,1396 1224,1416 1200,1428 1196,1444 1212,1468 1212,1482 1264,1536 1272,1554 1272,1578 1312,1600 1340,1606 1386,1626 1396,1636 1400,1654 1436,1672 1450,1694 1472,1714 1508,1718 1520,1728 1524,1790 1504,1824 1516,1836 1524,1836 1530,1820 1578,1770 1578,1762 1556,1732 1556,1706 1574,1678 1600,1672 1604,1646 1624,1632 1622,1590 1582,1572 1554,1572 1538,1584 1516,1584 1488,1566 1468,1562 1424,1528 1422,1502 1402,1468 1396,1440 1376,1432 1348,1404 1328,1410 1314,1406 1300,1384 1296,1366 1300,1344 1312,1334 1332,1334 1352,1318 1368,1314 1394,1326 1414,1346 1448,1348 1466,1366 1482,1414 1500,1432 1516,1436 1534,1458 1556,1472 1570,1492 1636,1538 1652,1536 1674,1544 1716,1600 1712,1672 1706,1688 1728,1724 1726,1750 1756,1782 1754,1830 1766,1848 1792,1850 1818,1878 1814,1904 1830,1914 1858,1908 1932,1914 1946,1902 1972,1892 1978,1870 1962,1852 1962,1840 1970,1828 1966,1816 1942,1798 1932,1772 1900,1780 1886,1776 1874,1760 1874,1746 1898,1716 1920,1716 1940,1734 1958,1724 1978,1722 1984,1718 1988,1694 1998,1684 2036,1668 2080,1676 2100,1696 2100,1720 2086,1738 2088,1776 2076,1796 2092,1804 2104,1820 2100,1846 2118,1856 2140,1858 2152,1874 2148,1894 2124,1908 2140,1932 2136,1962 2146,1974 2172,1974 2208,1998 2228,1992 2314,1998 2360,1990 2422,1998 2458,1988 2502,1988 2524,1998 2876,1998 2888,1986 2888,1716 2870,1696 2828,1692 2816,1676 2816,1648 2826,1628 2820,1574 2834,1508 2856,1482 2888,1474 2888,122 2882,118 2088,118 2074,132 2074,148 2062,164 2016,178 1960,174 1948,164 1942,140 1920,136 1914,140 1912,168 1890,184 1892,226 1864,258 1876,278 1874,306 1858,330 1854,360 1838,394 1842,410 1838,430 1826,440 1804,442 1782,462 1762,462 1748,450 1738,450 1730,458 1726,484 1694,500 1692,538 1742,560 1798,556 1794,526 1814,506 1818,470 1842,454 1842,444 1854,428 1868,424 1920,452 1936,476 1938,498 1930,526 1932,562 1928,570 1892,596 1878,600 1864,596 1838,566 1830,564 1824,568 1822,596 1788,614 1756,612 1746,618 1726,618 1704,636 1686,642 1640,642 1572,652 1544,644 1530,654 1504,660 1490,672 1460,674 1440,682 1426,678 1410,662 1404,644 1372,640 1366,648 1386,656 1402,680 1398,700 1376,712 1312,708 1210,692 1196,680 1190,660 1158,656 1130,628 1130,614 1170,558 1188,552 1186,532 1224,472 1246,456 1250,424 1270,408 1286,382 1300,378 1314,382 1340,404 1344,428 1350,432 1378,416 1402,410 1460,406 1474,384 1474,352 1488,334 1510,326 1558,328 1578,310 1604,304 1624,264 1628,230 1644,208 1664,206 1680,190 1694,186 1708,190 1730,214 1794,162 1800,150 1780,136 1758,140 1738,156 1716,156 1686,118 1340,118 1334,122 1340,174 1364,226 1390,260 1390,276 1354,316 1308,328 1288,322 1278,312 1274,292 1280,272 1258,262 1246,246 1248,218 1266,192 1266,144 1256,140 1228,150 1204,192 1140,208 1124,242 1118,380 1144,422 1140,458 1154,476 1154,524 1128,554 1114,558 1094,552 1042,556 904,522 896,530 882,586 858,602 852,620 854,648 844,662 840,686 804,732 766,746 752,746 732,758 714,810 694,830 658,850 644,852 624,844 606,866 592,870 558,866 540,852 512,858 494,874 444,876 418,884 342,926 296,928 266,956 254,986 272,1018 286,1030 304,1038 334,1038 368,1024 382,1028 398,1044 416,1038 436,1040 462,1058 480,1086 480,1100 472,1114 478,1126 504,1130 516,1140 526,1160 528,1188 506,1216 526,1232 530,1246 550,1268 542,1306 520,1318 518,1326 536,1340 542,1362 566,1366 578,1382 578,1394 544,1440 528,1444 514,1440 498,1426 458,1426 398,1416 368,1422 278,1404 208,1408 184,1398 158,1398 134,1412 78,1430Z M288,120 280,140 286,166 304,186 304,200 292,216 276,222 274,238 292,262 308,258 330,264 342,280 342,292 326,316 312,320 298,316 272,284 250,286 210,270 184,288 156,290 116,314 132,340 132,354 120,370 94,374 70,368 64,372 64,486 74,500 64,532 64,620 78,636 100,638 126,628 142,610 162,606 186,590 254,578 288,506 286,464 302,440 302,400 320,350 342,338 366,350 388,342 402,346 420,378 446,398 450,458 480,462 498,448 518,448 542,480 542,498 530,514 508,518 502,534 476,556 462,560 448,556 424,526 424,482 382,468 368,472 372,496 360,516 388,532 392,558 372,582 352,592 326,592 318,604 328,618 380,638 392,654 392,666 372,690 358,698 344,724 328,738 322,756 298,772 298,782 328,792 352,768 370,760 406,764 430,732 448,726 462,730 486,750 520,734 550,742 558,734 562,684 574,668 588,664 618,668 630,678 634,714 668,710 694,684 714,676 722,666 722,660 706,648 702,628 732,598 726,534 708,516 670,514 658,504 626,428 626,404 594,366 570,352 558,330 546,294 546,274 528,226 512,206 490,202 478,192 474,166 496,134 498,122 492,118Z M1232,1932 1224,1926 1196,1924 1178,1904 1152,1896 1110,1906 1094,1918 1054,1926 1008,1914 984,1920 960,1916 938,1928 898,1938 876,1928 814,1924 732,1942 662,1942 606,1976 596,1992 622,1998 666,1982 696,1978 710,1982 726,1996 764,1990 786,1998 824,1998 858,1990 884,1998 934,1998 986,1982 1004,1984 1022,1998 1054,1990 1084,1998 1122,1998 1146,1988 1182,1998 1204,1992 1226,1996 1232,1988 1218,1970 1218,1956Z M1150,1480 1128,1504 1108,1516 1098,1538 1096,1556 1114,1596 1114,1608 1102,1624 1080,1634 1076,1648 1080,1680 1076,1702 1082,1728 1072,1744 1074,1774 1108,1798 1132,1772 1156,1760 1162,1738 1160,1692 1170,1678 1162,1630 1142,1606 1142,1594 1150,1582 1148,1554 1162,1524 1158,1488Z M1268,1876 1272,1888 1310,1910 1328,1928 1372,1944 1418,1994 1452,1986 1482,1948 1482,1940 1438,1904 1434,1882 1442,1864 1436,1860 1366,1872 1330,1856 1302,1858Z M754,436 756,446 780,466 806,468 850,486 858,482 858,472 872,446 872,438 854,420 804,388 792,394 792,406 778,424Z";
+  var LAND = "M66,1452 80,1492 78,1526 86,1560 86,1610 66,1632 78,1652 78,1672 64,1704 64,1794 88,1816 118,1886 176,1894 200,1908 204,1930 190,1948 190,1956 228,1994 270,1982 306,1952 324,1948 346,1934 372,1936 406,1922 474,1920 508,1878 552,1868 578,1816 588,1806 620,1792 622,1728 600,1706 604,1686 676,1610 720,1572 748,1568 754,1550 800,1518 798,1486 808,1470 834,1448 864,1438 884,1442 938,1476 940,1510 946,1520 992,1526 1014,1510 1038,1476 1022,1454 1026,1434 1068,1400 1096,1392 1112,1368 1148,1342 1162,1338 1178,1342 1192,1360 1204,1364 1228,1396 1224,1416 1200,1428 1196,1444 1212,1468 1212,1482 1264,1536 1272,1554 1272,1578 1312,1600 1340,1606 1386,1626 1396,1636 1400,1654 1436,1672 1450,1694 1472,1714 1508,1718 1520,1728 1524,1790 1504,1824 1516,1836 1524,1836 1530,1820 1578,1770 1578,1762 1556,1732 1556,1706 1574,1678 1600,1672 1604,1646 1624,1632 1622,1590 1582,1572 1554,1572 1538,1584 1516,1584 1488,1566 1468,1562 1424,1528 1422,1502 1402,1468 1396,1440 1376,1432 1348,1404 1328,1410 1314,1406 1300,1384 1296,1366 1300,1344 1312,1334 1332,1334 1352,1318 1368,1314 1394,1326 1414,1346 1448,1348 1466,1366 1482,1414 1500,1432 1516,1436 1534,1458 1556,1472 1570,1492 1636,1538 1652,1536 1674,1544 1716,1600 1712,1672 1706,1688 1728,1724 1726,1750 1756,1782 1754,1830 1766,1848 1792,1850 1818,1878 1814,1904 1830,1914 1858,1908 1932,1914 1946,1902 1972,1892 1978,1870 1962,1852 1962,1840 1970,1828 1966,1816 1942,1798 1932,1772 1900,1780 1886,1776 1874,1760 1874,1746 1898,1716 1920,1716 1940,1734 1958,1724 1978,1722 1984,1718 1988,1694 1998,1684 2036,1668 2080,1676 2100,1696 2100,1720 2086,1738 2088,1776 2076,1796 2092,1804 2104,1820 2100,1846 2118,1856 2140,1858 2152,1874 2148,1894 2124,1908 2140,1932 2136,1962 2146,1974 2172,1974 2208,1998 2228,1992 2314,1998 2360,1990 2422,1998 2458,1988 2502,1988 2524,1998 2876,1998 2888,1986 2888,1716 2870,1696 2828,1692 2816,1676 2816,1648 2826,1628 2820,1574 2834,1508 2856,1482 2888,1474 2888,122 2882,118 2088,118 2074,132 2074,148 2062,164 2016,178 1960,174 1948,164 1942,140 1920,136 1914,140 1912,168 1890,184 1892,226 1864,258 1876,278 1874,306 1858,330 1854,360 1838,394 1842,410 1838,430 1826,440 1804,442 1782,462 1762,462 1748,450 1738,450 1730,458 1726,484 1694,500 1692,538 1742,560 1798,556 1794,526 1814,506 1818,470 1842,454 1842,444 1854,428 1868,424 1920,452 1936,476 1938,498 1930,526 1932,562 1928,570 1892,596 1878,600 1864,596 1838,566 1830,564 1824,568 1822,596 1788,614 1756,612 1746,618 1726,618 1704,636 1686,642 1640,642 1572,652 1544,644 1530,654 1504,660 1490,672 1460,674 1440,682 1426,678 1410,662 1404,644 1372,640 1366,648 1386,656 1402,680 1398,700 1376,712 1312,708 1210,692 1196,680 1190,660 1158,656 1130,628 1130,614 1170,558 1188,552 1186,532 1224,472 1246,456 1250,424 1270,408 1286,382 1300,378 1314,382 1340,404 1344,428 1350,432 1378,416 1402,410 1460,406 1474,384 1474,352 1488,334 1510,326 1558,328 1578,310 1604,304 1624,264 1628,230 1644,208 1664,206 1680,190 1694,186 1708,190 1730,214 1794,162 1800,150 1780,136 1758,140 1738,156 1716,156 1686,118 1340,118 1334,122 1340,174 1364,226 1390,260 1390,276 1354,316 1308,328 1288,322 1278,312 1274,292 1280,272 1258,262 1246,246 1248,218 1266,192 1266,144 1256,140 1228,150 1204,192 1140,208 1124,242 1118,380 1144,422 1140,458 1154,476 1154,524 1128,554 1114,558 1094,552 1042,556 904,522 896,530 882,586 858,602 852,620 854,648 844,662 840,686 804,732 766,746 752,746 732,758 714,810 694,830 658,850 644,852 624,844 606,866 592,870 558,866 540,852 512,858 494,874 444,876 418,884 342,926 296,928 266,956 254,986 272,1018 286,1030 304,1038 334,1038 368,1024 382,1028 398,1044 416,1038 436,1040 462,1058 480,1086 480,1100 472,1114 478,1126 504,1130 516,1140 526,1160 528,1188 506,1216 526,1232 530,1246 550,1268 542,1306 520,1318 518,1326 520,1338 516,1360 520,1380 526,1400 522,1420 510,1438 496,1444 482,1440 468,1430 452,1426 398,1416 368,1422 278,1404 208,1408 184,1398 158,1398 134,1412 78,1430Z M288,120 280,140 286,166 304,186 304,200 292,216 276,222 274,238 292,262 308,258 330,264 342,280 342,292 326,316 312,320 298,316 272,284 250,286 210,270 184,288 156,290 116,314 132,340 132,354 120,370 94,374 70,368 64,372 64,486 74,500 64,532 64,620 78,636 100,638 126,628 142,610 162,606 186,590 254,578 288,506 286,464 302,440 302,400 320,350 342,338 366,350 388,342 402,346 420,378 446,398 450,458 480,462 498,448 518,448 542,480 542,498 530,514 508,518 502,534 476,556 462,560 448,556 424,526 424,482 382,468 368,472 372,496 360,516 388,532 392,558 372,582 352,592 326,592 318,604 328,618 380,638 392,654 392,666 372,690 358,698 344,724 328,738 322,756 298,772 298,782 328,792 352,768 370,760 406,764 430,732 448,726 462,730 486,750 520,734 550,742 558,734 562,684 574,668 588,664 618,668 630,678 634,714 668,710 694,684 714,676 722,666 722,660 706,648 702,628 732,598 726,534 708,516 670,514 658,504 626,428 626,404 594,366 570,352 558,330 546,294 546,274 528,226 512,206 490,202 478,192 474,166 496,134 498,122 492,118Z M1232,1932 1224,1926 1196,1924 1178,1904 1152,1896 1110,1906 1094,1918 1054,1926 1008,1914 984,1920 960,1916 938,1928 898,1938 876,1928 814,1924 732,1942 662,1942 606,1976 596,1992 622,1998 666,1982 696,1978 710,1982 726,1996 764,1990 786,1998 824,1998 858,1990 884,1998 934,1998 986,1982 1004,1984 1022,1998 1054,1990 1084,1998 1122,1998 1146,1988 1182,1998 1204,1992 1226,1996 1232,1988 1218,1970 1218,1956Z M1150,1480 1128,1504 1108,1516 1098,1538 1096,1556 1114,1596 1114,1608 1102,1624 1080,1634 1076,1648 1080,1680 1076,1702 1082,1728 1072,1744 1074,1774 1108,1798 1132,1772 1156,1760 1162,1738 1160,1692 1170,1678 1162,1630 1142,1606 1142,1594 1150,1582 1148,1554 1162,1524 1158,1488Z M1268,1876 1272,1888 1310,1910 1328,1928 1372,1944 1418,1994 1452,1986 1482,1948 1482,1940 1438,1904 1434,1882 1442,1864 1436,1860 1366,1872 1330,1856 1302,1858Z M754,436 756,446 780,466 806,468 850,486 858,482 858,472 872,446 872,438 854,420 804,388 792,394 792,406 778,424Z";
   var SEA = [
     {ko:'대서양', x:160, y:760, rot:-70},
     {ko:'북해', x:760, y:470, rot:0},
-    {ko:'발트해', x:1660, y:430, rot:-12},
+    {ko:'발트해', x:1600, y:392, rot:-20, size:30},
     {ko:'지중해', x:1010, y:1900, rot:-4},
-    {ko:'흑해', x:2380, y:1430, rot:-4}
+    {ko:'흑해', x:2490, y:1630, rot:-10, size:30}
+  ];
+  /* 발트해 축소 — 그단스크·베를린이 육지 위에 오도록 남부 해안선을 북쪽으로 올린 땅 패치 */
+  var LAND_PATCH = 'M1392,664 1430,640 1500,612 1570,582 1650,548 1720,520 1759,500 1772,468 1795,432 1830,402 1862,382 1900,382 2040,400 2040,640 1700,700 1480,720 1400,700 Z';
+  var BALTIC_COAST = 'M1392,664 1430,640 1500,612 1570,582 1650,548 1720,520 1759,500 1772,468 1795,432 1830,402 1862,382';
+  /* 흑해·아조프해 — 실물 사진처럼 땅 대신 바다로 (두 조각) */
+  var SEA_PATCH = [
+    'M2295,1440 2360,1410 2440,1420 2490,1430 2515,1390 2540,1330 2535,1380 2555,1410 2575,1440 2605,1440 2630,1410 2645,1370 2670,1320 2720,1360 2780,1395 2810,1430 2825,1470 2830,1560 2800,1630 2740,1680 2650,1710 2550,1730 2450,1740 2370,1720 2320,1680 2335,1670 2350,1600 2330,1520 2300,1470 Z',
+    'M2660,1340 2700,1300 2760,1240 2810,1195 2850,1210 2860,1250 2840,1310 2790,1360 2740,1390 2690,1380 Z'
   ];
 
   /* ================= 5. 색 팔레트 ================= */
-  /* 노선·기차 카드 색 8종 + 기관차 */
+  /* 노선·기차 카드 색 8종 + 기관차.
+     route 셀: fill/stroke/sw/dash (검정=차콜 실선 · 회색=쿨그레이 점선 · 흰색=순백 베이지 실선)
+     손패·공개 카드: solid + ink (밝은 색=검정 글씨, 어두운 색=흰 글씨) */
   var RC = {
-    red:    { ko: '빨강', bg: '#F3CBC5', ln: '#B4564B', solid: '#C8453B', dk: '#8A2823', ink: '#ffffff' },
-    orange: { ko: '주황', bg: '#F9DEC0', ln: '#C27A33', solid: '#DE8536', dk: '#9E5A1B', ink: '#ffffff' },
-    yellow: { ko: '노랑', bg: '#F8EBB4', ln: '#C7A02B', solid: '#E6BC3C', dk: '#9C7412', ink: '#4A3600' },
-    green:  { ko: '초록', bg: '#CAE3C8', ln: '#558F5B', solid: '#4E9A58', dk: '#2E6839', ink: '#ffffff' },
-    blue:   { ko: '파랑', bg: '#C9DCF4', ln: '#4C7FBE', solid: '#3F7EC6', dk: '#244C87', ink: '#ffffff' },
-    white:  { ko: '흰색', bg: '#FBF5E7', ln: '#B7A47E', solid: '#FCF7EC', dk: '#BBA984', ink: '#4A3B22' },
-    black:  { ko: '검정', bg: '#CFC8BE', ln: '#5A524A', solid: '#453E38', dk: '#221D19', ink: '#ffffff' },
-    purple: { ko: '보라', bg: '#E0D0EC', ln: '#8A63A4', solid: '#9468AE', dk: '#5F3F7A', ink: '#ffffff' },
-    grey:   { ko: '회색', bg: '#DCD2BF', ln: '#A0906F', solid: '#B3A68F', dk: '#7A6E5B', ink: '#3B2C1C' },
-    loco:   { ko: '기관차', bg: '#F1E3C4', ln: '#8A6A3A', solid: '#C9853B', dk: '#6B4A1E', ink: '#ffffff' }
+    red:    { ko: '빨강', bg: '#F3CBC5', ln: '#B4564B', solid: '#C8453B', dk: '#8A2823', ink: '#ffffff', fill: '#F3CBC5', stroke: '#B4564B', sw: 2, dash: '' },
+    orange: { ko: '주황', bg: '#F9DEC0', ln: '#C27A33', solid: '#CC6A16', dk: '#9E5A1B', ink: '#2E1600', inkDark: 1, fill: '#F9DEC0', stroke: '#C27A33', sw: 2, dash: '' },
+    yellow: { ko: '노랑', bg: '#F8EBB4', ln: '#C7A02B', solid: '#E8B831', dk: '#9C7412', ink: '#3A2A00', inkDark: 1, fill: '#F8EBB4', stroke: '#C7A02B', sw: 2, dash: '' },
+    green:  { ko: '초록', bg: '#CAE3C8', ln: '#558F5B', solid: '#2F7D40', dk: '#1F5A2C', ink: '#ffffff', fill: '#CAE3C8', stroke: '#558F5B', sw: 2, dash: '' },
+    blue:   { ko: '파랑', bg: '#C9DCF4', ln: '#4C7FBE', solid: '#2F6FC4', dk: '#244C87', ink: '#ffffff', fill: '#C9DCF4', stroke: '#4C7FBE', sw: 2, dash: '' },
+    white:  { ko: '흰색', bg: '#FBF5E7', ln: '#B8A88A', solid: '#FAF4E6', dk: '#B8A88A', ink: '#4A3B22', inkDark: 1, fill: '#FFFFFF', stroke: '#B8A88A', sw: 2.4, dash: '' },
+    black:  { ko: '검정', bg: '#D9D6D2', ln: '#24211E', solid: '#3E3934', dk: '#1F1C19', ink: '#ffffff', fill: '#686460', stroke: '#24211E', sw: 2.6, dash: '' },
+    purple: { ko: '보라', bg: '#E0D0EC', ln: '#8A63A4', solid: '#7A4CA3', dk: '#5F3F7A', ink: '#ffffff', fill: '#E0D0EC', stroke: '#8A63A4', sw: 2, dash: '' },
+    grey:   { ko: '회색', bg: '#E3E6EB', ln: '#7A818D', solid: '#C4C7CE', dk: '#5F6672', ink: '#262B33', inkDark: 1, fill: '#C4C7CE', stroke: '#7A818D', sw: 3, dash: '6 4' },
+    loco:   { ko: '기관차', bg: '#F1E3C4', ln: '#8A6A3A', solid: '#C9853B', dk: '#6B4A1E', ink: '#ffffff', fill: '#E8CFA4', stroke: '#8A6A3A', sw: 2, dash: '' }
   };
   var CARD_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white', 'black', 'purple', 'loco'];
   var ROUTE_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white', 'black', 'purple'];
@@ -290,7 +300,10 @@
     '.tt-root.has-hdr{padding-top:var(--hdr-h,48px);}',
     '.tt-root *{box-sizing:border-box;}',
     '.tt-root :where(button){font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; padding:0;}',
-    '.tt-root .bg-hbtn{padding:0 12px; border-radius:11px; display:inline-flex; align-items:center; gap:5px;}',
+    '.tt-root .bg-hdr{background:linear-gradient(180deg,#FFFDF8 0%,#F3E4CB 100%); border-bottom:2px solid #CDB28A; box-shadow:0 2px 10px rgba(96,68,32,.14);}',
+    '.tt-root .bg-hdr .bg-hbtn{padding:0 13px; height:34px; border-radius:11px; display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:900; letter-spacing:-.2px; white-space:nowrap; background:#FFF8E8; color:#3A2408; border:2px solid #A87431; box-shadow:0 2px 0 #8A5C20, 0 2px 6px rgba(70,40,10,.14);}',
+    '.tt-root .bg-hdr .bg-hbtn:active{transform:translateY(1px); box-shadow:0 0 0 #8A5C20;}',
+    '.tt-root .bg-hdr .bg-hhome{background:linear-gradient(180deg,#5C3817,#3D230B); color:#FFF7E6; border-color:#241304; box-shadow:0 2px 0 #1A0D03, 0 3px 8px rgba(40,20,0,.28);}',
     '.tt-root svg text{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif; -webkit-user-select:none; user-select:none;}',
     '.tt-card{background:#FFFDF7; border:1.5px solid #E3D3B8; border-radius:14px; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
 
@@ -360,7 +373,11 @@
     '.tt-play{height:100%; display:flex; flex-direction:column; padding:7px 10px 7px; gap:6px; overflow:hidden;}',
     '.tt-main{flex:1 1 auto; min-height:0; display:flex; gap:8px;}',
     '.tt-mapwrap{flex:1 1 auto; min-width:0; min-height:0; position:relative; display:flex; flex-direction:column; overflow:hidden; background:linear-gradient(180deg,#FFFDF7,#FBF4E6); border:1.5px solid #E3D3B8; border-radius:14px; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
-    '.tt-mapbox{position:relative; flex:1 1 auto; min-height:0; overflow:hidden; display:flex; align-items:center; justify-content:center; padding:3px 4px 0;}',
+    '.tt-mapbox{position:relative; flex:1 1 auto; min-height:0; overflow:hidden; display:flex; align-items:center; justify-content:center; padding:3px 4px 0; touch-action:none; cursor:grab;}',
+    '.tt-mapbox.grabbing{cursor:grabbing;}',
+    '.tt-zoomctl{position:absolute; right:8px; bottom:8px; z-index:16; display:flex; gap:4px;}',
+    '.tt-zoomctl button{width:30px; height:30px; border-radius:9px; background:rgba(255,252,244,.95); border:1.5px solid #C0A87F; color:#4A331C; font-weight:900; font-size:15px; line-height:1; box-shadow:0 2px 0 rgba(90,60,20,.2);}',
+    '.tt-zoomctl button:active{transform:translateY(1px); box-shadow:none;}',
     '.tt-map-svg{width:100%; height:100%; display:block;}',
     '.tt-legend{flex:0 0 30px; display:flex; align-items:center; gap:10px; padding:0 12px; font-size:11.5px; font-weight:800; color:#6E563A; border-top:1px dashed #E6D6BC; background:#FFFCF4; white-space:nowrap; overflow:hidden;}',
     '.tt-legend .sp{margin-left:auto; color:#9B8463; font-weight:800;}',
@@ -369,8 +386,14 @@
 
     /* 지도 안 요소 */
     '.tt-map-svg .land{filter:drop-shadow(0 1px 0 rgba(120,90,40,.18));}',
-    '.tt-map-svg .map-sea-lbl{font-size:40px; font-weight:800; fill:#B9A480; letter-spacing:5px; opacity:.55; pointer-events:none;}',
+    '.tt-map-svg .map-sea-lbl{font-size:40px; font-weight:800; fill:#AFA07F; letter-spacing:5px; opacity:.6; pointer-events:none;}',
     '.tt-map-svg .map-city-lbl{font-size:31px; font-weight:900; fill:#3F2C19; letter-spacing:-.8px; paint-order:stroke; stroke:#FFF7E4; stroke-width:8.5px; stroke-linejoin:round; pointer-events:none;}',
+    '.tt-map-svg .map-city-lbl.hl{fill:#7A3400; stroke:#FFE7A0; stroke-width:11px;}',
+    '.tt-map-svg .hl-ring{fill:rgba(255,176,0,.22); stroke:#FF8F00; stroke-width:9; pointer-events:none;}',
+    '.tt-map-svg .hl-ring2{fill:none; stroke:#FFF6DC; stroke-width:4; pointer-events:none;}',
+    '.tt-map-svg .hl-pulse{fill:none; stroke:#FFB300; stroke-width:7; opacity:.9; pointer-events:none; transform-origin:0px 0px; animation:tthlp 1.15s ease-out infinite;}',
+    '@keyframes tthlp{0%{transform:scale(.95); opacity:.95}100%{transform:scale(2.25); opacity:0}}',
+    '.tt-map-svg .hl-pin{pointer-events:none;}',
     '.tt-map-svg .rt{cursor:default;}',
     '.tt-map-svg .rt-hit{fill:transparent; pointer-events:all;}',
     '.tt-map-svg .rt.clickable{cursor:pointer;}',
@@ -389,22 +412,32 @@
     '.tt-map-svg .map-compass-lbl{font-size:30px; font-weight:900; fill:#8B6A42;}',
 
     /* 오른쪽 패널 */
-    '.tt-side{flex:0 0 398px; width:398px; display:flex; flex-direction:column; gap:6px; min-height:0;}',
+    '.tt-side{flex:0 0 398px; width:398px; display:flex; flex-direction:column; gap:6px; min-height:0; position:relative;}',
     '.tt-pub{padding:7px 9px 6px; display:flex; flex-direction:column; gap:4px;}',
     '.tt-pub-hd{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:900; color:#5B4326;}',
     '.tt-pub-hd .pill{margin-left:auto; font-size:10.5px; font-weight:800; color:#8A6A3F; background:#FFF3DC; border:1px solid #EAD2A4; border-radius:999px; padding:1px 7px; white-space:nowrap;}',
+    '.tt-replace{margin-left:auto; height:27px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:900; color:#fff; background:linear-gradient(180deg,#E8892E,#C15E12); border:1.5px solid #8F3F06; box-shadow:0 2px 0 #7A3504; white-space:nowrap; animation:ttPulseBtn 1.1s ease-in-out infinite;}',
+    '@keyframes ttPulseBtn{0%,100%{box-shadow:0 2px 0 #7A3504, 0 0 0 0 rgba(232,137,46,.65)}50%{box-shadow:0 2px 0 #7A3504, 0 0 0 6px rgba(232,137,46,0)}}',
+    '.tt-pub.locked{border-color:#E08A2E; box-shadow:inset 0 0 0 2px rgba(224,138,46,.45), 0 2px 0 rgba(90,60,20,.06);}',
     '.tt-pub-row{display:flex; align-items:flex-start; gap:6px;}',
     '.tt-deck{display:flex; flex-direction:column; align-items:center; gap:2px; flex:none; width:62px;}',
-    '.tt-deck-card{position:relative; width:54px; height:76px; border-radius:7px; background-size:cover; background-position:center; border:1.5px solid #6B4C2A; box-shadow:0 2px 0 rgba(60,35,10,.35), 0 4px 8px rgba(60,35,10,.18); cursor:pointer;}',
-    '.tt-deck-card.dest{width:62px; height:40px; margin-top:4px; border-color:#5B3B1E; background-color:#7A5333;}',
+    '.tt-deck-card{position:relative; width:54px; height:76px; border-radius:8px; border:1.5px solid #6B4C2A; box-shadow:0 2px 0 rgba(60,35,10,.35), 0 4px 8px rgba(60,35,10,.18); cursor:pointer; overflow:visible;}',
+    '.tt-deck-card.dest{width:54px; height:76px; margin-top:0; border-color:#4F2F18;}',
     '.tt-deck-card:active{transform:translateY(1px);}',
-    '.tt-deck-card b{position:absolute; right:-5px; bottom:-5px; min-width:24px; height:24px; border-radius:999px; background:#FFFDF5; border:2px solid #6B4C2A; font-size:11.5px; font-weight:900; color:#4A331C; display:flex; align-items:center; justify-content:center; padding:0 4px; box-shadow:0 1px 2px rgba(0,0,0,.25);}',
+    '.tt-deck-card.locked{filter:saturate(.55) brightness(.82);}',
+    '.tt-deck-card.locked::after{content:"🔒"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:21px; background:rgba(40,24,8,.32); border-radius:7px; text-shadow:0 1px 2px rgba(0,0,0,.5);}',
+    '.tt-deck-card:disabled{pointer-events:none;}',
+    '.tt-deck-card b{position:absolute; right:-5px; bottom:-5px; min-width:24px; height:24px; border-radius:999px; background:#FFFDF5; border:2px solid #6B4C2A; font-size:11.5px; font-weight:900; color:#4A331C; display:flex; align-items:center; justify-content:center; padding:0 4px; box-shadow:0 1px 2px rgba(0,0,0,.25); z-index:2;}',
+    '.tt-cback{position:absolute; inset:0; border-radius:7px; overflow:hidden; display:block; pointer-events:none;}',
+    '.tt-cback svg{width:100%; height:100%; display:block;}',
     '.tt-deck-lab{font-size:10.5px; font-weight:900; color:#6E563A; white-space:nowrap;}',
     '.tt-discard-chip{font-size:10px; font-weight:900; color:#7A6446; background:#F4EAD6; border:1px solid #E0CDAF; border-radius:999px; padding:0 7px; line-height:16px; white-space:nowrap;}',
     '.tt-open{display:flex; gap:5px; flex:1 1 auto; justify-content:center; padding-top:8px;}',
     '.tt-ocard{position:relative; width:44px; height:62px; border-radius:7px; border:1.5px solid #C9B48E; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; cursor:pointer; box-shadow:0 2px 0 rgba(80,50,20,.25); overflow:hidden;}',
     '.tt-ocard:active{transform:translateY(1px);}',
     '.tt-ocard.empty{background:#F1E8D6; border-style:dashed; cursor:default; opacity:.55;}',
+    '.tt-open.locked .tt-ocard:not(.empty){opacity:.6; filter:saturate(.55);}',
+    '.tt-open.locked .tt-ocard .oc-cnt{display:none;}',
     '.tt-ocard .oc-ic{width:24px; height:18px; display:block;}',
     '.tt-ocard .oc-ic svg{width:100%; height:100%; display:block;}',
     '.tt-ocard .oc-nm{font-size:9.5px; font-weight:900; line-height:1; opacity:.92;}',
@@ -428,42 +461,45 @@
     '.tt-mine-hd .dot{width:12px; height:12px; border-radius:50%; box-shadow:0 0 0 1.5px #fff;}',
     '.tt-turn-pill{font-size:10.5px; font-weight:900; color:#fff; background:linear-gradient(180deg,#E08A2E,#C46A1C); border-radius:999px; padding:1px 7px;}',
     '.tt-score-pill{margin-left:auto; font-size:12px; font-weight:900; color:#fff; background:#8E5D31; border-radius:999px; padding:2px 10px;}',
-    '.tt-hand-meta{font-size:10.5px; font-weight:800; color:#8A7355; display:flex; justify-content:space-between;}',
+    '.tt-hand-meta{font-size:10.5px; font-weight:800; color:#8A7355; display:flex; justify-content:flex-start;}',
     '.tt-hand{display:flex; gap:4px;}',
     '.tt-htile{flex:1 1 0; height:46px; border-radius:8px; border:1.5px solid #C9B48E; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; position:relative; box-shadow:0 2px 0 rgba(80,50,20,.22);}',
     '.tt-htile.zero{opacity:.34; box-shadow:none;}',
     '.tt-htile.loco{background:linear-gradient(120deg,#D2473E 0%,#E59B36 30%,#E7C744 50%,#5BA866 68%,#4E88D2 85%,#8A5DA5 100%);}',
-    '.tt-htile .hc{font-size:14px; font-weight:900; line-height:1; color:inherit;}',
+    '.tt-htile .hc{font-size:15px; font-weight:900; line-height:1; color:inherit; text-shadow:0 1px 1px rgba(0,0,0,.2);}',
+    '.tt-htile.dark-ink .hc, .tt-htile.dark-ink .hn{text-shadow:none;}',
     '.tt-htile.loco .hc{color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.45);}',
-    '.tt-htile .hn{font-size:9px; font-weight:900; line-height:1.1; opacity:.9;}',
+    '.tt-htile .hn{font-size:9.5px; font-weight:900; line-height:1.1; color:inherit; opacity:.95;}',
     '.tt-htile.loco .hn{color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.45);}',
-    '.tt-htile .hico{position:absolute; left:3px; top:3px; width:14px; height:10px; opacity:.55;}',
+    '.tt-htile .hico{position:absolute; left:3px; top:3px; width:14px; height:10px; opacity:.8;}',
     '.tt-htile .hico svg{width:100%; height:100%; display:block;}',
 
-    '.tt-tix{flex:1 1 auto; min-height:0; padding:6px 9px 6px; display:flex; flex-direction:column; gap:4px; overflow:hidden;}',
+    '.tt-tix{flex:1 1 auto; min-height:0; padding:5px 9px 4px; display:flex; flex-direction:column; gap:4px; overflow:hidden;}',
     '.tt-tix-hd{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:900; color:#5B4326; flex:none;}',
     '.tt-tix-hd .cnt{margin-left:auto; font-size:11px; font-weight:900; color:#3E7A46; background:#E6F3E4; border:1px solid #BFDCAE; border-radius:999px; padding:1px 8px; white-space:nowrap;}',
-    '.tt-tix-scroll{flex:1 1 auto; min-height:0; display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; padding:2px 2px 4px; scrollbar-width:thin;}',
-    '.tt-tix-scroll::-webkit-scrollbar{height:6px;}',
+    '.tt-tix-scroll{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:86px; gap:5px; overflow-y:auto; overflow-x:hidden; padding:2px 2px 2px; scrollbar-width:thin; align-content:start;}',
+    '.tt-tix-scroll::-webkit-scrollbar{width:6px;}',
     '.tt-tix-scroll::-webkit-scrollbar-thumb{background:#D9C7A8; border-radius:3px;}',
-    '.tt-tcard{flex:0 0 108px; width:108px; height:100%; max-height:158px; min-height:118px; border-radius:10px; border:1.5px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F6EBDA); padding:5px 6px 5px; display:flex; flex-direction:column; gap:3px; position:relative; box-shadow:0 2px 0 rgba(90,60,20,.12);}',
+    '.tt-tcard{min-width:0; height:86px; border-radius:10px; border:1.5px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F6EBDA); padding:4px 6px 4px; display:flex; flex-direction:column; gap:1px; position:relative; box-shadow:0 2px 0 rgba(90,60,20,.12); text-align:center; cursor:pointer;}',
     '.tt-tcard.long{border-color:#6D8FC2; background:linear-gradient(180deg,#F4F8FF,#E4EEFA);}',
     '.tt-tcard.done{border-color:#7FB07A; background:linear-gradient(180deg,#F7FCF3,#E6F3E0);}',
-    '.tt-tcard .tc-top{display:flex; justify-content:space-between; align-items:center; font-size:9.5px; font-weight:900; color:#8A7355;}',
+    '.tt-tcard.hi{border-color:#E8892E; box-shadow:0 0 0 2.5px #FFD27A, 0 2px 0 #C07A2A;}',
+    '.tt-tcard .tc-top{display:flex; justify-content:space-between; align-items:center; font-size:9px; font-weight:900; color:#8A7355;}',
     '.tt-tcard.long .tc-top{color:#3F6296;}',
-    '.tt-tcard .tc-pts{font-size:17px; font-weight:900; color:#8A4E1C; line-height:1.05;}',
+    '.tt-tcard .tc-pts{font-size:15px; font-weight:900; color:#8A4E1C; line-height:1;}',
     '.tt-tcard.long .tc-pts{color:#2E5488;}',
-    '.tt-tcard .tc-pts small{font-size:9px; margin-left:1px;}',
-    '.tt-tcard .tc-route{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; font-size:12.5px; font-weight:900; color:#4A331C; line-height:1.25; text-align:center;}',
-    '.tt-tcard .tc-route .tc-arrow{font-size:11px; color:#B08A52;}',
-    '.tt-tcard .tc-st{font-size:10.5px; font-weight:900; text-align:center; border-radius:7px; padding:2px 0; background:#F1E7D5; color:#8A7355;}',
+    '.tt-tcard .tc-pts small{font-size:8px; margin-left:1px;}',
+    '.tt-tcard .tc-route{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; font-size:11.5px; font-weight:900; color:#4A331C; line-height:1.15; text-align:center; overflow:hidden;}',
+    '.tt-tcard .tc-route .tc-arrow{font-size:9px; color:#B08A52; line-height:1;}',
+    '.tt-tcard .tc-st{font-size:9.5px; font-weight:900; text-align:center; border-radius:6px; padding:1px 0; background:#F1E7D5; color:#8A7355;}',
     '.tt-tcard.done .tc-st{background:#DCEFD6; color:#2E6B37;}',
     '.tt-tix-note{flex:none; font-size:10px; font-weight:800; color:#9B8463; text-align:center;}',
 
     /* 하단 상태 바 */
     '.tt-bar{flex:0 0 42px; display:flex; align-items:center; gap:8px; padding:0 10px; background:#FFFDF7; border:1.5px solid #E3D3B8; border-radius:13px; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
+    '.tt-bar .tt-bar-right{margin-left:auto; display:flex; align-items:center; gap:6px; flex:none;}',
     '.tt-bar .bdot{width:12px; height:12px; border-radius:50%; flex:none; box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px rgba(90,60,20,.15);}',
-    '.tt-bar .bmain{font-size:13px; font-weight:900; color:#4A331C; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}',
+    '.tt-bar .bmain{flex:1 1 auto; font-size:13px; font-weight:900; color:#4A331C; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}',
     '.tt-bar .bhint{font-size:11.5px; font-weight:700; color:#8A7355; margin-left:5px;}',
     '.tt-bchip{flex:none; display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 11px; border-radius:999px; font-size:12px; font-weight:900; white-space:nowrap; border:1.5px solid; box-shadow:0 2px 0 rgba(90,60,20,.12);}',
     '.tt-bchip.train{background:linear-gradient(180deg,#FFF4DC,#FBE6BC); border-color:#DFBF84; color:#7A4E15;}',
@@ -478,6 +514,18 @@
     /* 지도 위 팝업 (오른쪽 상황판은 가리지 않는다) */
     '.tt-pop{position:absolute; z-index:20; left:50%; top:50%; transform:translate(-50%,-50%); width:452px; max-width:94%; background:#FFFDF7; border:2px solid #C98643; border-radius:16px; box-shadow:0 14px 34px rgba(70,40,10,.34); padding:12px 14px 12px; display:flex; flex-direction:column; gap:8px;}',
     '.tt-pop.small{width:392px;}',
+    /* 목적지 뽑기 팝업 — 왼쪽 지도를 가리지 않도록 오른쪽 상단(공용 카드·플레이어 자리) 위에 */
+    '.tt-pop.tp-pop{left:0; top:0; transform:none; width:100%; max-width:none; padding:8px 10px 9px; gap:6px; border-radius:14px; z-index:34;}',
+    '.tt-pop.tp-pop .tt-pop-hd{font-size:13.5px;}',
+    '.tt-pop.tp-pop .tt-pop-hd .x{width:26px; height:26px;}',
+    '.tt-pop.tp-pop .tt-pick{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;}',
+    '.tt-pop.tp-pop .tt-pkcard{width:auto; height:140px; padding:5px 6px; gap:2px;}',
+    '.tt-pop.tp-pop .tt-pkcard .pkt{font-size:9.5px;}',
+    '.tt-pop.tp-pop .tt-pkcard .pkp{font-size:17px;}',
+    '.tt-pop.tp-pop .tt-pkcard .pkr{font-size:12.5px; line-height:1.15;}',
+    '.tt-pop.tp-pop .tt-pkcard .pks{font-size:10px; padding:2px 0;}',
+    '.tt-pop.tp-pop .tt-pop-foot .note{font-size:10.5px;}',
+    '.tt-pop.tp-pop .tt-pbtn{height:32px; padding:0 12px; font-size:12.5px;}',
     '.tt-pop-hd{display:flex; align-items:center; gap:7px; font-size:15px; font-weight:900; color:#4A331C; line-height:1.25;}',
     '.tt-pop-hd .x{margin-left:auto; width:28px; height:28px; border-radius:9px; border:1.5px solid #E0CDB0; background:#FFF8EA; font-size:13px; font-weight:900; color:#7A6446; flex:none;}',
     '.tt-pop-sub{font-size:12px; font-weight:800; color:#7A6446; line-height:1.4;}',
@@ -533,17 +581,44 @@
     '.tt-pkcard .pks{font-size:11px; font-weight:900; text-align:center; border-radius:7px; padding:3px 0; background:#F1E7D5; color:#8A7355;}',
     '.tt-pkcard.on .pks{background:#FCE7BC; color:#8A4E1C;}',
 
-    /* 초기 목적지 선택 화면 */
-    '.tt-init{height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:14px;}',
-    '.tt-init-card{width:100%; max-width:960px; padding:16px 20px 18px; display:flex; flex-direction:column; align-items:center; gap:12px;}',
-    '.tt-init-title{font-size:21px; font-weight:900; color:#4A331C; text-align:center; line-height:1.3;}',
-    '.tt-init-title small{display:block; font-size:13px; font-weight:800; color:#8A7355; margin-top:4px;}',
-    '.tt-init-prog{display:flex; gap:6px; align-items:center; font-size:12px; font-weight:900; color:#8A7355;}',
-    '.tt-init-prog i{width:22px; height:22px; border-radius:50%; background:#EDE2CE; color:#9B8463; font-style:normal; display:inline-flex; align-items:center; justify-content:center; font-size:11px;}',
+    /* 초기 목적지 선택 화면 — 왼쪽 지도 + 오른쪽 목적지 카드 */
+    '.tt-init{height:100%; display:flex; padding:8px 12px 10px; gap:8px; overflow:hidden;}',
+    '.tt-init-main{flex:1 1 auto; min-width:0; min-height:0; display:flex; gap:10px;}',
+    '.tt-init-map{flex:1.08 1 0; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; padding:4px 5px 5px; position:relative;}',
+    '.tt-init-map .tt-mapbox{flex:1 1 auto; min-height:0;}',
+    '.tt-init-side{flex:0 0 452px; width:452px; min-height:0; display:flex; flex-direction:column; gap:7px; padding:10px 12px 10px;}',
+    '.tt-init-hd{display:flex; align-items:center; gap:6px; flex:none;}',
+    '.tt-init-who{display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:900; color:#5B4326; white-space:nowrap;}',
+    '.tt-init-who i{width:12px; height:12px; border-radius:50%; flex:none;}',
+    '.tt-init-title{font-size:16px; font-weight:900; color:#4A331C; letter-spacing:-.3px; white-space:nowrap;}',
+    '.tt-init-prog{margin-left:auto; display:flex; gap:4px; align-items:center;}',
+    '.tt-init-prog i{width:21px; height:21px; border-radius:50%; background:#EDE2CE; color:#9B8463; font-style:normal; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900;}',
     '.tt-init-prog i.done{background:#DCEFD6; color:#2E6B37;}',
     '.tt-init-prog i.cur{background:linear-gradient(180deg,#E08A2E,#C46A1C); color:#fff;}',
-    '.tt-init-foot{display:flex; gap:10px; align-items:center;}',
-    '.tt-init-note{font-size:12px; font-weight:800; color:#8A7355;}',
+    '.tt-init-sub{display:flex; align-items:baseline; gap:8px; padding:4px 9px; border-radius:9px; background:#FFF5DF; border:1.5px solid #EBD09B; flex:none;}',
+    '.tt-init-sub b{font-size:14.5px; font-weight:900; color:#8A4E1C;}',
+    '.tt-init-sub span{font-size:11px; font-weight:800; color:#8A6A3F;}',
+    '.tt-init-cards{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:8px;}',
+    '.tt-icard{position:relative; min-height:0; border-radius:13px; border:2px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F4E9D6); padding:8px 10px; display:flex; flex-direction:column; gap:4px; text-align:left; box-shadow:0 2px 0 rgba(90,60,20,.14); cursor:pointer;}',
+    '.tt-icard.long{border-color:#6D8FC2; background:linear-gradient(180deg,#F7FAFF,#E3EDFA);}',
+    '.tt-icard.on{border-color:#C98643; box-shadow:0 0 0 3px #F3D9A6, 0 3px 0 #C08A4C;}',
+    '.tt-icard.hi{border-color:#E8892E; box-shadow:0 0 0 3px #FFD27A, 0 3px 0 #D07C25;}',
+    '.tt-icard .ic-top{display:flex; justify-content:space-between; align-items:baseline;}',
+    '.tt-icard .ic-kind{font-size:12px; font-weight:900; color:#6B4A1E; background:#F1E3C6; border:1px solid #E0C897; border-radius:999px; padding:1px 9px;}',
+    '.tt-icard.long .ic-kind{color:#fff; background:#4D75AD; border-color:#34598E;}',
+    '.tt-icard .ic-pts{font-size:27px; font-weight:900; color:#8A4E1C; line-height:1;}',
+    '.tt-icard.long .ic-pts{color:#2E5488;}',
+    '.tt-icard .ic-pts small{font-size:11px; margin-left:1px;}',
+    '.tt-icard .ic-route{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; font-size:18px; font-weight:900; color:#3F2C19; line-height:1.2; text-align:center;}',
+    '.tt-icard .ic-route i{font-style:normal; font-size:13px; color:#B08A52; line-height:1;}',
+    '.tt-icard .ic-state{font-size:11.5px; font-weight:900; text-align:center; border-radius:8px; padding:4px 0; background:#F1E7D5; color:#8A7355;}',
+    '.tt-icard.on .ic-state{background:#FCE7BC; color:#8A4E1C;}',
+    '.tt-icard .ic-check{position:absolute; right:7px; top:36px; font-size:13px; color:#fff; background:#C98643; width:20px; height:20px; border-radius:50%; display:none; align-items:center; justify-content:center;}',
+    '.tt-icard.on .ic-check{display:flex;}',
+    '.tt-init-foot{display:flex; align-items:center; gap:8px; flex:none; padding-top:2px;}',
+    '.tt-init-note{font-size:13px; font-weight:900; color:#6B3E0E; white-space:nowrap;}',
+    '.tt-init-hint{font-size:11px; font-weight:800; color:#9B8463; line-height:1.25; flex:1 1 auto; min-width:0;}',
+    '.tt-init-foot .tt-start-btn{margin-left:0; flex:none; height:42px; padding:0 18px; font-size:15px;}',
 
     /* 점수보기 화면 */
     '.tt-score{height:100%; display:flex; flex-direction:column; padding:8px 14px 10px; gap:8px; overflow:hidden;}',
@@ -602,7 +677,18 @@
     '.tt-fk.miss b{color:#B03A2C;}',
 
     /* 토스트 */
-    '.tt-toast{position:absolute; left:50%; bottom:60px; transform:translateX(-50%); z-index:60; background:rgba(60,40,16,.94); color:#fff; padding:9px 18px; border-radius:999px; font-weight:900; font-size:13.5px; box-shadow:0 8px 20px rgba(0,0,0,.3); pointer-events:none; white-space:nowrap;}'
+    '.tt-toast{position:absolute; left:50%; bottom:60px; transform:translateX(-50%); z-index:60; background:rgba(60,40,16,.94); color:#fff; padding:9px 18px; border-radius:999px; font-weight:900; font-size:13.5px; box-shadow:0 8px 20px rgba(0,0,0,.3); pointer-events:none; white-space:nowrap;}',
+
+    /* 덱에서 뽑은 기차 카드 앞면 잠깐 공개 (1.2초 또는 탭으로 닫기) */
+    '.tt-reveal{position:absolute; inset:0; z-index:80; background:rgba(46,30,12,.36); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; cursor:pointer; animation:ttFadeIn .12s ease-out;}',
+    '.tt-reveal-card{width:150px; height:208px; border-radius:15px; border:3px solid #FFF8E8; box-shadow:0 16px 36px rgba(30,16,0,.45), 0 0 0 2px rgba(60,35,10,.35); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; position:relative; animation:ttPopIn .18s cubic-bezier(.2,1.4,.5,1);}',
+    '.tt-reveal-card .rv-ic{width:78px; height:56px;}',
+    '.tt-reveal-card .rv-ic svg{width:100%; height:100%; display:block;}',
+    '.tt-reveal-card .rv-nm{font-size:22px; font-weight:900; line-height:1;}',
+    '.tt-reveal-card .rv-sub{font-size:11.5px; font-weight:900; opacity:.85; letter-spacing:.5px;}',
+    '.tt-reveal-hint{font-size:12.5px; font-weight:800; color:#FFF6E2; text-shadow:0 1px 3px rgba(0,0,0,.55);}',
+    '@keyframes ttFadeIn{from{opacity:0}to{opacity:1}}',
+    '@keyframes ttPopIn{0%{transform:scale(.7); opacity:0}100%{transform:scale(1); opacity:1}}'
   ].join('\n');
 
   function injectCSS() {
@@ -637,10 +723,10 @@
   function fmtSigned(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
 
   var DEFAULT_SEATS = [
-    { name: '민지', colorIdx: 0 },
-    { name: '서연', colorIdx: 1 },
-    { name: '도윤', colorIdx: 2 },
-    { name: '하린', colorIdx: 3 },
+    { name: '플레이어 1', colorIdx: 0 },
+    { name: '플레이어 2', colorIdx: 1 },
+    { name: '플레이어 3', colorIdx: 2 },
+    { name: '플레이어 4', colorIdx: 3 },
     { name: '플레이어 5', colorIdx: 4 }
   ];
 
@@ -648,6 +734,220 @@
   var S = null;
   var els = { root: null };
   var toastTimer = null;
+
+  /* ---- 카드 뒷면 (실물 사진 참고 · 깔끔한 SVG 디자인) ---- */
+  function cbackTrainSVG() {
+    var ticks = '';
+    for (var i = 0; i < 12; i++) {
+      var a = i * Math.PI / 6;
+      var r1 = i % 3 === 0 ? 11.5 : 13.2;
+      var x1 = 30 + Math.sin(a) * r1, y1 = 37 - Math.cos(a) * r1;
+      var x2 = 30 + Math.sin(a) * 15.6, y2 = 37 - Math.cos(a) * 15.6;
+      ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#8A6A38" stroke-width="' + (i % 3 === 0 ? 1.5 : 0.9) + '"/>';
+    }
+    return '<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<rect x="0" y="0" width="60" height="84" rx="6" fill="#2E6C9B"/>' +
+      '<rect x="2.2" y="2.2" width="55.6" height="79.6" rx="5" fill="none" stroke="#143A58" stroke-width="2.2"/>' +
+      '<rect x="5.2" y="5.2" width="49.6" height="73.6" rx="4" fill="none" stroke="#D8B56A" stroke-width="1.1"/>' +
+      '<circle cx="7.6" cy="7.6" r="1.5" fill="#E9CD8C"/><circle cx="52.4" cy="7.6" r="1.5" fill="#E9CD8C"/>' +
+      '<circle cx="7.6" cy="76.4" r="1.5" fill="#E9CD8C"/><circle cx="52.4" cy="76.4" r="1.5" fill="#E9CD8C"/>' +
+      '<circle cx="30" cy="35" r="18.5" fill="#F6EFD9" stroke="#D8B56A" stroke-width="1.6"/>' +
+      ticks +
+      '<path d="M30,23 L30,35 L37.5,39" fill="none" stroke="#4B3A22" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<circle cx="30" cy="35" r="1.8" fill="#4B3A22"/>' +
+      '<g transform="translate(12,45)" fill="#1E2D3A">' +
+        '<rect x="0" y="4.5" width="18" height="7" rx="2.2"/>' +
+        '<rect x="12" y="0.5" width="10" height="9" rx="2"/>' +
+        '<rect x="3" y="0.8" width="3.2" height="4.2" rx="1"/>' +
+        '<rect x="15" y="2.6" width="4.4" height="3.2" rx="0.8" fill="#F6EFD9"/>' +
+        '<circle cx="5.4" cy="12.4" r="2.1"/><circle cx="16.6" cy="12.4" r="2.1"/>' +
+      '</g>' +
+      '<g fill="#D8B56A" opacity=".85"><rect x="14" y="67" width="32" height="1.5" rx=".7"/><rect x="20" y="71" width="20" height="1.5" rx=".7"/></g>' +
+    '</svg>';
+  }
+  function cbackTicketSVG() {
+    return '<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<rect x="0" y="0" width="60" height="84" rx="6" fill="#7A4A2C"/>' +
+      '<rect x="2.2" y="2.2" width="55.6" height="79.6" rx="5" fill="none" stroke="#3F2412" stroke-width="2.2"/>' +
+      '<rect x="5.2" y="5.2" width="49.6" height="73.6" rx="4" fill="#8A5634" stroke="#E2C48A" stroke-width="1.3"/>' +
+      '<path d="M8,17 H52 M8,61 H52" stroke="#E2C48A" stroke-width="1" opacity=".8"/>' +
+      '<text x="30" y="13.4" text-anchor="middle" font-family="Georgia,serif" font-size="8.6" font-weight="700" letter-spacing="1.5" fill="#F8E8C4">TICKET</text>' +
+      '<g transform="translate(30,37) scale(1.05)" fill="#F3DDAF">' +
+        '<rect x="-15" y="-2" width="22" height="9" rx="2.6"/>' +
+        '<rect x="-3" y="-7" width="12" height="12" rx="2.4"/>' +
+        '<rect x="-11" y="-6.4" width="3.6" height="5" rx="1.1"/>' +
+        '<rect x="0" y="-4.4" width="5.4" height="4" rx="1" fill="#7A4A2C"/>' +
+        '<circle cx="-8" cy="9" r="2.8"/><circle cx="5" cy="9" r="2.8"/>' +
+      '</g>' +
+      '<g fill="#F0D6A4" opacity=".8"><rect x="15" y="66" width="30" height="1.5" rx=".7"/><rect x="15" y="70" width="30" height="1.5" rx=".7"/><rect x="20" y="74" width="20" height="1.5" rx=".7"/></g>' +
+      '<circle cx="8.6" cy="8.6" r="1.4" fill="#E2C48A"/><circle cx="51.4" cy="8.6" r="1.4" fill="#E2C48A"/><circle cx="8.6" cy="75.4" r="1.4" fill="#E2C48A"/><circle cx="51.4" cy="75.4" r="1.4" fill="#E2C48A"/>' +
+    '</svg>';
+  }
+  function cardBackHTML(kind) {
+    return '<span class="tt-cback" aria-hidden="true">' + (kind === 'ticket' ? cbackTicketSVG() : cbackTrainSVG()) + '</span>';
+  }
+
+  /* ---- 덱에서 뽑은 기차 카드 앞면 잠깐 공개 ---- */
+  var revealCard = null;
+  var revealTimer = null;
+  function hideReveal() {
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+    revealCard = null;
+    var el = document.getElementById('ttReveal'); if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  function revealHTML() {
+    if (!revealCard) return '';
+    var c = revealCard, cc = RC[c] || RC.loco;
+    var isLoco = c === 'loco';
+    var bg = isLoco ? 'linear-gradient(130deg,#C8453B 0%,#CC6A16 26%,#E8B831 48%,#2F7D40 68%,#2F6FC4 86%,#7A4CA3 100%)' : cc.solid;
+    var ink = isLoco ? '#ffffff' : cc.ink;
+    return '<div id="ttReveal" class="tt-reveal" role="dialog" aria-label="뽑은 기차 카드">' +
+      '<div class="tt-reveal-card" style="background:' + bg + '; color:' + ink + ';">' +
+        '<span class="rv-ic">' + trainGlyph() + '</span>' +
+        '<span class="rv-nm">' + (isLoco ? '기관차' : cc.ko) + '</span>' +
+        '<span class="rv-sub">기차 덱에서 뽑음</span>' +
+      '</div>' +
+      '<div class="tt-reveal-hint">탭하면 닫혀요</div>' +
+    '</div>';
+  }
+  function showReveal(c) {
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+    revealCard = c;
+    revealTimer = setTimeout(function () {
+      revealTimer = null; revealCard = null;
+      var el = document.getElementById('ttReveal'); if (el && el.parentNode) el.parentNode.removeChild(el);
+    }, 1200);
+    var old = document.getElementById('ttReveal'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!els.root) return;
+    var tmp = document.createElement('div'); tmp.innerHTML = revealHTML();
+    if (tmp.firstChild) els.root.appendChild(tmp.firstChild);
+  }
+
+  /* ---- 지도 두 손가락 확대/축소 + 드래그 이동 ---- */
+  var MAP_W = 764, MAP_H = 536, MAP_MAXK = 3.6;
+  var mapZoom = { k: 1, x: 0, y: 0 };
+  var mapPtrs = {}, mapPinch = null, mapDrag = null, mapSuppressClick = false;
+  function resetMapZoom() { mapZoom.k = 1; mapZoom.x = 0; mapZoom.y = 0; }
+  function clampMapZoom() {
+    mapZoom.k = Math.max(1, Math.min(MAP_MAXK, mapZoom.k));
+    var w = MAP_W / mapZoom.k, h = MAP_H / mapZoom.k;
+    mapZoom.x = Math.max(0, Math.min(MAP_W - w, mapZoom.x));
+    mapZoom.y = Math.max(0, Math.min(MAP_H - h, mapZoom.y));
+  }
+  function applyMapZoom() {
+    if (!els.root) return;
+    var w = MAP_W / mapZoom.k, h = MAP_H / mapZoom.k;
+    var list = els.root.querySelectorAll('svg.map-svg');
+    for (var i = 0; i < list.length; i++) {
+      list[i].setAttribute('viewBox', mapZoom.x.toFixed(2) + ' ' + mapZoom.y.toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2));
+    }
+  }
+  function svgMetrics(svg) {
+    var r = svg.getBoundingClientRect();
+    var s = Math.min(r.width / MAP_W, r.height / MAP_H) || 0.001;
+    return { rect: r, s: s, offX: (r.width - MAP_W * s) / 2, offY: (r.height - MAP_H * s) / 2 };
+  }
+  function zoomMapAt(clientX, clientY, newK, svg) {
+    var m = svgMetrics(svg);
+    var k0 = mapZoom.k;
+    var bx = mapZoom.x + (clientX - m.rect.left - m.offX) / (m.s * k0);
+    var by = mapZoom.y + (clientY - m.rect.top - m.offY) / (m.s * k0);
+    mapZoom.k = Math.max(1, Math.min(MAP_MAXK, newK));
+    mapZoom.x = bx - (clientX - m.rect.left - m.offX) / (m.s * mapZoom.k);
+    mapZoom.y = by - (clientY - m.rect.top - m.offY) / (m.s * mapZoom.k);
+    clampMapZoom(); applyMapZoom();
+  }
+  function zoomMapBy(f) {
+    var svg = els.root && els.root.querySelector('.tt-mapbox svg.map-svg');
+    if (!svg) { mapZoom.k = Math.max(1, Math.min(MAP_MAXK, mapZoom.k * f)); clampMapZoom(); applyMapZoom(); return; }
+    var r = svg.getBoundingClientRect();
+    zoomMapAt(r.left + r.width / 2, r.top + r.height / 2, mapZoom.k * f, svg);
+  }
+  function mapBoxFromTarget(t) {
+    if (!t || !t.closest) return null;
+    var mb = t.closest('.tt-mapbox');
+    if (!mb || !els.root || !els.root.contains(mb)) return null;
+    if (t.closest('.tt-pop') || t.closest('.tt-zoomctl')) return null;
+    return mb;
+  }
+  function onMapPointerDown(e) {
+    if (!els.root || !els.root.isConnected) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var mb = mapBoxFromTarget(e.target); if (!mb) return;
+    var svg = mb.querySelector('svg.map-svg'); if (!svg) return;
+    if (!mapPinch) mapSuppressClick = false;
+    mapPtrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(mapPtrs);
+    if (ids.length === 1) {
+      mapDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, svg: svg };
+      mapPinch = null;
+    } else if (ids.length >= 2) {
+      var p1 = mapPtrs[ids[0]], p2 = mapPtrs[ids[1]];
+      var m = svgMetrics(svg), mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      mapPinch = {
+        ids: [ids[0], ids[1]], k0: mapZoom.k,
+        dist0: Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+        bx: mapZoom.x + (mid.x - m.rect.left - m.offX) / (m.s * mapZoom.k),
+        by: mapZoom.y + (mid.y - m.rect.top - m.offY) / (m.s * mapZoom.k),
+        svg: svg
+      };
+      mapDrag = null; mapSuppressClick = true;
+    }
+  }
+  function onMapPointerMove(e) {
+    if (!els.root || !els.root.isConnected) return;
+    if (!mapPtrs[e.pointerId]) return;
+    mapPtrs[e.pointerId].x = e.clientX; mapPtrs[e.pointerId].y = e.clientY;
+    if (mapPinch && mapPtrs[mapPinch.ids[0]] && mapPtrs[mapPinch.ids[1]]) {
+      var a = mapPtrs[mapPinch.ids[0]], b = mapPtrs[mapPinch.ids[1]];
+      var dist = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+      var m = svgMetrics(mapPinch.svg);
+      var k = Math.max(1, Math.min(MAP_MAXK, mapPinch.k0 * dist / mapPinch.dist0));
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      mapZoom.k = k;
+      mapZoom.x = mapPinch.bx - (mx - m.rect.left - m.offX) / (m.s * k);
+      mapZoom.y = mapPinch.by - (my - m.rect.top - m.offY) / (m.s * k);
+      clampMapZoom(); applyMapZoom();
+      mapSuppressClick = true;
+      return;
+    }
+    if (mapDrag && mapDrag.id === e.pointerId) {
+      var dx = e.clientX - mapDrag.lx, dy = e.clientY - mapDrag.ly;
+      mapDrag.lx = e.clientX; mapDrag.ly = e.clientY;
+      if (!mapDrag.moved && Math.hypot(e.clientX - mapDrag.sx, e.clientY - mapDrag.sy) > 7) {
+        mapDrag.moved = true;
+        var mb = mapDrag.svg.closest('.tt-mapbox'); if (mb) mb.classList.add('grabbing');
+      }
+      if (mapDrag.moved) {
+        var m2 = svgMetrics(mapDrag.svg);
+        mapZoom.x -= dx / (m2.s * mapZoom.k);
+        mapZoom.y -= dy / (m2.s * mapZoom.k);
+        clampMapZoom(); applyMapZoom();
+        mapSuppressClick = true;
+      }
+    }
+  }
+  function onMapPointerUp(e) {
+    if (!mapPtrs[e.pointerId]) return;
+    delete mapPtrs[e.pointerId];
+    if (mapDrag && mapDrag.id === e.pointerId) {
+      if (mapDrag.moved) mapSuppressClick = true;
+      var mb = mapDrag.svg && mapDrag.svg.closest ? mapDrag.svg.closest('.tt-mapbox') : null;
+      if (mb) mb.classList.remove('grabbing');
+      mapDrag = null;
+    }
+    if (mapPinch && (!mapPtrs[mapPinch.ids[0]] || !mapPtrs[mapPinch.ids[1]])) {
+      mapPinch = null; mapDrag = null; mapSuppressClick = true;
+    }
+  }
+  function onMapWheel(e) {
+    if (!els.root || !els.root.isConnected) return;
+    var mb = mapBoxFromTarget(e.target); if (!mb) return;
+    var svg = mb.querySelector('svg.map-svg'); if (!svg) return;
+    e.preventDefault();
+    var f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.008 : 0.0016));
+    zoomMapAt(e.clientX, e.clientY, mapZoom.k * f, svg);
+  }
 
   function blankState() {
     return { v: 1, screen: 'setup', n: 4, first: 0, seats: clone(DEFAULT_SEATS), ui: {} };
@@ -681,6 +981,7 @@
     st.history = S.history;
     st.ui = {};
     hideToast();
+    hideReveal();
     S = st;
     save(); render(); rerenderToast();
   }
@@ -705,6 +1006,7 @@
 
   /* ================= 10. 게임 시작 · 초기 목적지 분배 ================= */
   function startGame() {
+    resetMapZoom(); hideReveal();
     var n = S.n;
     var players = [];
     for (var i = 0; i < n; i++) {
@@ -749,6 +1051,13 @@
   function initPlayerIdx() { return S.init.order[S.init.idx]; }
   function initToggle(k) {
     var sel = S.init.sel; sel[k] = !sel[k];
+    S.ui = S.ui || {};
+    var pi = initPlayerIdx(), tid = S.init.tickets[pi][k];
+    if (sel[k]) { S.ui.tixHi = tid; resetMapZoom(); }
+    else if (S.ui.tixHi === tid) {
+      S.ui.tixHi = null;
+      for (var j = 0; j < sel.length; j++) if (sel[j]) { S.ui.tixHi = S.init.tickets[pi][j]; break; }
+    }
     render();
   }
   function initConfirm() {
@@ -762,6 +1071,7 @@
     S.players[pi].tickets = kept;
     /* 고르지 않은 목적지(장거리 포함)는 이번 판에서 제외 */
     S.init.idx++;
+    S.ui = S.ui || {}; S.ui.tixHi = null;
     if (S.init.idx >= S.n) {
       S.phase = 'play'; S.turn = S.first; S.init = null;
       S.ui = {};
@@ -785,23 +1095,29 @@
   }
   function fixOpen() {
     var i, c;
+    /* 빈 자리만 채웁니다. 기관차가 3장 이상 나오면 자동 교체하지 않고
+       플레이어가 '5장 교체' 버튼을 누를 때까지 오픈 5장·기차 덱 뽑기를 잠급니다. */
     for (i = 0; i < 5; i++) if (!S.open[i]) { c = drawFromDeck(); S.open[i] = c || null; }
-    var guard = 0;
-    while (guard++ < 30) {
-      var loco = 0;
-      for (i = 0; i < 5; i++) if (S.open[i] === 'loco') loco++;
-      if (loco < 3) break;
-      var any = false;
-      for (i = 0; i < 5; i++) if (S.open[i]) { S.trainDiscard.push(S.open[i]); S.open[i] = null; any = true; }
-      for (i = 0; i < 5; i++) { c = drawFromDeck(); S.open[i] = c || null; }
-      if (!any) break;
-    }
+  }
+  function openLocoCount() {
+    var n = 0;
+    for (var i = 0; i < 5; i++) if (S.open[i] === 'loco') n++;
+    return n;
+  }
+  function openReplaceNeeded() { return openLocoCount() >= 3; }
+  function replaceOpen() {
+    if (S.phase !== 'play' || !canAct()) return;
+    if (!openReplaceNeeded()) return;
+    for (var i = 0; i < 5; i++) { if (S.open[i]) S.trainDiscard.push(S.open[i]); S.open[i] = null; }
+    for (var k = 0; k < 5; k++) { var c = drawFromDeck(); S.open[k] = c || null; }
+    save(); render();
   }
   function canAct() {
     return S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick;
   }
   function takeOpen(i) {
     if (!canAct()) return;
+    if (openReplaceNeeded()) { toast('기관차가 3장 이상 나와 있어요 — 5장 교체를 먼저 눌러 주세요'); return; }
     if (S.play.drawCount >= 2) return;
     var c = S.open[i];
     if (!c) return;
@@ -818,6 +1134,7 @@
   }
   function takeDeck() {
     if (!canAct()) return;
+    if (openReplaceNeeded()) { toast('기관차가 3장 이상 나와 있어요 — 5장 교체를 먼저 눌러 주세요'); return; }
     if (S.play.drawCount >= 2) return;
     pushHist();
     var c = drawFromDeck();
@@ -829,6 +1146,7 @@
       if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
     }
     save(); render();
+    showReveal(c);
   }
 
   /* ================= 12. 노선 연결 · 터널 · 페리 ================= */
@@ -969,11 +1287,18 @@
     var cards = [];
     for (var k = 0; k < 3; k++) { if (!S.destDeck.length) break; cards.push(S.destDeck.pop()); }
     S.ui.ticketPick = { cards: cards, sel: cards.map(function () { return false; }) };
+    S.ui.tixHi = null;
     render();
   }
   function toggleTicketPick(k) {
     var tp = S.ui.ticketPick; if (!tp) return;
     tp.sel[k] = !tp.sel[k];
+    var tid = tp.cards[k];
+    if (tp.sel[k]) { S.ui.tixHi = tid; resetMapZoom(); }
+    else if (S.ui.tixHi === tid) {
+      S.ui.tixHi = null;
+      for (var j = 0; j < tp.sel.length; j++) if (tp.sel[j]) { S.ui.tixHi = tp.cards[j]; break; }
+    }
     render();
   }
   function confirmTicketPick() {
@@ -986,7 +1311,7 @@
       if (tp.sel[k]) p.tickets.push(tid);
       else S.destDeck.unshift(tid); /* 안 고른 카드는 목적지 덱 맨 아래로 */
     });
-    S.ui.ticketPick = null;
+    S.ui.ticketPick = null; S.ui.tixHi = null;
     toast(p.name + ' — 목적지 카드 ' + keep + '장 받음');
     endTurn();
     if (S.screen === 'score') toast('게임 종료! 점수를 확인해요');
@@ -996,7 +1321,7 @@
     var tp = S.ui.ticketPick; if (!tp) return;
     /* 뽑아 둔 카드를 덱 위로 되돌린다 */
     for (var k = tp.cards.length - 1; k >= 0; k--) S.destDeck.push(tp.cards[k]);
-    S.ui.ticketPick = null; render();
+    S.ui.ticketPick = null; S.ui.tixHi = null; render();
   }
 
   /* ================= 14. 기차역 건설 ================= */
@@ -1230,6 +1555,72 @@
     var slotLen = (total - (r.n - 1) * gap) / r.n;
     return { mx: mx, my: my, ang: ang, total: total, gap: gap, slotLen: slotLen, x1: ax, y1: ay, x2: bx, y2: by };
   }
+  /* 곡선 노선(경유점 via) — 경로를 따라 칸을 배치한다 */
+  function routeOffsetPoly(pts, off) {
+    var out = [];
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i], pr = pts[Math.max(0, i - 1)], nx = pts[Math.min(pts.length - 1, i + 1)];
+      var ax = nx.x - pr.x, ay = nx.y - pr.y, L = Math.hypot(ax, ay) || 1;
+      out.push({ x: p.x - ay / L * off, y: p.y + ax / L * off });
+    }
+    return out;
+  }
+  function polyTrim(pts, trim) {
+    var out = pts.map(function (p) { return { x: p.x, y: p.y }; });
+    var t = trim;
+    while (t > 0 && out.length > 1) {
+      var d = Math.hypot(out[1].x - out[0].x, out[1].y - out[0].y);
+      if (d <= t) { t -= d; out.shift(); }
+      else { var f = t / d; out[0] = { x: out[0].x + (out[1].x - out[0].x) * f, y: out[0].y + (out[1].y - out[0].y) * f }; t = 0; }
+    }
+    t = trim;
+    while (t > 0 && out.length > 1) {
+      var n = out.length, d2 = Math.hypot(out[n - 1].x - out[n - 2].x, out[n - 1].y - out[n - 2].y);
+      if (d2 <= t) { t -= d2; out.pop(); }
+      else { var f2 = t / d2; out[n - 1] = { x: out[n - 1].x + (out[n - 2].x - out[n - 1].x) * f2, y: out[n - 1].y + (out[n - 2].y - out[n - 1].y) * f2 }; t = 0; }
+    }
+    return out;
+  }
+  function polyPointAt(pts, s) {
+    for (var i = 0; i < pts.length - 1; i++) {
+      var dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y, L = Math.hypot(dx, dy);
+      if (s <= L || i === pts.length - 2) {
+        var f = Math.max(0, Math.min(1, L ? s / L : 0));
+        return { x: pts[i].x + dx * f, y: pts[i].y + dy * f };
+      }
+      s -= L;
+    }
+    return { x: pts[0].x, y: pts[0].y };
+  }
+  function curveGeom(r) {
+    var raw = [{ x: CITIES[r.ai].x, y: CITIES[r.ai].y }];
+    for (var v = 0; v < r.via.length; v++) raw.push({ x: r.via[v][0], y: r.via[v][1] });
+    raw.push({ x: CITIES[r.bi].x, y: CITIES[r.bi].y });
+    var off = r.pair >= 0 ? (r.side === 0 ? -1 : 1) * 15 : 0;
+    if (off) raw = routeOffsetPoly(raw, off);
+    var pts = polyTrim(raw, r.trim || 30);
+    var L = 0;
+    for (var i = 0; i < pts.length - 1; i++) L += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    var gap = 5, slotLen = (L - (r.n - 1) * gap) / r.n, cells = [];
+    for (var k = 0; k < r.n; k++) {
+      var s0 = k * (slotLen + gap), s1 = s0 + slotLen;
+      var p0 = polyPointAt(pts, s0), p1 = polyPointAt(pts, s1);
+      cells.push({
+        cx: (p0.x + p1.x) / 2, cy: (p0.y + p1.y) / 2,
+        ang: Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI,
+        len: Math.hypot(p1.x - p0.x, p1.y - p0.y)
+      });
+    }
+    return { pts: pts, cells: cells, total: L, slotLen: slotLen, gap: gap };
+  }
+  function distToPoly(px, py, pts) {
+    var best = 1e9;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var d = distToSeg(px, py, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
+      if (d < best) best = d;
+    }
+    return best;
+  }
 
   /* 손가락 터치도 정확하게: 포인터에서 가장 가까운 빈 노선 / 도시 찾기 (SVG 로컬 좌표) */
   function distToSeg(px, py, x1, y1, x2, y2) {
@@ -1250,20 +1641,21 @@
   }
   function nearestRouteAt(svg, e, maxD) {
     var p = svgLocalPoint(svg, e); if (!p) return -1;
-    maxD = maxD || 40;
+    maxD = (maxD || 40) / (mapZoom.k || 1);
     var best = -1, bestD = maxD;
     for (var i = 0; i < N_ROUTES; i++) {
       if (S.owners[i] >= 0) continue;
       if (S.n <= 3 && ROUTES[i].pair >= 0 && S.owners[ROUTES[i].mate] >= 0) continue;
-      var g = routeGeom(ROUTES[i]);
-      var d = distToSeg(p.x, p.y, g.x1, g.y1, g.x2, g.y2);
+      var d;
+      if (ROUTES[i].via) d = distToPoly(p.x, p.y, curveGeom(ROUTES[i]).pts);
+      else { var g = routeGeom(ROUTES[i]); d = distToSeg(p.x, p.y, g.x1, g.y1, g.x2, g.y2); }
       if (d < bestD) { bestD = d; best = i; }
     }
     return best;
   }
   function nearestCityAt(svg, e, maxD) {
     var p = svgLocalPoint(svg, e); if (!p) return -1;
-    maxD = maxD || 62;
+    maxD = (maxD || 62) / (mapZoom.k || 1);
     var best = -1, bestD = maxD;
     for (var i = 0; i < CITIES.length; i++) {
       if (S.stations[i] !== undefined) continue;
@@ -1293,13 +1685,31 @@
       '</g>';
   }
 
-  /* 빈 노선: 연한 파스텔 + 가는 테두리 / 놓인 기차는 claimedRouteSVG 로 짙게 */
+  /* 빈 노선: 연한 파스텔 + 가는 테두리 / 검정·회색·흰색 3색 구분 / 놓인 기차는 claimedRouteSVG 로 짙게 */
   function emptyRouteSVG(ri, clickable, selRi) {
     var r = ROUTES[ri];
-    var g = routeGeom(r);
     var c = RC[r.color] || RC.grey;
     var h = 24;
-    var out = '<g class="rt' + (clickable ? ' clickable' : '') + (selRi === ri ? ' sel' : '') + '" data-ri="' + ri + '" data-c="' + r.color + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
+    var fill = c.fill || c.bg, stroke = c.stroke || c.ln, sw = c.sw || 2;
+    var dashAttr = c.dash ? (' stroke-dasharray="' + c.dash + '"') : '';
+    var cls = 'rt' + (clickable ? ' clickable' : '') + (selRi === ri ? ' sel' : '');
+    if (r.via) {
+      var cg = curveGeom(r);
+      var o = '<g class="' + cls + '" data-ri="' + ri + '" data-c="' + r.color + '">';
+      cg.cells.forEach(function (cell) {
+        var sl = cell.len;
+        o += '<g transform="translate(' + cell.cx.toFixed(2) + ',' + cell.cy.toFixed(2) + ') rotate(' + cell.ang.toFixed(2) + ')">';
+        o += '<rect class="rt-hit" x="' + (-sl / 2 - 7).toFixed(2) + '" y="' + (-h / 2 - 7) + '" width="' + (sl + 14).toFixed(2) + '" height="' + (h + 14) + '" rx="12"/>';
+        o += '<rect class="rt-hl" x="' + (-sl / 2 - 5).toFixed(2) + '" y="' + (-h / 2 - 5) + '" width="' + (sl + 10).toFixed(2) + '" height="' + (h + 10) + '" rx="14"/>';
+        o += '<rect x="' + (-sl / 2).toFixed(2) + '" y="' + (-h / 2) + '" width="' + sl.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
+        o += '<rect x="' + (-sl / 2 + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, sl - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + (r.color === 'white' ? .7 : .38) + '"/>';
+        o += '</g>';
+      });
+      o += '</g>';
+      return o;
+    }
+    var g = routeGeom(r);
+    var out = '<g class="' + cls + '" data-ri="' + ri + '" data-c="' + r.color + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
     out += '<rect class="rt-hit" x="' + (-g.total / 2 - 7).toFixed(2) + '" y="' + (-h / 2 - 7) + '" width="' + (g.total + 14).toFixed(2) + '" height="' + (h + 14) + '" rx="12"/>';
     out += '<rect class="rt-hl" x="' + (-g.total / 2 - 5).toFixed(2) + '" y="' + (-h / 2 - 5) + '" width="' + (g.total + 10).toFixed(2) + '" height="' + (h + 10) + '" rx="14"/>';
     if (r.tunnel) {
@@ -1308,12 +1718,13 @@
     for (var i = 0; i < r.n; i++) {
       var cx = -g.total / 2 + g.slotLen / 2 + i * (g.slotLen + g.gap);
       var x = cx - g.slotLen / 2;
-      out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + g.slotLen.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + c.bg + '" stroke="' + c.ln + '" stroke-width="2"/>';
       if (r.ferry && i >= r.n - r.ferry) {
+        /* 페리 노선의 기관차 칸 — 회색 바탕 + 기관차 그림으로 통일 */
         var sc = Math.min(1.05, g.slotLen / 52);
-        out += '<rect x="' + (x + 2).toFixed(2) + '" y="' + (-h / 2 + 2) + '" width="' + Math.max(2, g.slotLen - 4).toFixed(2) + '" height="' + (h - 4) + '" rx="5.5" fill="#FFF8E8" opacity=".72"/>';
+        out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + g.slotLen.toFixed(2) + '" height="' + h + '" rx="7.5" fill="#C4C7CE" stroke="#7A818D" stroke-width="3" stroke-dasharray="6 4"/>';
         out += locoIco(cx, -0.6, sc);
       } else {
+        out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + g.slotLen.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
         out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, g.slotLen - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + (r.color === 'white' ? .7 : .38) + '"/>';
       }
     }
@@ -1321,37 +1732,49 @@
     return out;
   }
 
-  /* 놓인 기차: 짙은 단색 입체 기차 + 흰 테두리 · 그림자 */
+  /* 놓인 기차 한 칸 (중심 0,0 기준) — 짙은 단색 입체 기차 + 흰 테두리 · 그림자 */
+  function trainCellInner(w, h, p) {
+    var x = -w / 2, out = '';
+    out += '<rect x="' + (x + 0.8).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + w.toFixed(2) + '" height="' + h + '" rx="8" fill="#3A2812" opacity=".26"/>';
+    out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + w.toFixed(2) + '" height="' + h + '" rx="8" fill="' + p.c + '" stroke="#FFFDF6" stroke-width="3.4"/>';
+    out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (-h / 2 + 2.6) + '" width="' + Math.max(2, w - 6).toFixed(2) + '" height="4.4" rx="2.2" fill="#fff" opacity=".42"/>';
+    out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (h / 2 - 6.4) + '" width="' + Math.max(2, w - 6).toFixed(2) + '" height="3.8" rx="1.9" fill="' + p.d + '" opacity=".55"/>';
+    if (w > 34) {
+      out += '<rect x="-7.4" y="-3.4" width="5.6" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
+      out += '<rect x="1.8" y="-3.4" width="5.6" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
+    } else {
+      out += '<rect x="-3.2" y="-3.4" width="6.4" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
+    }
+    out += '<circle cx="' + (x + 6).toFixed(2) + '" cy="7.4" r="2.1" fill="' + p.d + '"/>';
+    out += '<circle cx="' + (x + w - 6).toFixed(2) + '" cy="7.4" r="2.1" fill="' + p.d + '"/>';
+    return out;
+  }
   function claimedRouteSVG(ri, dim, assist) {
     var r = ROUTES[ri];
     var pi = S.owners[ri];
     var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
+    var h = 28;
+    if (r.via) {
+      var cg = curveGeom(r);
+      var cs = '<g class="claimed' + (dim ? ' dim' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '">';
+      cg.cells.forEach(function (cell) {
+        var w = cell.len + 2.2;
+        cs += '<g transform="translate(' + cell.cx.toFixed(2) + ',' + cell.cy.toFixed(2) + ') rotate(' + cell.ang.toFixed(2) + ')">';
+        if (assist) cs += '<rect class="claim-glow" x="' + (-cell.len / 2 - 6).toFixed(2) + '" y="' + (-h / 2 - 6) + '" width="' + (cell.len + 12).toFixed(2) + '" height="' + (h + 12) + '" rx="14"/>';
+        cs += trainCellInner(w, h, p) + '</g>';
+      });
+      cs += '</g>';
+      return cs;
+    }
     var g = routeGeom(r);
-    var h = 28, w = g.slotLen + 2.2;
+    var w = g.slotLen + 2.2;
     var out = '<g class="claimed' + (dim ? ' dim' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
     if (assist) {
       out += '<rect class="claim-glow" x="' + (-g.total / 2 - 6).toFixed(2) + '" y="' + (-h / 2 - 6) + '" width="' + (g.total + 12).toFixed(2) + '" height="' + (h + 12) + '" rx="14"/>';
     }
     for (var i = 0; i < r.n; i++) {
       var cx = -g.total / 2 + g.slotLen / 2 + i * (g.slotLen + g.gap);
-      var x = cx - w / 2;
-      /* 그림자 */
-      out += '<rect x="' + (x + 0.8).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + w.toFixed(2) + '" height="' + h + '" rx="8" fill="#3A2812" opacity=".26"/>';
-      /* 흰 테두리 */
-      out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + w.toFixed(2) + '" height="' + h + '" rx="8" fill="' + p.c + '" stroke="#FFFDF6" stroke-width="3.4"/>';
-      /* 입체 하이라이트·음영 */
-      out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (-h / 2 + 2.6) + '" width="' + Math.max(2, w - 6).toFixed(2) + '" height="4.4" rx="2.2" fill="#fff" opacity=".42"/>';
-      out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (h / 2 - 6.4) + '" width="' + Math.max(2, w - 6).toFixed(2) + '" height="3.8" rx="1.9" fill="' + p.d + '" opacity=".55"/>';
-      /* 창문 */
-      if (w > 34) {
-        out += '<rect x="' + (cx - 7.4).toFixed(2) + '" y="-3.4" width="5.6" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
-        out += '<rect x="' + (cx + 1.8).toFixed(2) + '" y="-3.4" width="5.6" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
-      } else {
-        out += '<rect x="' + (cx - 3.2).toFixed(2) + '" y="-3.4" width="6.4" height="6.8" rx="1.8" fill="#FFF3D6" opacity=".95"/>';
-      }
-      /* 바퀴 */
-      out += '<circle cx="' + (x + 6).toFixed(2) + '" cy="7.4" r="2.1" fill="' + p.d + '"/>';
-      out += '<circle cx="' + (x + w - 6).toFixed(2) + '" cy="7.4" r="2.1" fill="' + p.d + '"/>';
+      out += '<g transform="translate(' + cx.toFixed(2) + ',0)">' + trainCellInner(w, h, p) + '</g>';
     }
     out += '</g>';
     return out;
@@ -1387,22 +1810,35 @@
       '</g>';
   }
 
-  /* opt: { interactive, stationMode, scorePi, assist:[ri] } */
+  /* opt: { interactive, stationMode, scorePi, assist:[ri], hl:{ai,bi} } */
   function buildMapSVG(opt) {
     opt = opt || {};
+    var hl = opt.hl || null;
+    var hlSet = {};
+    if (hl) { hlSet[hl.ai] = 1; hlSet[hl.bi] = 1; }
     var s = '<svg class="map-svg tt-map-svg" viewBox="' + MAP_VIEW + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="티켓 투 라이드 유럽 노선 지도">';
     s += '<defs>' +
       '<radialGradient id="ttParch" cx="50%" cy="42%" r="72%"><stop offset="0%" stop-color="#FCF7EA"/><stop offset="58%" stop-color="#F5EAD6"/><stop offset="100%" stop-color="#EBDABD"/></radialGradient>' +
+      '<radialGradient id="ttSeaU" gradientUnits="userSpaceOnUse" cx="1471" cy="886" r="1476"><stop offset="0%" stop-color="#FCF7EA"/><stop offset="58%" stop-color="#F5EAD6"/><stop offset="100%" stop-color="#EBDABD"/></radialGradient>' +
       '<linearGradient id="ttLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F2E3C3"/><stop offset="55%" stop-color="#ECD7AE"/><stop offset="100%" stop-color="#E4C999"/></linearGradient>' +
+      '<linearGradient id="ttLandU" gradientUnits="userSpaceOnUse" x1="0" y1="118" x2="0" y2="1998"><stop offset="0%" stop-color="#F2E3C3"/><stop offset="55%" stop-color="#ECD7AE"/><stop offset="100%" stop-color="#E4C999"/></linearGradient>' +
       '<pattern id="ttGrain" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18 L18 0" stroke="#8C6A3C" stroke-width=".7" opacity=".055"/><path d="M0 0 L18 18" stroke="#8C6A3C" stroke-width=".7" opacity=".04"/></pattern>' +
       '</defs>';
     s += '<rect x="0" y="0" width="764" height="536" fill="url(#ttParch)"/>';
     s += '<rect x="0" y="0" width="764" height="536" fill="url(#ttGrain)"/>';
     s += '<g class="tt-board" transform="translate(' + OX + ',' + OY + ') scale(' + SC + ') translate(-10,-110)">';
-    s += '<path class="land" d="' + LAND + '" fill="url(#ttLand)" stroke="#B89A6A" stroke-width="3.4" stroke-linejoin="round"/>';
+    s += '<path class="land" d="' + LAND + '" fill="url(#ttLandU)" stroke="#B89A6A" stroke-width="3.4" stroke-linejoin="round"/>';
     s += '<path d="' + LAND + '" fill="none" stroke="#FFF9EA" stroke-width="1.2" stroke-linejoin="round" opacity=".5"/>';
+    /* 흑해·아조프해 — 땅 위에 바다 조각을 덮어 바다로 */
+    SEA_PATCH.forEach(function (d) {
+      s += '<path class="sea-patch" d="' + d + '" fill="url(#ttSeaU)" stroke="#B89A6A" stroke-width="3.4" stroke-linejoin="round"/>';
+    });
+    /* 발트해 축소 땅 패치 + 새 해안선 */
+    s += '<path class="land-patch" d="' + LAND_PATCH + '" fill="url(#ttLandU)"/>';
+    s += '<path d="' + BALTIC_COAST + '" fill="none" stroke="#B89A6A" stroke-width="3.4" stroke-linejoin="round"/>';
+    s += '<path d="' + BALTIC_COAST + '" fill="none" stroke="#FFF9EA" stroke-width="1.2" stroke-linejoin="round" opacity=".5"/>';
     SEA.forEach(function (x) {
-      s += '<text class="map-sea-lbl" x="' + x.x + '" y="' + x.y + '" text-anchor="middle" transform="rotate(' + (x.rot || 0) + ' ' + x.x + ' ' + x.y + ')">' + esc(x.ko) + '</text>';
+      s += '<text class="map-sea-lbl" x="' + x.x + '" y="' + x.y + '" text-anchor="middle"' + (x.size ? (' style="font-size:' + x.size + 'px"') : '') + ' transform="rotate(' + (x.rot || 0) + ' ' + x.x + ' ' + x.y + ')">' + esc(x.ko) + '</text>';
     });
     s += compassSVG();
 
@@ -1446,10 +1882,24 @@
     });
     s += '</g>';
 
+    /* 목적지 강조 링 — 도시 이름 아래에 깔아 글씨가 가리지 않게 */
+    if (hl) {
+      s += '<g class="city-hl-group">';
+      [hl.ai, hl.bi].forEach(function (ci) {
+        var c = CITIES[ci]; if (!c) return;
+        s += '<g class="city-hl" transform="translate(' + c.x + ',' + c.y + ')">' +
+          '<circle class="hl-pulse" r="34"/>' +
+          '<circle class="hl-ring" r="42"/>' +
+          '<circle class="hl-ring2" r="28"/>' +
+        '</g>';
+      });
+      s += '</g>';
+    }
+
     /* 도시 이름 */
     s += '<g class="city-labels">';
-    CITIES.forEach(function (c) {
-      s += '<text class="map-city-lbl" x="' + (c.x + c.dx).toFixed(1) + '" y="' + (c.y + c.dy).toFixed(1) + '" text-anchor="' + c.a + '">' + esc(c.ko) + '</text>';
+    CITIES.forEach(function (c, ci) {
+      s += '<text class="map-city-lbl' + (hlSet[ci] ? ' hl' : '') + '" x="' + (c.x + c.dx).toFixed(1) + '" y="' + (c.y + c.dy).toFixed(1) + '" text-anchor="' + c.a + '">' + esc(c.ko) + '</text>';
     });
     s += '</g>';
 
@@ -1457,6 +1907,19 @@
     s += '<g class="stations">';
     Object.keys(S.stations).forEach(function (k) { s += stationSVG(+k, S.stations[k]); });
     s += '</g>';
+
+    /* 목적지 핀 — 글씨 위에 또렷하게 */
+    if (hl) {
+      s += '<g class="city-hl-pins">';
+      [hl.ai, hl.bi].forEach(function (ci) {
+        var c = CITIES[ci]; if (!c) return;
+        s += '<g class="hl-pin" transform="translate(' + c.x + ',' + c.y + ')"><g transform="' + (c.y < 170 ? 'translate(0,54) scale(1,-1)' : 'translate(0,-62)') + '">' +
+            '<path d="M0,2 C-17,-18 -23,-37 0,-56 C23,-37 17,-18 0,2 Z" fill="#F59E0B" stroke="#7A3E00" stroke-width="4" stroke-linejoin="round"/>' +
+            '<circle cx="0" cy="-36" r="8.5" fill="#FFF8E7" stroke="#7A3E00" stroke-width="3"/>' +
+          '</g></g>';
+      });
+      s += '</g>';
+    }
 
     s += '</g></svg>';
     return s;
@@ -1548,12 +2011,21 @@
   }
 
   /* ================= 19. 초기 목적지 선택 화면 ================= */
-  function pkCardHTML(tid, on, act, k) {
+  function pkCardHTML(tid, on, act, k, hi) {
     var t = TICKETS[tid];
-    return '<button type="button" class="tt-pkcard' + (t.long ? ' long' : '') + (on ? ' on' : '') + '" data-act="' + act + '" data-k="' + k + '">' +
-      '<span class="pkt"><span>' + (t.long ? '장거리' : '일반') + '</span><span class="pkp">' + t.pts + '<small>점</small></span></span>' +
+    return '<button type="button" class="tt-pkcard' + (t.long ? ' long' : '') + (on ? ' on' : '') + (hi ? ' hi' : '') + '" data-act="' + act + '" data-k="' + k + '">' +
+      '<span class="pkt"><span>' + (t.long ? '장거리' : '단거리') + '</span><span class="pkp">' + t.pts + '<small>점</small></span></span>' +
       '<span class="pkr"><span>' + esc(t.a) + '</span><span style="font-size:11px;color:#B08A52;">🚂</span><span>' + esc(t.b) + '</span></span>' +
       '<span class="pks">' + (on ? '✓ 선택됨' : '눌러서 선택') + '</span>' +
+    '</button>';
+  }
+
+  function initCardHTML(tid, on, k, hi) {
+    var t = TICKETS[tid];
+    return '<button type="button" class="tt-icard' + (t.long ? ' long' : '') + (on ? ' on' : '') + (hi ? ' hi' : '') + '" data-act="initToggle" data-k="' + k + '">' +
+      '<span class="ic-top"><span class="ic-kind">' + (t.long ? '장거리' : '단거리') + '</span><span class="ic-pts">' + t.pts + '<small>점</small></span></span>' +
+      '<span class="ic-route"><b>' + esc(t.a) + '</b><i>🚂</i><b>' + esc(t.b) + '</b></span>' +
+      '<span class="ic-state">' + (on ? '✓ 선택됨' : '눌러서 선택') + '</span>' +
     '</button>';
   }
 
@@ -1562,21 +2034,33 @@
     var p = S.players[pi], c = PLAYER_COLORS[p.colorIdx];
     var tix = S.init.tickets[pi];
     var selCnt = S.init.sel.filter(function (v) { return v; }).length;
-    var cards = tix.map(function (tid, k) { return pkCardHTML(tid, S.init.sel[k], 'initToggle', k); }).join('');
+    var hiId = (S.ui && S.ui.tixHi !== undefined && S.ui.tixHi !== null) ? S.ui.tixHi : null;
+    var hl = hiId !== null ? TICKETS[hiId] : null;
+    var cards = tix.map(function (tid, k) { return initCardHTML(tid, S.init.sel[k], k, hiId === tid); }).join('');
     var prog = S.init.order.map(function (pIdx, k) {
       var cls = k < S.init.idx ? ' done' : (k === S.init.idx ? ' cur' : '');
       return '<i class="' + cls + '">' + (k < S.init.idx ? '✓' : (k + 1)) + '</i>';
     }).join('');
     return '<div class="tt-init">' +
-      '<div class="tt-init-card tt-card">' +
-        '<div class="tt-init-title"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + c.c + ';vertical-align:-2px;margin-right:6px;"></span>' +
-          esc(p.name) + ' 님, 목적지 카드를 고르세요' +
-          '<small>장거리 1장 + 일반 3장 중 <b>최소 2장</b>(4장 모두도 가능) — 고르지 않은 카드는 이번 판에서 빠져요</small></div>' +
-        '<div class="tt-pick">' + cards + '</div>' +
-        '<div class="tt-init-prog">' + prog + '</div>' +
-        '<div class="tt-init-foot">' +
-          '<span class="tt-init-note">' + selCnt + '장 선택됨</span>' +
-          '<button type="button" class="tt-start-btn" data-act="initOk"' + (selCnt < 2 ? ' disabled style="opacity:.45; pointer-events:none;"' : '') + '>선택 완료 (' + selCnt + '장) →</button>' +
+      '<div class="tt-init-main">' +
+        '<div class="tt-init-map tt-card">' +
+          '<div class="tt-mapbox">' + buildMapSVG({ hl: hl }) +
+            '<div class="tt-zoomctl"><button type="button" data-act="zoomOut" aria-label="지도 축소">−</button><button type="button" data-act="zoomIn" aria-label="지도 확대">＋</button><button type="button" data-act="zoomReset" aria-label="지도 맞춤">⟲</button></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="tt-init-side tt-card">' +
+          '<div class="tt-init-hd">' +
+            '<span class="tt-init-who"><i style="background:' + c.c + '"></i>' + esc(p.name) + ' 님</span>' +
+            '<span class="tt-init-title">목적지 카드를 고르세요</span>' +
+            '<span class="tt-init-prog">' + prog + '</span>' +
+          '</div>' +
+          '<div class="tt-init-sub"><b>장거리 1 · 단거리 3</b><span>최소 2장 ~ 최대 4장(전체) 선택 가능</span></div>' +
+          '<div class="tt-init-cards">' + cards + '</div>' +
+          '<div class="tt-init-foot">' +
+            '<span class="tt-init-note">' + selCnt + '장 선택됨</span>' +
+            '<span class="tt-init-hint">카드 탭 → 지도에 도시 표시</span>' +
+            '<button type="button" class="tt-start-btn" data-act="initOk"' + (selCnt < 2 ? ' disabled style="opacity:.45; pointer-events:none;"' : '') + '>선택 완료 (' + selCnt + '장) →</button>' +
+          '</div>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1584,6 +2068,7 @@
 
   /* ================= 20. 플레이 화면 조각 ================= */
   function pubHTML() {
+    var locked = openReplaceNeeded();
     var open = S.open.map(function (c, i) {
       if (!c) return '<div class="tt-ocard empty" data-open="' + i + '"></div>';
       var cc = RC[c], have = cur().hand[c] || 0;
@@ -1594,19 +2079,22 @@
         (have > 0 ? '<span class="oc-cnt">' + have + '</span>' : '') +
       '</button>';
     }).join('');
-    return '<div class="tt-pub tt-card">' +
-      '<div class="tt-pub-hd"><span>🃏 공용 기차 카드</span><span class="pill">기관차 3장 나오면 5장 교체</span></div>' +
+    var ticketsOk = S.phase === 'play' && !S.ui.stationMode && !S.ui.tunnel && !S.ui.ticketPick && S.play.drawCount === 0 && S.destDeck.length > 0;
+    return '<div class="tt-pub tt-card' + (locked ? ' locked' : '') + '">' +
+      '<div class="tt-pub-hd"><span>🃏 공용 기차 카드</span>' +
+        (locked ? '<button type="button" class="tt-replace" data-act="replaceOpen">🔄 5장 교체</button>' : '<span class="pill">기관차 3장↑ 나오면 5장 교체</span>') +
+      '</div>' +
       '<div class="tt-pub-row">' +
         '<div class="tt-deck">' +
-          '<button type="button" class="tt-deck-card" data-act="deck" style="background-image:url(assets/ttr/card-back-train.webp)" aria-label="기차 덱에서 1장 뽑기"><b>' + S.trainDeck.length + '</b></button>' +
+          '<button type="button" class="tt-deck-card' + (locked ? ' locked' : '') + '" data-act="deck" aria-label="기차 덱에서 1장 뽑기">' + cardBackHTML('train') + '<b>' + S.trainDeck.length + '</b></button>' +
           '<span class="tt-deck-lab">기차 덱</span>' +
           '<span class="tt-discard-chip">버림 ' + S.trainDiscard.length + '장</span>' +
         '</div>' +
-        '<div class="tt-open">' + open + '</div>' +
+        '<div class="tt-open' + (locked ? ' locked' : '') + '">' + open + '</div>' +
         '<div class="tt-deck">' +
-          '<button type="button" class="tt-deck-card dest" data-act="tickets" style="background-image:url(assets/ttr/card-back-ticket.webp)" aria-label="목적지 카드 3장 뽑기"><b>' + S.destDeck.length + '</b></button>' +
+          '<button type="button" class="tt-deck-card dest" data-act="tickets" aria-label="목적지 카드 3장 뽑기"' + (ticketsOk ? '' : ' style="opacity:.72"') + '>' + cardBackHTML('ticket') + '<b>' + S.destDeck.length + '</b></button>' +
           '<span class="tt-deck-lab">목적지 덱</span>' +
-          '<span class="tt-discard-chip">3장 중 선택</span>' +
+          '<span class="tt-discard-chip">' + (S.play.drawCount === 0 ? '터치해 3장 뽑기' : '기차 2장 먼저') + '</span>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1631,8 +2119,8 @@
     var p = cur(), c = pc(S.turn);
     var tiles = CARD_COLORS.map(function (k) {
       var cc = RC[k], n = p.hand[k] || 0;
-      var bg = k === 'loco' ? '' : ('background:' + cc.bg + ';color:' + cc.ink + ';border-color:' + cc.ln + ';');
-      return '<div class="tt-htile' + (k === 'loco' ? ' loco' : '') + (n ? '' : ' zero') + '" data-hand="' + k + '" style="' + bg + '">' +
+      var bg = k === 'loco' ? '' : ('background:' + cc.solid + ';color:' + cc.ink + ';border-color:' + (cc.stroke || cc.dk) + ';');
+      return '<div class="tt-htile' + (k === 'loco' ? ' loco' : '') + (cc.inkDark ? ' dark-ink' : '') + (n ? '' : ' zero') + '" data-hand="' + k + '" style="' + bg + '">' +
         '<span class="hico">' + trainGlyph() + '</span>' +
         '<span class="hc">' + n + '</span>' +
         '<span class="hn">' + (k === 'loco' ? '기관차' : cc.ko) + '</span>' +
@@ -1641,29 +2129,30 @@
     return '<div class="tt-mine tt-card">' +
       '<div class="tt-mine-hd"><i class="dot" style="background:' + c.c + '"></i>' + esc(p.name) + '<span class="tt-turn-pill">현재 차례</span>' +
         '<span class="tt-score-pill">' + liveScore(S.turn) + '점</span></div>' +
-      '<div class="tt-hand-meta"><span>공개 손패 · 기차 카드 <b>' + handTotal(p.hand) + '장</b></span><span>노선 점수 + 완성한 목적지 = 현재 점수</span></div>' +
+      '<div class="tt-hand-meta"><span>공개 손패 · 기차 카드 <b>' + handTotal(p.hand) + '장</b></span></div>' +
       '<div class="tt-hand">' + tiles + '</div>' +
     '</div>';
   }
 
-  function ticketCardHTML(tid, done) {
+  function ticketCardHTML(tid, done, hi) {
     var t = TICKETS[tid];
-    return '<div class="tt-tcard' + (t.long ? ' long' : '') + (done ? ' done' : '') + '">' +
-      '<div class="tc-top"><span>' + (t.long ? '장거리' : '목적지') + '</span><span class="tc-pts">' + t.pts + '<small>점</small></span></div>' +
-      '<div class="tc-route"><span>' + esc(t.a) + '</span><span class="tc-arrow">🚂</span><span>' + esc(t.b) + '</span></div>' +
-      '<div class="tc-st">' + (done ? '✅ 완성' : '⬜ 미완성') + '</div>' +
-    '</div>';
+    return '<button type="button" class="tt-tcard' + (t.long ? ' long' : '') + (done ? ' done' : '') + (hi ? ' hi' : '') + '" data-act="tixHi" data-tid="' + tid + '">' +
+      '<span class="tc-top"><span>' + (t.long ? '장거리' : '단거리') + '</span><span class="tc-pts">' + t.pts + '<small>점</small></span></span>' +
+      '<span class="tc-route"><span>' + esc(t.a) + '</span><span class="tc-arrow">🚂</span><span>' + esc(t.b) + '</span></span>' +
+      '<span class="tc-st">' + (done ? '✅ 완성' : '⬜ 미완성') + '</span>' +
+    '</button>';
   }
 
   function ticketsHTML() {
     var p = cur();
     var st = bestStationHelp(S.turn).stats;
     var doneCnt = 0;
-    var cards = p.tickets.map(function (tid) { var d = !!st.status[tid]; if (d) doneCnt++; return ticketCardHTML(tid, d); }).join('');
+    var hiId = (S.ui && S.ui.tixHi !== undefined && S.ui.tixHi !== null) ? S.ui.tixHi : null;
+    var cards = p.tickets.map(function (tid) { var d = !!st.status[tid]; if (d) doneCnt++; return ticketCardHTML(tid, d, hiId === tid); }).join('');
     return '<div class="tt-tix tt-card">' +
       '<div class="tt-tix-hd"><span>🎫 내 목적지 카드 <b>' + p.tickets.length + '장</b></span><span class="cnt">✅ 완성 ' + doneCnt + ' / ' + p.tickets.length + '</span></div>' +
       '<div class="tt-tix-scroll">' + cards + '</div>' +
-      '<div class="tt-tix-note">성공 +점수 · 실패 −점수 · 카드가 많으면 옆으로 밀어 보세요</div>' +
+      '<div class="tt-tix-note">카드를 누르면 지도에 두 도시를 표시해요 · 6장을 넘으면 스크롤</div>' +
     '</div>';
   }
 
@@ -1683,7 +2172,8 @@
     if (S.ui.stationMode) return '기차역을 지을 도시를 지도에서 고르세요 (다시 누르면 취소)';
     if (S.play.drawCount === 1) return '기차 카드 1장 더 뽑기 (1/2)';
     if (S.play.endRound) return '마지막 라운드! 남은 차례 ' + S.play.endRound.left + '번';
-    return '기차 2장 · 노선 · 목적지 · 기차역 중 하나';
+    if (openReplaceNeeded()) return '기관차 3장↑ — 5장 교체를 먼저 눌러요';
+    return '기차 2장 · 노선 · 목적지 덱 · 기차역 중 하나';
   }
 
   function barHTML() {
@@ -1692,12 +2182,12 @@
     return '<div class="tt-bar">' +
       '<i class="bdot" style="background:' + c.c + '"></i>' +
       '<span class="bmain">' + esc(p.name) + ' 차례<span class="bhint">— ' + hintText() + '</span></span>' +
-      '<span class="tt-bchip train">🚂 기차 <b>' + p.trains + '개</b></span>' +
-      '<span class="tt-bchip station">🏛️ 기차역 <b>' + p.stationsLeft + '개</b></span>' +
-      '<button type="button" class="tt-bbtn" data-act="tickets"' + (canBtn && S.play.drawCount === 0 ? '' : ' disabled') + '>🎫 목적지 뽑기</button>' +
-      '<button type="button" class="tt-bbtn' + (S.ui.stationMode ? ' on' : '') + '" data-act="station"' + (canBtn ? '' : ' disabled') + '>🏛️ 기차역 건설</button>' +
-      '<button type="button" class="tt-bbtn" data-act="score">📊 점수보기</button>' +
-      '<button type="button" class="tt-bbtn" data-act="undo"' + (S.history && S.history.length && !S.ui.tunnel ? '' : ' disabled') + '>↩ 되돌리기</button>' +
+      '<span class="tt-bar-right">' +
+        '<span class="tt-bchip train">🚂 기차 <b>' + p.trains + '개</b></span>' +
+        '<span class="tt-bchip station">🏛️ 기차역 <b>' + p.stationsLeft + '개</b></span>' +
+        '<button type="button" class="tt-bbtn' + (S.ui.stationMode ? ' on' : '') + '" data-act="station"' + (canBtn ? '' : ' disabled') + '>🏛️ 기차역 건설</button>' +
+        '<button type="button" class="tt-bbtn" data-act="undo"' + (S.history && S.history.length && !S.ui.tunnel ? '' : ' disabled') + '>↩ 되돌리기</button>' +
+      '</span>' +
     '</div>';
   }
 
@@ -1747,7 +2237,7 @@
     var extra = flipped ? tunnelMatches(t) : null;
     var cards = t.cards.map(function (c, i) {
       if (!t.flips[i]) {
-        return '<button type="button" class="tt-tcard-flip" data-act="flip" data-k="' + i + '" style="background-image:url(assets/ttr/card-back-train.webp)" aria-label="' + (i + 1) + '번째 카드 뒤집기"></button>';
+        return '<button type="button" class="tt-tcard-flip" data-act="flip" data-k="' + i + '" aria-label="' + (i + 1) + '번째 카드 뒤집기">' + cardBackHTML('train') + '</button>';
       }
       var k2 = RC[c];
       var isMatch = t.o.allLoco ? (c === 'loco') : (c === 'loco' || c === t.o.card);
@@ -1785,12 +2275,13 @@
 
   function ticketPickPopHTML() {
     var tp = S.ui.ticketPick; if (!tp) return '';
-    var cards = tp.cards.map(function (tid, k) { return pkCardHTML(tid, tp.sel[k], 'tpToggle', k); }).join('');
+    var hiId = (S.ui && S.ui.tixHi !== undefined && S.ui.tixHi !== null) ? S.ui.tixHi : null;
+    var cards = tp.cards.map(function (tid, k) { return pkCardHTML(tid, tp.sel[k], 'tpToggle', k, hiId === tid); }).join('');
     var cnt = tp.sel.filter(function (v) { return v; }).length;
-    return '<div class="tt-pop" role="dialog" aria-label="목적지 카드 고르기">' +
+    return '<div class="tt-pop tp-pop" role="dialog" aria-label="목적지 카드 고르기">' +
       '<div class="tt-pop-hd"><span>🎫 목적지 카드 ' + tp.cards.length + '장 — 받을 카드를 고르세요</span><button type="button" class="x" data-act="tpCancel" aria-label="닫기">✕</button></div>' +
       '<div class="tt-pick">' + cards + '</div>' +
-      '<div class="tt-pop-foot"><span class="note">최소 1장 · 안 고른 카드는 목적지 덱 맨 아래로 가요</span>' +
+      '<div class="tt-pop-foot"><span class="note">최소 1장 · 카드를 누르면 지도에 두 도시가 표시돼요 · 안 고른 카드는 덱 맨 아래로</span>' +
         '<button type="button" class="tt-pbtn" data-act="tpCancel">취소</button>' +
         '<button type="button" class="tt-pbtn pri" data-act="tpOk"' + (cnt ? '' : ' disabled') + '>선택한 ' + cnt + '장 받기</button>' +
       '</div>' +
@@ -1816,19 +2307,23 @@
     '</div>';
   }
 
+  function zoomCtlHTML() {
+    return '<div class="tt-zoomctl"><button type="button" data-act="zoomOut" aria-label="지도 축소">−</button><button type="button" data-act="zoomIn" aria-label="지도 확대">＋</button><button type="button" data-act="zoomReset" aria-label="지도 맞춤">⟲</button></div>';
+  }
   function renderPlay() {
     var pops = '';
     if (S.ui.claim) pops = claimPopHTML();
     else if (S.ui.tunnel) pops = tunnelPopHTML();
-    else if (S.ui.ticketPick) pops = ticketPickPopHTML();
     else if (S.ui.stationCity !== undefined && S.ui.stationCity !== null) pops = stationPopHTML();
+    var hiId = (S.ui && S.ui.tixHi !== undefined && S.ui.tixHi !== null) ? S.ui.tixHi : null;
+    var hl = hiId !== null ? TICKETS[hiId] : null;
     return '<div class="tt-play">' +
       '<div class="tt-main">' +
         '<div class="tt-mapwrap">' +
-          '<div class="tt-mapbox">' + buildMapSVG({ interactive: true, stationMode: !!S.ui.stationMode }) + pops + '</div>' +
+          '<div class="tt-mapbox">' + buildMapSVG({ interactive: true, stationMode: !!S.ui.stationMode, hl: hl }) + pops + zoomCtlHTML() + '</div>' +
           '<div class="tt-legend">' + legendHTML() + '</div>' +
         '</div>' +
-        '<aside class="tt-side">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + '</aside>' +
+        '<aside class="tt-side">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + (S.ui.ticketPick ? ticketPickPopHTML() : '') + '</aside>' +
       '</div>' +
       barHTML() +
     '</div>';
@@ -1948,9 +2443,10 @@
     else html = renderPlay();
     var overlay = '';
     if (S.ui && S.ui.finalFor !== undefined && S.ui.finalFor !== null) overlay = finalBoardHTML(S.ui.finalFor);
-    els.root.innerHTML = headerHTML() + html + overlay +
+    els.root.innerHTML = headerHTML() + html + overlay + revealHTML() +
       '<div id="ttToast" class="tt-toast"' + (toastText ? '' : ' hidden') + '>' + esc(toastText || '') + '</div>';
     rerenderToast();
+    applyMapZoom();
   }
 
   function act(name, el, e) {
@@ -1982,8 +2478,19 @@
       /* ---- 플레이 ---- */
       case 'open': takeOpen(+(el.getAttribute('data-i') || 0)); break;
       case 'deck': takeDeck(); break;
+      case 'replaceOpen': replaceOpen(); break;
       case 'tickets': startDrawTickets(); break;
       case 'station': toggleStationMode(); break;
+      case 'tixHi': {
+        var htid = +(el.getAttribute('data-tid') || 0);
+        S.ui = S.ui || {};
+        if (S.ui.tixHi === htid) S.ui.tixHi = null;
+        else { S.ui.tixHi = htid; resetMapZoom(); }
+        render(); break;
+      }
+      case 'zoomIn': zoomMapBy(1.35); break;
+      case 'zoomOut': zoomMapBy(1 / 1.35); break;
+      case 'zoomReset': resetMapZoom(); applyMapZoom(); break;
       case 'score':
         S.ui.scorePreview = true;
         S.ui.scoreSel = null;
@@ -2017,6 +2524,11 @@
   function onRootClick(e) {
     var tgt = e.target;
     if (!tgt || !tgt.closest) return;
+    if (tgt.closest('.tt-reveal')) { hideReveal(); return; }
+    if (mapSuppressClick) {
+      mapSuppressClick = false;
+      if (tgt.closest('svg.map-svg')) return;
+    }
     var hdr = tgt.closest('[data-bg-hdr]');
     if (hdr) {
       if (!window.BG_APP) {
@@ -2032,7 +2544,8 @@
       act(el.getAttribute('data-act'), el, e);
       return;
     }
-    var svg = els.root.querySelector('svg.map-svg');
+    var mb = tgt.closest('.tt-mapbox');
+    var svg = mb ? mb.querySelector('svg.map-svg') : null;
     if (svg && svg.contains(tgt)) {
       if (S.ui && S.ui.stationMode) {
         var ci2 = nearestCityAt(svg, e);
@@ -2059,6 +2572,7 @@
   function onKey(e) {
     if (!els.root || !els.root.isConnected) return;
     if (e.key === 'Escape') {
+      if (revealCard) { hideReveal(); return; }
       if (S.ui.finalFor !== undefined && S.ui.finalFor !== null) { S.ui.finalFor = null; render(); }
       else if (S.ui.claim) { S.ui.claim = null; render(); }
       else if (S.ui.ticketPick) { cancelTicketPick(); }
@@ -2113,9 +2627,18 @@
     if (!container.__ttBound) {
       container.addEventListener('click', onRootClick);
       container.addEventListener('input', onRootInput);
+      container.addEventListener('pointerdown', onMapPointerDown);
+      container.addEventListener('wheel', onMapWheel, { passive: false });
       document.addEventListener('keydown', onKey);
+      if (!window.__ttMapHooks) {
+        window.addEventListener('pointermove', onMapPointerMove);
+        window.addEventListener('pointerup', onMapPointerUp);
+        window.addEventListener('pointercancel', onMapPointerUp);
+        window.__ttMapHooks = true;
+      }
       container.__ttBound = true;
     }
+    mapPtrs = {}; mapPinch = null; mapDrag = null; mapSuppressClick = false;
     render();
     return {
       getState: function () { return S; },
@@ -2125,7 +2648,7 @@
   }
   function newGame() {
     clearSaved();
-    hideToast();
+    hideToast(); hideReveal(); resetMapZoom();
     if (els.root) els.root.classList.remove('tt-hasfinal');
     S = blankState();
     if (els.root) render();

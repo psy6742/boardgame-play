@@ -72,22 +72,26 @@ def('B15', { edges:'FRFR', count:8, roads:[RR([1,3],[0.50,0.50])],
              fields:[ F([['F',0],['R',3,1],['R',1,0]],[],[0.50,0.20]), F([['F',2],['R',3,0],['R',1,1]],[],[0.50,0.80]) ] });
 def('B16', { edges:'FFRR', count:9, roads:[RR([2,3],[0.347,0.652])],
              fields:[ F([['R',3,0],['R',2,1]],[],[0.13,0.88]), F([['F',0],['F',1],['R',3,1],['R',2,0]],[],[0.56,0.40]) ] });
-def('B17', { edges:'CRFR', count:4, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1,3],[0.50,0.50])],
+/* v2.5: 성+길 타일(B17·B20·B21·B23)은 성벽과 길 사이에 초록 들판 틈이 또렷하게 남도록
+   성 깊이·곡선·갈림길 위치를 조정 — 앵커(roads·fields·cities)도 옮긴 그림에 맞춤 */
+def('B17', { edges:'CRFR', count:4, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1,3],[0.50,0.58])],
              fields:[ F([['R',3,1],['R',1,0]],[0],[0.16,0.33]), F([['F',2],['R',3,0],['R',1,1]],[],[0.50,0.80]) ] });
 def('B18', { edges:'CFRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([2,3],[0.347,0.652])],
              fields:[ F([['R',3,0],['R',2,1]],[],[0.12,0.90]), F([['F',1],['R',3,1],['R',2,0]],[0],[0.70,0.52]) ] });
 def('B19', { edges:'CRRF', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1,2],[0.653,0.652])],
              fields:[ F([['R',1,1],['R',2,0]],[],[0.88,0.90]), F([['F',3],['R',1,0],['R',2,1]],[0],[0.30,0.52]) ] });
-def('B20', { edges:'CRRC', count:3, cities:[CC([0,3],{a:[0.26,0.26]})], roads:[RR([1,2],[0.645,0.645])],
-             fields:[ F([['R',1,1],['R',2,0]],[],[0.90,0.90]), F([['R',1,0],['R',2,1]],[0],[0.92,0.38]) ] });
-def('B21', { edges:'CRRC', count:2, cities:[CC([0,3],{p:true,a:[0.26,0.26]})], roads:[RR([1,2],[0.645,0.645])],
-             fields:[ F([['R',1,1],['R',2,0]],[],[0.90,0.90]), F([['R',1,0],['R',2,1]],[0],[0.92,0.38]) ] });
+def('B20', { edges:'CRRC', count:3, cities:[CC([0,3],{a:[0.26,0.26]})], roads:[RR([1,2],[0.690,0.690])],
+             fields:[ F([['R',1,1],['R',2,0]],[],[0.90,0.90]), F([['R',1,0],['R',2,1]],[0],[0.90,0.36]) ] });
+def('B21', { edges:'CRRC', count:2, cities:[CC([0,3],{p:true,a:[0.26,0.26]})], roads:[RR([1,2],[0.690,0.690])],
+             fields:[ F([['R',1,1],['R',2,0]],[],[0.90,0.90]), F([['R',1,0],['R',2,1]],[0],[0.90,0.36]) ] });
 /* v2.1: 갈림길 타일(B22·B23·B24)은 갈라진 가지마다 도로가 따로 끝나는 별개의 길이다.
    → 가지별로 road 세그먼트를 따로 두어 각각 미플을 놓고, 각각 완성 판정·점수처리한다. */
 def('B22', { edges:'FRRR', count:4, roads:[RR([1],[0.821,0.552]), RR([2],[0.448,0.821]), RR([3],[0.179,0.448])],
              fields:[ F([['F',0],['R',3,1],['R',1,0]],[],[0.50,0.20]), F([['R',3,0],['R',2,1]],[],[0.18,0.84]), F([['R',1,1],['R',2,0]],[],[0.82,0.84]) ] });
-def('B23', { edges:'CRRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1],[0.821,0.552]), RR([2],[0.448,0.821]), RR([3],[0.179,0.552])],
-             fields:[ F([['R',3,1]],[0],[0.18,0.35]), F([['R',1,0]],[0],[0.82,0.35]), F([['R',3,0],['R',2,1]],[],[0.18,0.84]), F([['R',1,1],['R',2,0]],[],[0.82,0.84]) ] });
+/* v2.5: B23은 갈림길 원을 (50,58)로 내리자 성벽과 갈림길 사이에 초록 들판 틈이 생겨
+   위쪽 두 들판(E·W 팔 위쪽)이 하나로 이어짐 — 실제 연결 구조(공식 타일 W/L과 같은 3들판)대로 정의 */
+def('B23', { edges:'CRRR', count:3, cities:[CC([0],{a:[0.50,0.17]})], roads:[RR([1],[0.809,0.571]), RR([2],[0.436,0.798]), RR([3],[0.191,0.571])],
+             fields:[ F([['R',3,1],['R',1,0]],[0],[0.24,0.36]), F([['R',3,0],['R',2,1]],[],[0.18,0.84]), F([['R',1,1],['R',2,0]],[],[0.82,0.84]) ] });
 def('B24', { edges:'RRRR', count:1, roads:[RR([0],[0.552,0.179]), RR([1],[0.821,0.552]), RR([2],[0.448,0.821]), RR([3],[0.179,0.448])],
              fields:[ F([['R',0,1],['R',1,0]],[],[0.84,0.16]), F([['R',1,1],['R',2,0]],[],[0.84,0.84]), F([['R',2,1],['R',3,0]],[],[0.16,0.84]), F([['R',3,1],['R',0,0]],[],[0.16,0.16]) ] });
 
@@ -199,15 +203,19 @@ function cityCap(dir, pennant, depth){
   return g;
 }
 function cityCorner(rotDeg, pennant, tight){
-  /* tight=true: 모서리 성을 더 작게 조여 강 타일(R30)처럼 들판 띠가 끊기지 않게 */
-  var wall = tight ? 'M 100,0 C 46,18 18,46 0,100' : 'M 100,0 C 90,52 48,90 0,100';
+  /* tight=true: 모서리 성을 더 작게 조여 강 타일(R30)처럼 들판 띠가 끊기지 않게
+     tight='mid' (v2.5): B20·B21(모퉁이 성+굽은 길) — 깊은 성이 길 위까지 덮던 것을 조여
+     성벽과 굽은 길 사이에 초록 들판 틈이 또렷하게 보이도록 */
+  var mid = tight === 'mid';
+  var curve = mid ? 'C 74,36 36,74' : (tight ? 'C 46,18 18,46' : 'C 90,52 48,90');
+  var wall = 'M 100,0 ' + curve + ' 0,100';
   var houses = tight
     ? (house(10,10) + house(28,8) + house(46,7) + house(8,32) + house(8,56))
     : (house(10,8) + house(36,7) + house(60,9) + house(8,30) + house(8,54));
-  var inner = '<path d="M 0,0 H 100 ' + (tight ? 'C 46,18 18,46 0,100' : 'C 90,52 48,90 0,100') + ' Z" fill="url(#cgCity)"/>' +
+  var inner = '<path d="M 0,0 H 100 ' + curve + ' 0,100 Z" fill="url(#cgCity)"/>' +
     '<path d="' + wall + '" fill="none" stroke="#8f6b3c" stroke-width="3.2" stroke-linecap="butt"/>' +
     houses;
-  if (pennant) inner += shield(tight ? 44 : 34, tight ? 20 : 40);
+  if (pennant) inner += mid ? shield(30, 34) : shield(tight ? 44 : 34, tight ? 20 : 40);
   return '<g transform="rotate(' + rotDeg + ' 50 50)">' + inner + '</g>';
 }
 function cityBand(pennant){
@@ -235,8 +243,10 @@ function roadPath(d){
   return '<path d="' + d + '" fill="none" stroke="#b89b6a" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>' +
          '<path d="' + d + '" fill="none" stroke="#fbf4e2" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>';
 }
-function junction(){
-  return '<circle cx="50" cy="50" r="9.5" fill="#efd24e" stroke="#b08a1c" stroke-width="2"/>';
+function junction(cx, cy){
+  /* v2.5: B23은 갈림길 원을 아래(50,58)로 내려 성벽과의 초록 들판 틈을 확보 — B22·B24는 그대로 (50,50) */
+  cx = (cx === undefined) ? 50 : cx; cy = (cy === undefined) ? 50 : cy;
+  return '<circle cx="' + cx + '" cy="' + cy + '" r="9.5" fill="#efd24e" stroke="#b08a1c" stroke-width="2"/>';
 }
 function bridge(){
   return '<rect x="39" y="43" width="22" height="14" rx="2.5" fill="#c99a5e" stroke="#7a5a30" stroke-width="2"/>' +
@@ -289,12 +299,12 @@ var CITY_ART = {
   B10: [function(){ return cityFull(true); }],
   B13: [function(){ return cityThree(false); }],
   B14: [function(){ return cityThree(true); }],
-  B17: [function(){ return cityCap(0,false); }],
+  B17: [function(){ return cityCap(0,false,50); }],
   B18: [function(){ return cityCap(0,false); }],
   B19: [function(){ return cityCap(0,false); }],
-  B20: [function(){ return cityCorner(0,false); }],
-  B21: [function(){ return cityCorner(0,true); }],
-  B23: [function(){ return cityCap(0,false); }],
+  B20: [function(){ return cityCorner(0,false,'mid'); }],
+  B21: [function(){ return cityCorner(0,true,'mid'); }],
+  B23: [function(){ return cityCap(0,false,50); }],
   /* 강 타일의 성은 강과 사이에 들판 띠가 남도록 얕게(강 건너 들판과 구분) */
   R26: [function(){ return cityCap(0,false,42); }],
   R29: [function(){ return cityCap(0,false,42); }, function(){ return cityCap(2,false,42); }],
@@ -302,22 +312,25 @@ var CITY_ART = {
 };
 /* v2.3: 길 타일 — A안 자연스러운 곡선(직선 타일 S 굽이 ±7.6px, 모서리 타일은 S자로 한 번 굽이침).
    테두리에 닿는 끝점은 반드시 변의 정중앙(0/100, 50)에서 수직·수평 접선으로 맞물린다.
-   제약 유지: B20·B21(모퉁이 성+굽은 길)은 성벽 침범을 막기 위해 v2.2 곡선 그대로,
-   B23(성+세 갈래 길)은 W팔만 아래로 반전, R25·R31 강은 180° 반전 위상(왼쪽 반은 아래로 굽음),
-   RSRC·RLAK 강은 연못 아래쪽에서만 굽는다. (downloads/carcassonne-curve-preview/source/curves.js 의 a 블록) */
+   v2.5: B17(성+곧은 길)·B20·B21(모퉁이 성+굽은 길)·B23(성+세 갈래 길)은 성벽과 길이 맞붙지 않도록
+   성을 살짝 얕게/모퉁이로 조이고 길·갈림길 원을 성 반대쪽으로 옮겨 초록 들판 틈을 확보.
+   R25·R31 강은 180° 반전 위상(왼쪽 반은 아래로 굽음), RSRC·RLAK 강은 연못 아래쪽에서만 굽는다.
+   (downloads/carcassonne-curve-preview/source/curves.js 의 a 블록) */
 var ROAD_ART = {
   B12: function(){ return roadPath('M50,100 C50,87.68 59.52,86.56 50,72 C40.48,57.44 50,56.32 50,44'); },
   B13: function(){ return roadPath('M50,100 C50,94.28 54.42,93.76 50,87 C45.58,80.24 50,79.72 50,74'); },
   B14: function(){ return roadPath('M50,100 C50,94.28 54.42,93.76 50,87 C45.58,80.24 50,79.72 50,74'); },
   B15: function(){ return roadPath('M0,50 C22,50 24,33 50,50 C76,67 78,50 100,50'); },
   B16: function(){ return roadPath('M0,50 C12,50 24.7,47.88 34.7,65.2 C44.7,82.52 50,88 50,100'); },
-  B17: function(){ return roadPath('M0,50 C22,50 24,33 50,50 C76,67 78,50 100,50'); },
+  /* v2.5: B17은 성 반대쪽으로 살짝 처지는 곡선(가운데 y=58), B20·B21은 모퉁이 쪽으로 더 붙는 곡선 → 성벽과 초록 틈 */
+  B17: function(){ return roadPath('M0,50 C24,50 26,58 50,58 C74,58 76,50 100,50'); },
   B18: function(){ return roadPath('M0,50 C12,50 24.7,47.88 34.7,65.2 C44.7,82.52 50,88 50,100'); },
   B19: function(){ return roadPath('M100,50 C88,50 75.3,47.88 65.3,65.2 C55.3,82.52 50,88 50,100'); },
-  B20: function(){ return roadPath('M100,50 C72,50 50,72 50,100'); },
-  B21: function(){ return roadPath('M100,50 C72,50 50,72 50,100'); },
+  B20: function(){ return roadPath('M100,50 C84,50 50,84 50,100'); },
+  B21: function(){ return roadPath('M100,50 C84,50 50,84 50,100'); },
   B22: function(){ return roadPath('M100,50 C84,50 76,67 50,50') + roadPath('M50,100 C50,84 33,76 50,50') + roadPath('M0,50 C16,50 24,33 50,50') + junction(); },
-  B23: function(){ return roadPath('M100,50 C84,50 76,67 50,50') + roadPath('M50,100 C50,84 33,76 50,50') + roadPath('M0,50 C16,50 24,67 50,50') + junction(); },
+  /* v2.5: B23은 갈림길 중심을 (50,58)로 내리고 세 팔도 거기에 맞춤 */
+  B23: function(){ return roadPath('M100,50 C84,50 76,69 50,58') + roadPath('M50,100 C50,84 33,76 50,58') + roadPath('M0,50 C16,50 24,69 50,58') + junction(50, 58); },
   B24: function(){ return roadPath('M50,0 C50,16 67,24 50,50') + roadPath('M100,50 C84,50 76,67 50,50') + roadPath('M50,100 C50,84 33,76 50,50') + roadPath('M0,50 C16,50 24,33 50,50') + junction(); },
   R25: function(){ return roadPath('M50,0 C50,22 67,24 50,50 C33,76 50,78 50,100') + bridge(); },
   R26: function(){ return roadPath('M50,52 C50,62.56 58.16,63.52 50,76 C41.84,88.48 50,89.44 50,100') + bridge(); },
@@ -424,7 +437,8 @@ function fxCityPolys(typeId){
     return turns ? fxRot(pts, turns) : pts;
   }
   function corner(tight, turns){
-    var c1 = tight ? [46,18] : [90,52], c2 = tight ? [18,46] : [48,90];
+    var mid = tight === 'mid';
+    var c1 = mid ? [74,36] : (tight ? [46,18] : [90,52]), c2 = mid ? [36,74] : (tight ? [18,46] : [48,90]);
     var pts = [[0,0],[100,0]].concat(fxCubic([100,0],c1,c2,[0,100],16).slice(1));
     return turns ? fxRot(pts, turns) : pts;
   }
@@ -439,11 +453,13 @@ function fxCityPolys(typeId){
   function full(){ return [[0,0],[100,0],[100,100],[0,100]]; }
   var out = [];
   switch (typeId){
-    case 'B01': case 'B17': case 'B18': case 'B19': case 'B23': out = [cap(58,0)]; break;
+    case 'B01': case 'B18': case 'B19': out = [cap(58,0)]; break;
+    case 'B17': case 'B23': out = [cap(50,0)]; break;   // v2.5: 성을 살짝 얕게
     case 'B02': out = [cap(58,0), cap(58,2)]; break;
     case 'B03': out = [cap(38,0), cap(38,1)]; break;
     case 'B04': case 'B05': out = [band()]; break;
-    case 'B06': case 'B07': case 'B20': case 'B21': out = [corner(false,0)]; break;
+    case 'B06': case 'B07': out = [corner(false,0)]; break;
+    case 'B20': case 'B21': out = [corner('mid',0)]; break;   // v2.5: 모퉁이 성을 조여 길과 들판 틈 확보
     case 'B08': case 'B09': case 'B13': case 'B14': out = [three()]; break;
     case 'B10': out = [full()]; break;
     case 'R26': out = [cap(42,0)]; break;
@@ -495,7 +511,8 @@ function fxStrokeSamples(typeId){
   if (RIVER_ART[typeId]) grab(RIVER_ART[typeId](), rivers);
   if (typeId === 'RSRC') ponds.push({ cx:50, cy:41, rx:16.5, ry:13.5 });
   if (typeId === 'RLAK') ponds.push({ cx:50, cy:42, rx:20.5, ry:16 });
-  if (typeId === 'B22' || typeId === 'B23' || typeId === 'B24') ponds.push({ cx:50, cy:50, rx:10.5, ry:10.5 });
+  if (typeId === 'B22' || typeId === 'B24') ponds.push({ cx:50, cy:50, rx:10.5, ry:10.5 });
+  if (typeId === 'B23') ponds.push({ cx:50, cy:58, rx:10.5, ry:10.5 });   // v2.5: 갈림길 원을 내린 위치
   FX_STROKE[typeId] = { roads:roads, rivers:rivers, ponds:ponds };
   return FX_STROKE[typeId];
 }
@@ -1476,8 +1493,10 @@ function injectStyle(){
     '.cg-meeple .cg-mbody{width:100%;height:100%;transform-origin:50% 50%;}',
     '.cg-meeple .cg-mbody svg{display:block;width:100%;height:100%;}',
     '.cg-meeple.farmer .cg-mbody{transform:rotate(90deg) scale(.92);}',
-    '.cg-mbadge{position:absolute;right:-5px;bottom:-4px;width:17px;height:17px;border-radius:50%;background:#fff;border:2px solid var(--kc,#888);font-size:9.5px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.4);}',
-    '.cg-meeple.farmer .cg-mbadge{right:auto;left:50%;bottom:-13px;margin-left:-8.5px;}',
+    /* v2.5: 역할 배지 4종 — 단색 원형 바탕 + 단순 실루엣 SVG(이모지 없음). 흰 테두리로 미플 색과 분리 */
+    '.cg-mbadge{position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #fff;box-sizing:content-box;overflow:hidden;display:block;line-height:0;box-shadow:0 1px 3px rgba(0,0,0,.5),0 0 0 1px rgba(30,20,10,.3);}',
+    '.cg-mbadge .cg-rb{display:block;width:100%;height:100%;border-radius:50%;}',
+    '.cg-meeple.farmer .cg-mbadge{right:auto;left:50%;bottom:-15px;margin-left:-11px;}',
     /* v2.3: 놓기 전 선택지 — 흰색 반투명 고스트 미플(중립색 · 유채색 없음) · 흰 점선 외곽 + 아주 얇은 어두운 테두리 보조
        크기는 64px 타일에서 15.2×16px(타일과 같은 비율), 들판은 실제 농부처럼 90° 눕힘. ::after는 넓힌 투명 터치 영역 */
     '.cg-mk{position:absolute;width:var(--mkw,15.2px);height:var(--mkh,16px);margin:calc(var(--mkh,16px) / -2) 0 0 calc(var(--mkw,15.2px) / -2);z-index:8;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 1.3px rgba(0,0,0,.55));}',
@@ -1497,7 +1516,7 @@ function injectStyle(){
     '.cg-mbar-mid{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;}',
     '.mbar-hint{font-size:13.5px;font-weight:800;color:#7A5E38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '.role-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 15px 0 11px;border-radius:999px;background:linear-gradient(180deg,#FFFDF9,#FFF4E0);border:2px solid #A98455;color:#2B2118;font-size:15.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;box-shadow:0 2px 0 rgba(90,60,20,.18),0 0 0 3px rgba(255,255,255,.8);}',
-    '.role-pill i{width:13px;height:13px;border-radius:50%;display:block;background:#C9A97A;border:2px solid #fff;box-shadow:0 0 0 2px #A98455;flex:0 0 auto;}',
+    '.role-pill .cg-rb{width:21px;height:21px;border-radius:50%;display:block;flex:0 0 auto;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #A98455;}',
     '.role-sub{font-size:13px;font-weight:800;color:#8A7354;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '.cg-skipbtn{flex:0 0 auto;height:38px;padding:0 16px;border-radius:12px;font-size:13.5px;font-weight:900;background:linear-gradient(180deg,#CF6C42,#B1502A);border:1.5px solid #8E3C1C;color:#fff;box-shadow:0 3px 0 #7B3115;}',
     '.cg-skipbtn:active{transform:translateY(1px);box-shadow:none;}',
@@ -1751,12 +1770,36 @@ function renderSetup(){
 /* =========================================================
    6. 화면 — 게임
    ========================================================= */
+/* v2.5: 역할 배지 4종 — 14~16px에서도 한눈에 구분되는 단순 단색(플랫) SVG 실루엣. 이모지 사용 안 함.
+   성=파란 바탕+흰 성벽 톱니 · 길=회갈색 바탕+흰 굽은 도로와 점선 중앙선 · 들판=진한 초록 바탕+노란 밀 이삭 · 수도원=보라 바탕+흰 십자가 달린 예배당 */
 var KIND_META = {
-  city:     { terrain:'성',     label:'기사',   ic:'🛡', color:'#3E63D6' },
-  road:     { terrain:'길',     label:'강도',   ic:'🛣', color:'#B8731E' },
-  cloister: { terrain:'수도원', label:'수도승', ic:'⛪', color:'#7A47B8' },
-  field:    { terrain:'들판',   label:'농부',   ic:'🌾', color:'#2F8A45' }
+  city:     { terrain:'성',     label:'기사',   color:'#2D63C4' },
+  road:     { terrain:'길',     label:'강도',   color:'#6E563B' },
+  cloister: { terrain:'수도원', label:'수도승', color:'#6B3FA0' },
+  field:    { terrain:'들판',   label:'농부',   color:'#266934' }
 };
+var BADGE_ART = {
+  city: '<path fill="#fff" fill-rule="evenodd" d="M6.5 25.5V13H10.6V17H13.5V13H18.5V17H21.4V13H25.5V25.5ZM13.9 25.5V21.5A2.1 2.1 0 0 1 18.1 21.5V25.5Z"/>',
+  road: '<path d="M11.5 28.6C11.5 21.6 20.5 20.6 20.5 13.6C20.5 9 18.4 6.6 16 3.4" fill="none" stroke="#fff" stroke-width="9.6" stroke-linecap="round"/>' +
+        '<path d="M11.5 28.6C11.5 21.6 20.5 20.6 20.5 13.6C20.5 9 18.4 6.6 16 3.4" fill="none" stroke="#6E563B" stroke-width="2.6" stroke-dasharray="2.6 3"/>',
+  field: '<path d="M16 28.6V9.4" fill="none" stroke="#FFD43B" stroke-width="2.4" stroke-linecap="round"/>' +
+         '<g fill="#FFD43B">' +
+         '<ellipse cx="16" cy="6.2" rx="2.3" ry="3.8"/>' +
+         '<ellipse cx="13.5" cy="10.4" rx="3.6" ry="2" transform="rotate(-122 13.5 10.4)"/>' +
+         '<ellipse cx="18.5" cy="10.4" rx="3.6" ry="2" transform="rotate(-58 18.5 10.4)"/>' +
+         '<ellipse cx="13.5" cy="15.3" rx="3.6" ry="2" transform="rotate(-122 13.5 15.3)"/>' +
+         '<ellipse cx="18.5" cy="15.3" rx="3.6" ry="2" transform="rotate(-58 18.5 15.3)"/>' +
+         '<ellipse cx="13.5" cy="20.2" rx="3.6" ry="2" transform="rotate(-122 13.5 20.2)"/>' +
+         '<ellipse cx="18.5" cy="20.2" rx="3.6" ry="2" transform="rotate(-58 18.5 20.2)"/>' +
+         '</g>',
+  cloister: '<g fill="#fff"><path d="M15.1 3h1.8v7.6h-1.8z"/><path d="M12.3 5.5h7.4v1.8h-7.4z"/><path d="M16 9.6l8.4 8.4H7.6z"/><rect x="10" y="17.6" width="12" height="8.4"/></g>' +
+            '<path fill="#6B3FA0" d="M13.9 26V21.7a2.1 2.1 0 0 1 4.2 0V26z"/>'
+};
+function roleBadgeSVG(kind){
+  var k = BADGE_ART[kind] ? kind : 'field';
+  return '<svg class="cg-rb" viewBox="0 0 32 32" aria-hidden="true" focusable="false">' +
+    '<circle cx="16" cy="16" r="16" fill="' + KIND_META[k].color + '"/>' + BADGE_ART[k] + '</svg>';
+}
 function meepleHTML(m, extra){
   var col = S.players[m.p].color;
   var left = (m.x + m.a[0]) * CELL, top = (m.y + m.a[1]) * CELL;
@@ -1769,7 +1812,7 @@ function meepleHTML(m, extra){
   }
   return '<div class="cg-meeple k-' + m.kind + (farmer ? ' farmer' : '') + (extra && extra.cls ? ' ' + extra.cls : '') + '"' + attrs + ' style="left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + sz + 'px;height:' + h + 'px;margin-left:' + (-sz / 2) + 'px;margin-top:' + (-h + 7) + 'px;--kc:' + meta.color + '" title="' + COLORS[col].name + ' ' + meta.label + '">' +
     '<div class="cg-mbody">' + svgMeeple(col) + '</div>' +
-    '<span class="cg-mbadge" aria-hidden="true">' + meta.ic + '</span></div>';
+    '<span class="cg-mbadge">' + roleBadgeSVG(m.kind) + '</span></div>';
 }
 /* v2.2: 놓을 자리는 지형의 실제 앵커(도로·강 곡선 위 보정 좌표 포함) 자리에 점·고리 마커 하나만.
    v2.1의 layoutSpots() 4개 이상 고리 배치는 완전히 제거했다. */
@@ -1798,7 +1841,7 @@ function refreshBar(){
   var opt = (meepleStep && node) ? findOpt(node) : null;
   if (opt){
     var k = KIND_META[opt.kind] || KIND_META.field;
-    ui.mbarMid.innerHTML = '<span class="role-pill"><i></i>' + k.terrain + ' · ' + k.label + '</span>' +
+    ui.mbarMid.innerHTML = '<span class="role-pill">' + roleBadgeSVG(opt.kind) + k.terrain + ' · ' + k.label + '</span>' +
       (sub ? '<span class="role-sub">' + sub + '</span>' : '');
   } else {
     var hint;

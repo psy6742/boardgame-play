@@ -635,10 +635,14 @@
 .own-col.own-green .own-col-h{background:#1f9d63;}
 .own-col.own-red .own-col-h{background:#d8394a;}
 .own-col.own-black .own-col-h{background:#2b303c;}
-.own-col-c{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;padding:2px 2px 2px;overflow:hidden;}
+/* (v2.5) 내 개발 카드 겹침 제거 — 카드마다 4px 간격으로 분리해 둥근 테두리와 '1단계/2단계/3단계' 글자가 온전히 보인다.
+   카드가 많아져 열이 넘치면 그 열(.own-col-c) 안에서만 세로 스크롤(전체 화면 스크롤 0 유지). */
+.own-col-c{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:3px 2px 4px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(120,90,50,.45) transparent;}
+.own-col-c::-webkit-scrollbar{width:5px;}
+.own-col-c::-webkit-scrollbar-thumb{background:rgba(120,90,50,.45);border-radius:999px;}
+.own-col-c::-webkit-scrollbar-track{background:transparent;}
 .own-col-empty{font-size:11px;font-weight:800;color:#c4b498;margin:auto;}
-.own-card{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:2px;height:28px;margin-top:-8px;padding:0 4px;border-radius:6px;border:1.5px solid rgba(80,54,24,.32);box-shadow:0 -2px 4px rgba(40,24,6,.18);background:#fff;overflow:hidden;}
-.own-card:first-child{margin-top:0;}
+.own-card{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:2px;height:28px;padding:0 4px;border-radius:6px;border:1.5px solid rgba(80,54,24,.36);box-shadow:0 1px 2px rgba(40,24,6,.2);background:#fff;overflow:hidden;}
 .own-card .oc-pts{flex:0 0 auto;font-size:13px;font-weight:900;line-height:1;min-width:10px;}
 .own-card .oc-gem{flex:0 0 auto;display:inline-flex;line-height:0;}
 .own-card .oc-lvl{margin-left:auto;font-size:9px;font-weight:900;opacity:.78;}
@@ -746,8 +750,7 @@
 .own-card .oc-pts,.own-card .oc-gem,.own-card .oc-lvl{position:relative;z-index:2;color:#2a1f12;}
 .own-card .oc-gem svg{display:block;}
 .own-card .oc-lvl{background:rgba(255,250,238,.78);border-radius:5px;padding:0 3px;line-height:14px;}
-/* v2.4: 세로로 겹쳐 쌓인 미니 카드 사이 선명한 가로 구분선 (겹치는 위쪽 8px 위에 진한 갈색 선 + 밝은 하이라이트) */
-.own-card + .own-card{border-top:2px solid #5d3d17;box-shadow:0 -2px 0 1px rgba(255,247,226,.5),0 -4px 5px rgba(26,14,3,.45);}
+/* v2.5: v2.4의 겹침 구분선(.own-card + .own-card)은 카드 분리(gap:4px)로 삭제 — 카드마다 자기 둥근 테두리를 그대로 보여 준다. */
 /* (v2.4) 내 개발 카드 5열 머리띠 — 다면체 보석이 또렷하게 보이도록 밝은 보석 톤 배경 */
 .own-col .own-col-h{color:#3b2c1c;border-bottom:1.5px solid rgba(120,80,30,.28);}
 .own-col.own-white .own-col-h{background:linear-gradient(180deg,#f4f7fc,#e2e9f4);}
@@ -770,18 +773,17 @@
 .sp-me-hd .sp-firstbadge{margin-left:1px;}
 /* (v2.4) 상단 헤더 — 도우미 표시 요약 배지 + 플레이어별 ON/OFF 팝오버 */
 .sp-hdr{padding:0 10px 0 8px;}
+/* (v2.5) 상단 헤더 '도우미 표시' — 포켓몬 스플렌더(.pk-hsum)와 같은 개별 칩 스타일(구매 · 황금 · 귀족). 아이콘은 🧭 유지 */
 .sp-hmid{position:relative;flex:1 1 auto;min-width:0;display:flex;justify-content:center;align-items:center;padding:0 8px;}
-.sp-helperbtn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px 0 8px;border-radius:999px;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;font-size:13px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;}
-.sp-helperbtn:active{transform:translateY(1px);box-shadow:none;}
-.sp-helperbtn .sp-hb-ic{font-size:14px;line-height:1;}
-.sp-helperbtn .sp-hb-pill{display:inline-flex;align-items:center;font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 8px;line-height:1.15;white-space:nowrap;}
-.sp-helperbtn .sp-hb-caret{font-size:10px;opacity:.65;margin-left:-1px;}
-.sp-helperbtn.all{background:#EEF7E8;border-color:#8FC49B;color:#245A33;box-shadow:0 2px 0 #B7D9BE;}
-.sp-helperbtn.all .sp-hb-pill{background:#3F9553;color:#fff;}
-.sp-helperbtn.part{background:#FFF8E8;border-color:#E0B25A;color:#6B4510;box-shadow:0 2px 0 #EBD09B;}
-.sp-helperbtn.part .sp-hb-pill{background:#E8963A;color:#fff;}
-.sp-helperbtn.off{background:#F7F1E6;border-color:#D9CDB8;color:#8B7555;box-shadow:0 2px 0 #DCCDB4;}
-.sp-helperbtn.off .sp-hb-pill{background:#B3A48B;color:#fff;}
+.sp-hsum{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px 0 9px;border-radius:999px;border:1.5px solid #E0D2B8;background:#FFFDF7;box-shadow:0 2px 0 #D9C7A8;font-size:11px;font-weight:900;color:#7A5510;white-space:nowrap;}
+.sp-hsum:active{transform:translateY(1px);box-shadow:none;}
+.sp-hsum .hsum-cap{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:900;color:#8A6A2E;}
+.sp-hsum .hsum-ic{font-size:13px;line-height:1;}
+.sp-hsum .sp-hs{display:inline-flex;align-items:center;gap:2px;height:21px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:900;line-height:1;white-space:nowrap;border:1px solid transparent;}
+.sp-hsum .sp-hs i{font-style:normal;font-size:10px;line-height:1;}
+.sp-hsum .sp-hs.on{background:var(--os);color:var(--dark);border-color:var(--ob);}
+.sp-hsum .sp-hs.off{background:#EFE9DF;color:#A3937B;border-color:#E0D5C2;}
+.sp-hsum .hcaret{font-size:8.5px;color:#A08A6B;margin-left:1px;}
 .sp-hpop{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);z-index:70;width:396px;max-width:calc(100vw - 24px);padding:9px 10px 10px;background:#FFFDF8;border:1.5px solid #D9C5A2;border-radius:14px;box-shadow:0 14px 32px rgba(60,40,10,.32),0 3px 0 #E3D3B8;}
 .sp-hpop::before{content:"";position:absolute;top:-7px;left:50%;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:#FFFDF8;border-left:1.5px solid #D9C5A2;border-top:1.5px solid #D9C5A2;}
 .sp-hpop-h{display:flex;align-items:center;gap:6px;min-width:0;padding:0 2px 6px;border-bottom:1px solid #EDE2CE;margin-bottom:5px;}
@@ -1295,22 +1297,24 @@
     }
     return normRules(S.playerRules && S.playerRules[i]);
   }
-  function helperCounts() {
-    var n = (S && S.n) ? Math.min(S.n, (S.players && S.players.length) ? S.players.length : S.n) : 3;
-    var on = 0, total = n * RULE_KEYS.length;
-    for (var i = 0; i < n; i++) {
-      var r = playPlayerRules(i);
-      for (var k = 0; k < RULE_KEYS.length; k++) if (r[RULE_KEYS[k]] !== false) on++;
-    }
-    return { n: n, on: on, total: total, off: total - on };
+  /* v2.5 — 헤더 요약: 포켓몬 스플렌더(.pk-hsum)처럼 규칙별 개별 칩(구매 · 황금 · 귀족)으로 ON/OFF를 한눈에.
+     기준은 지금 보고 있는 플레이어(진행 중: 현재 차례 / 게임 종료 후: 상황 보기 플레이어). */
+  function helperOwnerIdx() {
+    if (!S) return 0;
+    if (S.stage === 'over' && S.viewP != null) return S.viewP;
+    return S.cur || 0;
   }
   function helperHeaderHtml() {
-    var c = helperCounts();
-    var cls = c.off === 0 ? 'all' : (c.on === 0 ? 'off' : 'part');
-    var pill = c.off === 0 ? '전체 ON' : (c.on === 0 ? '전체 OFF' : '일부 ' + c.on + '/' + c.total);
+    var oi = helperOwnerIdx();
+    var r = playPlayerRules(oi);
+    var chips = RULE_DEFS.map(function (o) {
+      var on = r[o.k] !== false;
+      return '<span class="sp-hs' + (on ? ' on' : ' off') + '" style="--oc:' + o.accent + ';--os:' + o.soft + ';--ob:' + hexToRgba(o.accent, .42) + ';--dark:' + o.dark + '"><i aria-hidden="true">' + (on ? '✓' : '–') + '</i>' + o.label + (on ? '' : ' OFF') + '</span>';
+    }).join('');
+    var pname = (S.players && S.players[oi] && S.players[oi].name) ? S.players[oi].name : ('플레이어 ' + (oi + 1));
     var h = '<div class="sp-hmid">' +
-      '<button type="button" class="sp-helperbtn ' + cls + '" data-act="helperPop" aria-expanded="' + (helperOpen ? 'true' : 'false') + '" aria-haspopup="dialog" title="플레이어별 도우미 표시(구매 · 황금 · 귀족)를 플레이 중에도 바로 켜고 끄기">' +
-        '<span class="sp-hb-ic" aria-hidden="true">🧭</span><span class="sp-hb-lab">도우미 표시</span><span class="sp-hb-pill">' + pill + '</span><span class="sp-hb-caret" aria-hidden="true">▾</span>' +
+      '<button type="button" class="sp-hsum" data-act="helperPop" aria-expanded="' + (helperOpen ? 'true' : 'false') + '" aria-haspopup="dialog" title="' + esc(pname) + ' 도우미 표시(구매 · 황금 · 귀족) — 눌러서 플레이어별 ON/OFF">' +
+        '<span class="hsum-cap"><span class="hsum-ic" aria-hidden="true">🧭</span>도우미 표시</span>' + chips + '<span class="hcaret" aria-hidden="true">' + (helperOpen ? '▲' : '▼') + '</span>' +
       '</button>';
     if (helperOpen) h += helperPopoverHtml();
     h += '</div>';
@@ -1688,14 +1692,19 @@
         var avail = GEMS.filter(function (c) { return S.bank[c] >= 1; }).length;
         var need = Math.min(3, avail);
         var over = have + tot > 10;
+        var exact10 = !over && (have + tot === 10);
         msg = (S.pending.mode === 'double' ? '같은 색 2개: ' : '서로 다른 보석: ') +
           colors.map(function (c) { return GEM_KO[c] + '×' + S.pending.picks[c]; }).join(' ') +
           (S.pending.mode === 'double' ? ' (공급처 4개 이상 확인)' : ' (' + tot + '/' + need + ')') +
           (over ? ' · ⚠ 토큰 10개 초과 예정 (' + have + '+' + tot + '=' + (have + tot) + ')' : '');
         if (over) {
+          /* 10개를 넘을 때만: 여기까지 받기(한도까지) + 넘치게 받고 반납 두 버튼 */
           var cap = 10 - have;
           btns += '<button class="sp-btn primary" data-act="takeUpto"' + (cap > 0 && pendingValid() ? '' : ' disabled') + '>여기까지 받기 (' + Math.min(Math.max(cap, 0), tot) + '개)</button>';
           btns += '<button class="sp-btn gold" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>넘치게 받고 반납</button>';
+        } else if (exact10) {
+          /* v2.5: 내 토큰 + 고른 토큰 = 딱 10개가 되는 순간 즉시 '여기까지 받기 (N개)' 단일 버튼 */
+          btns += '<button class="sp-btn primary" data-act="takeUpto"' + (pendingValid() ? '' : ' disabled') + '>여기까지 받기 (' + tot + '개)</button>';
         } else {
           btns += '<button class="sp-btn primary" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>받기 (' + tot + '개)</button>';
         }
@@ -1792,7 +1801,7 @@
     helperOpen = false;
     var pop = els && els.root && els.root.querySelector('.sp-hpop');
     if (pop) pop.remove();
-    var hb = els && els.root && els.root.querySelector('.sp-helperbtn');
+    var hb = els && els.root && els.root.querySelector('.sp-hsum');
     if (hb) { hb.setAttribute('aria-expanded', 'false'); if (hb.focus) { try { hb.focus(); } catch (e) { } } }
   }
   function onClick(e) {
@@ -1800,7 +1809,7 @@
     var act = (el && !el.disabled) ? el.getAttribute('data-act') : null;
     /* v2.4: 도우미 팝오버 바깥을 누르면 닫는다 (다른 버튼 동작은 그대로 진행) */
     if (helperOpen && act !== 'helperPop' && act !== 'hpop' && act !== 'hall') {
-      var inPop = e.target.closest && (e.target.closest('.sp-hpop') || e.target.closest('.sp-helperbtn'));
+      var inPop = e.target.closest && (e.target.closest('.sp-hpop') || e.target.closest('.sp-hsum'));
       if (!inPop) closeHelperPop();
     }
     if (!el || el.disabled) {
@@ -1931,7 +1940,7 @@
     '<li><b>카드 예약 + 황금 1개</b>: 테이블에 펼쳐진 카드 1장(또는 덱 맨 위의 뒷면 카드 1장)을 손으로 가져와 보관하고, 황금 토큰 1개를 받습니다. 예약 카드는 <b>최대 3장</b>까지이며 본인만 구매할 수 있습니다. 황금 토큰이 없으면 예약만 합니다.</li>' +
     '<li><b>개발 카드 구매</b>: 펼쳐진 카드 또는 내 예약 카드 1장을 구매합니다. 비용은 카드 왼쪽 아래에 적힌 보석 수만큼이며, 내가 가진 <b>보너스</b>만큼 그 색 토큰을 냅니다. 황금 토큰은 어떤 색 대신 쓸 수 있고 여러 개 써도 됩니다.</li></ol>' +
     '<h3>보너스</h3><p>구매한 카드의 오른쪽 위 보석이 <b>영구 보너스</b>가 됩니다. 각 보너스는 그 색 토큰 1개와 같은 가치로, 앞으로 살 카드의 비용을 줄여 줍니다. 보너스는 없어지지 않습니다. 보너스가 비용보다 많아도 차액을 돌려받지는 않습니다.</p>' +
-    '<h3>토큰 보유 한도</h3><p>차례가 끝날 때 손에 든 토큰은 <b>황금을 포함해 10개까지</b>만 가질 수 있습니다. 넘으면 초과분을 공급처에 돌려놓습니다. (차례 중간에는 10개를 넘어도 됩니다.) 이 앱에서는 토큰을 받을 때 10개를 넘으면 <b>‘여기까지 받기’</b>(한도까지)와 <b>‘넘치게 받고 반납’</b>(받은 뒤 반납) 중 골라서 할 수 있어요.</p>' +
+    '<h3>토큰 보유 한도</h3><p>차례가 끝날 때 손에 든 토큰은 <b>황금을 포함해 10개까지</b>만 가질 수 있습니다. 넘으면 초과분을 공급처에 돌려놓습니다. (차례 중간에는 10개를 넘어도 됩니다.) 이 앱에서는 토큰을 받을 때 딱 10개가 되면 <b>‘여기까지 받기’</b>, 10개를 넘으면 <b>‘여기까지 받기’</b>(한도까지)와 <b>‘넘치게 받고 반납’</b>(받은 뒤 반납) 중 골라서 할 수 있어요.</p>' +
     '<h3>귀족 방문</h3><p>차례가 끝날 때 내가 보유한 <b>보너스</b>가 귀족 타일의 조건을 모두 충족하면 귀족이 반드시 방문합니다(거절 불가). 한 차례에 귀족은 <b>한 명만</b> 방문하며, 여러 명이 조건을 충족하면 그중 하나를 고릅니다. <b>고르지 않은(또는 방문하지 않은) 나머지 귀족은 테이블에 그대로 남아</b> 다음 차례나 다른 플레이어를 노릴 수 있습니다. 귀족은 <b>3점</b>이고, 귀족이 방문해도 다음 차례가 아니라 <b>그 차례의 끝</b>에 처리합니다.</p>' +
     '<h3>게임 종료·승리</h3><p>누군가 <b>15점 이상</b>이 되면 게임 종료가 예고됩니다. 이미 시작된 라운드를 모든 플레이어가 같은 횟수의 차례를 마칠 때까지 계속한 뒤 게임이 끝납니다. 점수가 가장 높은 사람이 승리하고, <b>동점이면 구매한 개발 카드 수가 적은 사람</b>이 승리합니다.</p>' +
     '<div class="note">이 앱은 실물 덱(1단계 40·2단계 30·3단계 20장, 귀족 10종)을 그대로 반영했습니다. 화면에서 카드를 누르면 구매/예약을 고를 수 있고, 보석 칸을 누르면 받을 토큰을 고릅니다. 모든 상황에서 <b>↩ 되돌리기</b>가 가능해요.</div>';

@@ -6,6 +6,8 @@
  * v2.8.1: 1인 vs AI 설정 배치(AI 색 원=플레이어 1과 같은 세로줄 · 난이도 버튼=AI 행 오른쪽) + AI 색 충돌 자동 교체
  *         + AI 행동 영역 테두리 강조(노선·뽑은 카드 자리·기차역·목적지 덱)
  * v2.8.2: 곡선(bow/via) 페리 노선(로마–팔레르모·브린디시–아테네·아테네–이즈미르)에도 기관차 칸 그림 누락 복구
+ * v2.8.3: 기관차 실루엣 4곳(맵 페리·기차 덱 뒷면·기차 카드·목적지 덱 뒷면)을 목적지 덱 뒷면 모양 하나로 통일 + 목적지 덱 가로·세로 정중앙 정렬
+ *         + 맵 페리 기관차 방향 교정(상하 뒤집힘 0 · 위치가 왼쪽이면 왼쪽 보기, 오른쪽이면 좌우 반전) + AI 행동/현재 영역 강조 테두리 한 줄 실선 통일
  * 아이패드 가로 1180×690(자체 1줄 헤더 포함, 스크롤 0). 진행 자동 저장 키: ttr_europe_save_v1
  */
 (function () {
@@ -331,7 +333,7 @@
     '.tt-count-btn{flex:1 1 0; height:58px; border-radius:12px; border:2px solid #E4D5BC; background:#FFFDF8; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; box-shadow:0 2px 0 #E4D5BC;}',
     '.tt-count-btn b{font-size:18px; font-weight:900; color:#5B4326; line-height:1.1;}',
     '.tt-count-btn small{font-size:10.5px; font-weight:800; color:#9C8562;}',
-    '.tt-count-btn.on{border-color:#C98643; background:linear-gradient(180deg,#FFF4DA,#FBE6BC); box-shadow:0 2px 0 #C08A4C, inset 0 0 0 1.5px #E9C88E;}',
+    '.tt-count-btn.on{border-color:#C98643; background:linear-gradient(180deg,#FFF4DA,#FBE6BC); box-shadow:0 2px 0 #C08A4C;}',
     '.tt-count-btn.on b{color:#8A4E1C;}',
     /* v2.8.1 — 1인 vs AI: AI 색 원은 플레이어 1과 같은 세로줄, 난이도 버튼은 AI 행 오른쪽 (위쪽 난이도 줄 제거) */
     '.tt-ai-btn{height:26px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:900; border:1.5px solid #E0CDB0; background:#FFFDF7; color:#7A6446; white-space:nowrap;}',
@@ -357,7 +359,7 @@
     '.tt-prow.off .tt-seat-btn{pointer-events:none;}',
     '.tt-palette{display:flex; gap:5px; align-items:center;}',
     '.tt-sw{width:22px; height:22px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1.5px #DCCBAE;}',
-    '.tt-sw.on{box-shadow:0 0 0 2.5px #C98643, 0 0 0 4px #F5E2BC;}',
+    '.tt-sw.on{box-shadow:0 0 0 2.5px #C98643;}',
     '.tt-sw:disabled{opacity:.25;}',
     '.tt-setup-note{font-size:11.5px; font-weight:800; color:#9B8463; line-height:1.45;}',
     '.tt-hero{position:relative; border-radius:14px; padding:12px 14px; background:linear-gradient(160deg,#FFF6E0 0%,#F6E4C0 100%); border:1.5px solid #E2C892; box-shadow:inset 0 0 0 4px rgba(255,255,255,.45); overflow:hidden;}',
@@ -426,15 +428,14 @@
     '.tt-map-svg .claimed{pointer-events:none;}',
     '.tt-map-svg .claimed.dim{opacity:.16;}',
     '.tt-map-svg .claim-glow{fill:none; stroke:#FFD34E; stroke-width:14; opacity:.85; pointer-events:none;}',
-    /* v2.8.1 — AI가 건드린 영역 강조(정적 · 애니메이션 0 · AI 기차 색): 노선·뽑은 카드 자리·기차역·목적지 덱 */
+    /* v2.8.1 — AI가 건드린 영역 강조(정적 · 애니메이션 0 · AI 기차 색): 노선·뽑은 카드 자리·기차역·목적지 덱
+       v2.8.3 — 흰 헤일로(바탕선)·바깥 번짐 링을 없애고 한 줄 실선만: 노선 10.5 · 도시/기차역 링 10 (약 2.5~2.7px) */
     '.tt-map-svg .ai-frame-tint{fill:var(--aihi,#C9453E); opacity:.2; pointer-events:none;}',
-    '.tt-map-svg .ai-frame-bg{fill:none; stroke:#FFFDF6; stroke-width:11; stroke-linejoin:round; opacity:.97; pointer-events:none;}',
-    '.tt-map-svg .ai-frame{fill:none; stroke:var(--aihi,#C9453E); stroke-width:6.5; stroke-linejoin:round; pointer-events:none;}',
-    '.tt-map-svg .ai-st-bg{fill:none; stroke:#FFFDF6; stroke-width:11; opacity:.96; pointer-events:none;}',
-    '.tt-map-svg .ai-st-ring{fill:none; stroke:var(--aihi,#C9453E); stroke-width:6; pointer-events:none;}',
-    '.tt-root .ai-hi{outline:4px solid var(--aihi,#C9453E); outline-offset:2px; box-shadow:0 0 0 6px var(--aihi-soft,rgba(201,69,62,.22));}',
-    '.tt-root .tt-ocard.ai-hi{outline-offset:1.5px; overflow:visible; z-index:3; opacity:1 !important; filter:none !important;}',
-    '.tt-root .tt-deck-card.ai-hi{outline-offset:1.5px; opacity:1 !important; filter:none !important;}',
+    '.tt-map-svg .ai-frame{fill:none; stroke:var(--aihi,#C9453E); stroke-width:10.5; stroke-linejoin:round; pointer-events:none;}',
+    '.tt-map-svg .ai-st-ring{fill:none; stroke:var(--aihi,#C9453E); stroke-width:10; pointer-events:none;}',
+    '.tt-root .ai-hi{outline:3px solid var(--aihi,#C9453E); outline-offset:1.5px;}',
+    '.tt-root .tt-ocard.ai-hi{overflow:visible; z-index:3; opacity:1 !important; filter:none !important;}',
+    '.tt-root .tt-deck-card.ai-hi{opacity:1 !important; filter:none !important;}',
     '.tt-root .tt-bbtn.ai-hi[disabled]{opacity:1; pointer-events:none;}',
     '.tt-root .tt-ai-tag{position:absolute; top:-9px; left:50%; transform:translateX(-50%); height:17px; padding:0 4px; border-radius:999px; background:#FFFDF6; border:1.5px solid var(--aihi,#C9453E); font-size:10px; font-weight:900; line-height:14px; color:var(--aihi,#C9453E); white-space:nowrap; z-index:6; pointer-events:none; box-shadow:0 1px 2px rgba(60,35,10,.25);}',
     '.tt-root .tt-deck-card .tt-ai-tag{left:auto; right:-6px; transform:none;}',
@@ -442,15 +443,16 @@
     '.tt-map-svg .map-compass-lbl{font-size:30px; font-weight:900; fill:#8B6A42;}',
 
     /* 오른쪽 패널 */
-    /* v2.8 — 카르카손·스플렌더·포켓몬과 같은 픽셀 두께: 2.5px 테두리 + 2px 옅은 링 */
-    '.tt-side{flex:0 0 406px; width:406px; display:flex; flex-direction:column; gap:6px; min-height:0; position:relative; padding:5px 6px 6px; border:2.5px solid var(--pcol,#C9A36B); border-radius:18px; box-shadow:0 0 0 2px var(--pcolsoft,rgba(201,163,107,.16)), 0 3px 12px rgba(90,60,20,.12); background:rgba(255,253,247,.5);}',
+    /* v2.8 — 카르카손·스플렌더·포켓몬과 같은 픽셀 두께: 2.5px 테두리
+       v2.8.3 — 바깥 0 0 0 2px 옅은 링 제거(한 줄 실선) · 부드러운 그림자만 */
+    '.tt-side{flex:0 0 406px; width:406px; display:flex; flex-direction:column; gap:6px; min-height:0; position:relative; padding:5px 6px 6px; border:2.5px solid var(--pcol,#C9A36B); border-radius:18px; box-shadow:0 3px 12px rgba(90,60,20,.12); background:rgba(255,253,247,.5);}',
     '.tt-pub{padding:7px 9px 6px; display:flex; flex-direction:column; gap:4px;}',
     '.tt-pub-hd{display:flex; align-items:center; gap:6px; min-height:28px; font-size:12.5px; font-weight:900; color:#5B4326;}',
     '.tt-pub-hd .tt-discard-chip{margin-left:2px;}',
     '.tt-pub-hd .pill{margin-left:auto; font-size:10.5px; font-weight:800; color:#8A6A3F; background:#FFF3DC; border:1px solid #EAD2A4; border-radius:999px; padding:1px 7px; white-space:nowrap;}',
     '.tt-replace{margin-left:auto; height:27px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:900; color:#fff; background:linear-gradient(180deg,#E8892E,#C15E12); border:1.5px solid #8F3F06; box-shadow:0 2px 0 #7A3504; white-space:nowrap; animation:ttPulseBtn 1.1s ease-in-out infinite;}',
     '@keyframes ttPulseBtn{0%,100%{box-shadow:0 2px 0 #7A3504, 0 0 0 0 rgba(232,137,46,.65)}50%{box-shadow:0 2px 0 #7A3504, 0 0 0 6px rgba(232,137,46,0)}}',
-    '.tt-pub.locked{border-color:#E08A2E; box-shadow:inset 0 0 0 2px rgba(224,138,46,.45), 0 2px 0 rgba(90,60,20,.06);}',
+    '.tt-pub.locked{border-color:#E08A2E; box-shadow:0 2px 0 rgba(90,60,20,.06), 0 3px 10px rgba(224,138,46,.3);}',
     '.tt-pub-row{display:flex; align-items:flex-start; gap:6px;}',
     '.tt-deck{display:flex; flex-direction:column; align-items:center; gap:2px; flex:none; width:62px;}',
     '.tt-deck-card{position:relative; width:54px; height:76px; border-radius:8px; border:1.5px solid #6B4C2A; box-shadow:0 2px 0 rgba(60,35,10,.35), 0 4px 8px rgba(60,35,10,.18); cursor:pointer; overflow:visible;}',
@@ -518,7 +520,7 @@
     '.tt-tcard{min-width:0; height:92px; border-radius:10px; border:1.5px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F6EBDA); padding:4px 6px 4px; display:flex; flex-direction:column; gap:1px; position:relative; box-shadow:0 2px 0 rgba(90,60,20,.12); text-align:center; cursor:pointer;}',
     '.tt-tcard.long{border-color:#6D8FC2; background:linear-gradient(180deg,#F4F8FF,#E4EEFA);}',
     '.tt-tcard.done{border-color:#7FB07A; background:linear-gradient(180deg,#F7FCF3,#E6F3E0);}',
-    '.tt-tcard.hi{border-color:#E8892E; box-shadow:0 0 0 2.5px #FFD27A, 0 2px 0 #C07A2A;}',
+    '.tt-tcard.hi{border-color:#E8892E; border-width:2px; box-shadow:0 2px 0 #C07A2A;}',
     '.tt-tcard .tc-top{display:flex; justify-content:space-between; align-items:center; font-size:9px; font-weight:900; color:#8A7355;}',
     '.tt-tcard.long .tc-top{color:#3F6296;}',
     '.tt-tcard .tc-pts{font-size:15px; font-weight:900; color:#8A4E1C; line-height:1;}',
@@ -543,7 +545,7 @@
     '.tt-bbtn[disabled]{opacity:.42; pointer-events:none;}',
     '.tt-bbtn.pri{background:linear-gradient(180deg,#D0703F,#AC4B23); color:#FFF8EC; border-color:#8C3D1C; box-shadow:0 2px 0 #7E3517;}',
     /* v2.8 — AI 차례 상태 바 */
-    '.tt-bar.tt-ai-turn{box-shadow:inset 0 0 0 1.5px #E7C27A, 0 2px 0 rgba(90,60,20,.06);}',
+    '.tt-bar.tt-ai-turn{border-color:#E7C27A; box-shadow:0 2px 0 rgba(90,60,20,.06);}',
 
     /* 지도 위 팝업 (오른쪽 상황판은 가리지 않는다) */
     '.tt-pop{position:absolute; z-index:20; left:50%; top:50%; transform:translate(-50%,-50%); width:452px; max-width:94%; background:#FFFDF7; border:2px solid #C98643; border-radius:16px; box-shadow:0 14px 34px rgba(70,40,10,.34); padding:12px 14px 12px; display:flex; flex-direction:column; gap:8px;}',
@@ -647,7 +649,7 @@
     '.tt-pick{display:flex; gap:10px; justify-content:center;}',
     '.tt-pkcard{width:128px; height:172px; border-radius:11px; border:2px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F4E9D6); padding:7px 8px; display:flex; flex-direction:column; gap:4px; box-shadow:0 2px 0 rgba(90,60,20,.14); text-align:left;}',
     '.tt-pkcard.long{border-color:#6D8FC2; background:linear-gradient(180deg,#F4F8FF,#E3EDFA);}',
-    '.tt-pkcard.on{border-color:#C98643; box-shadow:0 0 0 3px #F3D9A6, 0 3px 0 #C08A4C; transform:translateY(-3px);}',
+    '.tt-pkcard.on{border-color:#C98643; border-width:2.5px; box-shadow:0 3px 0 #C08A4C; transform:translateY(-3px);}',
     '.tt-pkcard .pkt{display:flex; justify-content:space-between; align-items:baseline; font-size:10px; font-weight:900; color:#8A7355;}',
     '.tt-pkcard.long .pkt{color:#3F6296;}',
     '.tt-pkcard .pkp{font-size:20px; font-weight:900; color:#8A4E1C; line-height:1;}',
@@ -661,7 +663,8 @@
     '.tt-init-main{flex:1 1 auto; min-width:0; min-height:0; display:flex; gap:10px;}',
     '.tt-init-map{flex:1.08 1 0; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; padding:4px 5px 5px; position:relative;}',
     '.tt-init-map .tt-mapbox{flex:1 1 auto; min-height:0;}',
-    '.tt-init-side{flex:0 0 452px; width:452px; min-height:0; display:flex; flex-direction:column; gap:7px; padding:10px 12px 10px;}',
+    /* v2.8.3 — 초기 목적지 선택 화면 오른쪽 패널도 플레이 화면(.tt-side)처럼 지금 고르는 플레이어 색 한 줄 실선 테두리 + 부드러운 그림자 */
+    '.tt-init-side{flex:0 0 452px; width:452px; min-height:0; display:flex; flex-direction:column; gap:7px; padding:10px 12px 10px; border:2.5px solid var(--pcol,#C9A36B); border-radius:18px; box-shadow:0 2px 8px var(--pcolsoft,rgba(201,163,107,.18));}',
     '.tt-init-hd{display:flex; align-items:center; gap:6px; flex:none;}',
     '.tt-init-who{display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:900; color:#5B4326; white-space:nowrap;}',
     '.tt-init-who i{width:12px; height:12px; border-radius:50%; flex:none;}',
@@ -676,8 +679,8 @@
     '.tt-init-cards{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:8px;}',
     '.tt-icard{position:relative; min-height:0; border-radius:13px; border:2px solid #D8C6A8; background:linear-gradient(180deg,#FFFDF7,#F4E9D6); padding:8px 10px; display:flex; flex-direction:column; gap:4px; text-align:left; box-shadow:0 2px 0 rgba(90,60,20,.14); cursor:pointer;}',
     '.tt-icard.long{border-color:#6D8FC2; background:linear-gradient(180deg,#F7FAFF,#E3EDFA);}',
-    '.tt-icard.on{border-color:#C98643; box-shadow:0 0 0 3px #F3D9A6, 0 3px 0 #C08A4C;}',
-    '.tt-icard.hi{border-color:#E8892E; box-shadow:0 0 0 3px #FFD27A, 0 3px 0 #D07C25;}',
+    '.tt-icard.on{border-color:#C98643; border-width:2.5px; box-shadow:0 3px 0 #C08A4C;}',
+    '.tt-icard.hi{border-color:#E8892E; border-width:2.5px; box-shadow:0 3px 0 #D07C25;}',
     '.tt-icard .ic-top{display:flex; justify-content:space-between; align-items:baseline;}',
     '.tt-icard .ic-kind{font-size:12px; font-weight:900; color:#6B4A1E; background:#F1E3C6; border:1px solid #E0C897; border-radius:999px; padding:1px 9px;}',
     '.tt-icard.long .ic-kind{color:#fff; background:#4D75AD; border-color:#34598E;}',
@@ -706,7 +709,7 @@
     '.tt-win .rp span{font-size:11px; font-weight:900; color:#7A5A2E; background:rgba(255,255,255,.6); border:1.5px solid #E4CFA4; border-radius:999px; padding:2px 10px; white-space:nowrap;}',
     '.tt-ranks{flex:1 1 auto; min-height:0; display:flex; gap:8px;}',
     '.tt-rk{flex:1 1 0; min-width:0; display:flex; flex-direction:column; padding:9px 10px; border-radius:14px; border:1.5px solid #E3D3B8; background:#FFFDF7; box-shadow:0 2px 0 rgba(90,60,20,.06); position:relative; overflow:hidden; cursor:pointer;}',
-    '.tt-rk.sel{border-color:#C98643; box-shadow:0 0 0 3px #F3D9A6, 0 2px 0 #C08A4C;}',
+    '.tt-rk.sel{border-color:#C98643; border-width:2.5px; box-shadow:0 2px 0 #C08A4C;}',
     '.tt-rk.win{border-color:#D9AE5C; background:linear-gradient(180deg,#FFFDF5,#FFF6DF);}',
     '.tt-rk-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}',
     '.tt-rk-medal{width:26px; height:26px; border-radius:50%; background:#8E5D31; color:#fff; font-weight:900; font-size:14px; display:inline-flex; align-items:center; justify-content:center; flex:none;}',
@@ -836,6 +839,23 @@
   var els = { root: null };
   var toastTimer = null;
 
+  /* ---- v2.8.3 — 기관차 실루엣 단일 원본 ----
+     목적지 덱 뒷면(cbackTicketSVG) 기관차 모양을 그대로 추출: 폭 24(-12..12) · 높이 18.8(-9.4..9.4),
+     중심 (0,0), 왼쪽(-x)을 보고 있다. 4곳(맵 페리·기차 덱 뒷면·기차 카드·목적지 덱 뒷면)이 모두 이 모양을 쓴다.
+     winFill을 생략하면 창을 구멍(evenodd)으로 뚫어 뒤 배경이 비친다. */
+  function locoShapeHTML(fill, winFill) {
+    var cab = winFill
+      ? '<rect x="0" y="-9.4" width="12" height="12" rx="2.4"/>'
+      : '<path fill-rule="evenodd" d="M2.4,-9.4 H9.6 A2.4,2.4 0 0 1 12,-7 V0.2 A2.4,2.4 0 0 1 9.6,2.6 H2.4 A2.4,2.4 0 0 1 0,0.2 V-7 A2.4,2.4 0 0 1 2.4,-9.4 Z M4,-6.8 H7.4 A1,1 0 0 1 8.4,-5.8 V-3.8 A1,1 0 0 1 7.4,-2.8 H4 A1,1 0 0 1 3,-3.8 V-5.8 A1,1 0 0 1 4,-6.8 Z"/>';
+    return '<g fill="' + fill + '">' +
+      '<rect x="-12" y="-4.4" width="22" height="9" rx="2.6"/>' +
+      cab +
+      '<rect x="-8" y="-8.8" width="3.6" height="5" rx="1.1"/>' +
+      (winFill ? '<rect x="3" y="-6.8" width="5.4" height="4" rx="1" fill="' + winFill + '"/>' : '') +
+      '<circle cx="-5" cy="6.6" r="2.8"/><circle cx="8" cy="6.6" r="2.8"/>' +
+    '</g>';
+  }
+
   /* ---- 카드 뒷면 (실물 사진 참고 · 깔끔한 SVG 디자인) ---- */
   function cbackTrainSVG() {
     var ticks = '';
@@ -856,13 +876,7 @@
       ticks +
       '<path d="M30,23 L30,35 L37.5,39" fill="none" stroke="#4B3A22" stroke-width="1.6" stroke-linecap="round"/>' +
       '<circle cx="30" cy="35" r="1.8" fill="#4B3A22"/>' +
-      '<g transform="translate(12,45)" fill="#1E2D3A">' +
-        '<rect x="0" y="4.5" width="18" height="7" rx="2.2"/>' +
-        '<rect x="12" y="0.5" width="10" height="9" rx="2"/>' +
-        '<rect x="3" y="0.8" width="3.2" height="4.2" rx="1"/>' +
-        '<rect x="15" y="2.6" width="4.4" height="3.2" rx="0.8" fill="#F6EFD9"/>' +
-        '<circle cx="5.4" cy="12.4" r="2.1"/><circle cx="16.6" cy="12.4" r="2.1"/>' +
-      '</g>' +
+      '<g transform="translate(22.5,51.5) scale(0.95)">' + locoShapeHTML('#1E2D3A') + '</g>' +
       '<g fill="#D8B56A" opacity=".85"><rect x="14" y="67" width="32" height="1.5" rx=".7"/><rect x="20" y="71" width="20" height="1.5" rx=".7"/></g>' +
     '</svg>';
   }
@@ -873,13 +887,8 @@
       '<rect x="5.2" y="5.2" width="49.6" height="73.6" rx="4" fill="#8A5634" stroke="#E2C48A" stroke-width="1.3"/>' +
       '<path d="M8,17 H52 M8,61 H52" stroke="#E2C48A" stroke-width="1" opacity=".8"/>' +
       '<text x="30" y="13.4" text-anchor="middle" font-family="Georgia,serif" font-size="8.6" font-weight="700" letter-spacing="1.5" fill="#F8E8C4">TICKET</text>' +
-      '<g transform="translate(30,37) scale(1.05)" fill="#F3DDAF">' +
-        '<rect x="-15" y="-2" width="22" height="9" rx="2.6"/>' +
-        '<rect x="-3" y="-7" width="12" height="12" rx="2.4"/>' +
-        '<rect x="-11" y="-6.4" width="3.6" height="5" rx="1.1"/>' +
-        '<rect x="0" y="-4.4" width="5.4" height="4" rx="1" fill="#7A4A2C"/>' +
-        '<circle cx="-8" cy="9" r="2.8"/><circle cx="5" cy="9" r="2.8"/>' +
-      '</g>' +
+      /* v2.8.3 — 카드 안 틀(5.2..54.8 × 5.2..78.8) 중심 (30,42)에 기관차 중심을 정확히 맞춘다 */
+      '<g transform="translate(30,42) scale(1.05)">' + locoShapeHTML('#F3DDAF', '#7A4A2C') + '</g>' +
       '<g fill="#F0D6A4" opacity=".8"><rect x="15" y="66" width="30" height="1.5" rx=".7"/><rect x="15" y="70" width="30" height="1.5" rx=".7"/><rect x="20" y="74" width="20" height="1.5" rx=".7"/></g>' +
       '<circle cx="8.6" cy="8.6" r="1.4" fill="#E2C48A"/><circle cx="51.4" cy="8.6" r="1.4" fill="#E2C48A"/><circle cx="8.6" cy="75.4" r="1.4" fill="#E2C48A"/><circle cx="51.4" cy="75.4" r="1.4" fill="#E2C48A"/>' +
     '</svg>';
@@ -1885,29 +1894,26 @@
     return best;
   }
 
+  /* v2.8.3 — 기차 카드 아이콘(trainGlyph)도 목적지 덱 뒷면 기관차 모양 하나로 통일 (currentColor · 창은 구멍) */
   function trainGlyph() {
-    return '<svg viewBox="0 0 27 19" aria-hidden="true"><g fill="currentColor">' +
-      '<rect x="1.5" y="7.2" width="17.5" height="7.2" rx="2.3"/>' +
-      '<rect x="12.5" y="2.6" width="10" height="9.2" rx="1.9"/>' +
-      '<rect x="16.2" y="0.6" width="3.1" height="4.2" rx="1"/>' +
-      '<circle cx="7.5" cy="15.2" r="2.4"/><circle cx="19" cy="15.2" r="2.4"/>' +
-      '</g><rect x="15" y="4.7" width="4.6" height="3.4" rx=".9" fill="#fff" opacity=".55"/></svg>';
+    return '<svg viewBox="0 0 27 19" aria-hidden="true"><g transform="translate(13.5,9.5) scale(0.97)">' +
+      locoShapeHTML('currentColor') + '</g></svg>';
   }
-  /* 페리 기관차 실루엣 — 굴뚝·몸통·바퀴 2개만 남긴 단순한 증기기관차 (작게 줄여도 한눈에 기차) */
-  function locoIco(cx, cy, scale) {
-    scale = scale || 1;
-    return '<g transform="translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ') scale(' + scale.toFixed(3) + ')" fill="#352A1E">' +
-      '<rect x="5.6" y="-10.8" width="7.2" height="2.6" rx="1.3"/>' +
-      '<rect x="7.2" y="-9.2" width="4" height="4.2"/>' +
-      '<rect x="-19" y="-8.6" width="11.6" height="11" rx="2.4"/>' +
-      '<rect x="-8.6" y="-5.8" width="21" height="8.2" rx="3"/>' +
-      '<circle cx="12.2" cy="-1.7" r="4.1"/>' +
-      '<path d="M12.4 2.4 L18.8 2.4 L18.8 4.8 L14.2 4.8 Z"/>' +
-      '<circle cx="-11" cy="6" r="4"/><circle cx="7.4" cy="6" r="4"/>' +
-      '<rect x="-15.6" y="-6" width="4.6" height="3.6" rx="1" fill="#FBF0D8" opacity=".9"/>' +
-      '<circle cx="-11" cy="6" r="1.35" fill="#FBF0D8" opacity=".85"/><circle cx="7.4" cy="6" r="1.35" fill="#FBF0D8" opacity=".85"/>' +
-      '<rect x="-0.6" y="-5.6" width="1.7" height="7.8" rx=".8" fill="#FBF0D8" opacity=".55"/>' +
-      '</g>';
+  /* v2.8.3 — 맵 페리 기관차: 회전각을 [-90°, +90°]로 정규화해 굴뚝이 항상 위 · 바퀴가 아래를 향하게 한다(상하 뒤집힘 0).
+     기관차 칸이 노선 중심보다 왼쪽이면 원본 그대로(왼쪽 보기), 오른쪽이면 좌우 반전(오른쪽 보기). */
+  function locoUprightDelta(ang) {
+    var d = ((ang % 180) + 180) % 180;   /* [0,180) */
+    if (d > 90) d -= 180;                 /* (-90, 90] */
+    return d - ang;                        /* 0 또는 ±180 */
+  }
+  function locoMapScale(slotLen) {
+    return Math.min(1.08, Math.max(0.5, (slotLen - 8) / 24));
+  }
+  function locoChipSVG(cx, cy, sc, ang, faceRight) {
+    var d = locoUprightDelta(ang);
+    var sx = faceRight ? -sc : sc;
+    return '<g class="loco-chip" data-d="' + d.toFixed(1) + '" data-mirror="' + (faceRight ? 1 : 0) + '" transform="translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ') rotate(' + d.toFixed(2) + ') scale(' + sx.toFixed(3) + ',' + sc.toFixed(3) + ')">' +
+      locoShapeHTML('#352A1E', '#FBF0D8') + '</g>';
   }
 
   /* 빈 노선: 연한 파스텔 + 가는 테두리 / 검정·회색·흰색 3색 구분 / 놓인 기차는 claimedRouteSVG 로 짙게 */
@@ -1922,6 +1928,7 @@
     var cls = 'rt' + (clickable ? ' clickable' : '') + (selRi === ri ? ' sel' : '');
     if (routeCurved(r)) {
       var cg = curveGeom(r);
+      var locoMidX = (cg.cells[0].cx + cg.cells[cg.cells.length - 1].cx) / 2;
       var o = '<g class="' + cls + '" data-ri="' + ri + '" data-c="' + r.color + '">';
       cg.cells.forEach(function (cell, ci) {
         var sl = cell.len;
@@ -1930,10 +1937,11 @@
         o += '<rect class="rt-hl" x="' + (-sl / 2 - 5).toFixed(2) + '" y="' + (-h / 2 - 5) + '" width="' + (sl + 10).toFixed(2) + '" height="' + (h + 10) + '" rx="14"/>';
         if (r.tunnel) o += '<rect class="tunnel-halo" x="' + (-sl / 2 - 8).toFixed(2) + '" y="' + (-h / 2 - 8) + '" width="' + (sl + 16).toFixed(2) + '" height="' + (h + 16) + '" rx="18" fill="none" stroke="#7A5C38" stroke-width="4.4" stroke-dasharray="14 10" stroke-linecap="round" opacity=".82"/>';
         if (r.ferry && ci >= r.n - r.ferry) {
-          /* v2.8.2 — 곡선 페리 노선의 기관차 칸도 회색 바탕 + 기관차 그림으로 통일(직선 노선과 같은 규칙) */
-          var fsc = Math.min(1.05, sl / 52);
+          /* v2.8.2 — 곡선 페리 노선의 기관차 칸도 회색 바탕 + 기관차 그림으로 통일(직선 노선과 같은 규칙)
+             v2.8.3 — 기관차 모양 통일 + 방향 교정(상하 뒤집힘 0 · 왼쪽/오른쪽 보기) */
+          var fsc = locoMapScale(sl);
           o += '<rect x="' + (-sl / 2).toFixed(2) + '" y="' + (-h / 2) + '" width="' + sl.toFixed(2) + '" height="' + h + '" rx="7.5" fill="#C4C7CE" stroke="#7A818D" stroke-width="3" stroke-dasharray="6 4"/>';
-          o += locoIco(0, -0.6, fsc);
+          o += locoChipSVG(0, 0, fsc, cell.ang, cell.cx > locoMidX);
         } else {
           o += '<rect x="' + (-sl / 2).toFixed(2) + '" y="' + (-h / 2) + '" width="' + sl.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
           if (hlOp > 0) o += '<rect x="' + (-sl / 2 + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, sl - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + hlOp + '"/>';
@@ -1954,10 +1962,12 @@
       var cx = -g.total / 2 + g.slotLen / 2 + i * (g.slotLen + g.gap);
       var x = cx - g.slotLen / 2;
       if (r.ferry && i >= r.n - r.ferry) {
-        /* 페리 노선의 기관차 칸 — 회색 바탕 + 기관차 그림으로 통일 */
-        var sc = Math.min(1.05, g.slotLen / 52);
+        /* 페리 노선의 기관차 칸 — 회색 바탕 + 기관차 그림으로 통일
+           v2.8.3 — 맵 x좌표(cx*cos(ang))가 노선 중심보다 왼쪽이면 왼쪽 보기, 오른쪽이면 좌우 반전 */
+        var sc = locoMapScale(g.slotLen);
+        var cellMapDx = cx * Math.cos(g.ang * Math.PI / 180);
         out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + g.slotLen.toFixed(2) + '" height="' + h + '" rx="7.5" fill="#C4C7CE" stroke="#7A818D" stroke-width="3" stroke-dasharray="6 4"/>';
-        out += locoIco(cx, -0.6, sc);
+        out += locoChipSVG(cx, 0, sc, g.ang, cellMapDx > 0);
       } else {
         out += '<rect x="' + x.toFixed(2) + '" y="' + (-h / 2) + '" width="' + g.slotLen.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
         if (hlOp > 0) out += '<rect x="' + (x + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, g.slotLen - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + hlOp + '"/>';
@@ -1984,11 +1994,11 @@
     out += '<circle cx="' + (x + w - 6).toFixed(2) + '" cy="7.4" r="2.1" fill="' + p.d + '"/>';
     return out;
   }
-  /* v2.8.1 — AI가 연결한 노선 테두리 강조(정적): AI 기차 색 테두리 + 흰 바탕선 + 옅은 색 채움 */
+  /* v2.8.1 — AI가 연결한 노선 테두리 강조(정적): AI 기차 색 테두리 + 옅은 색 채움
+     v2.8.3 — 흰 바탕선(ai-frame-bg) 제거: 한 줄 실선 테두리만 */
   function aiRouteFrameSVG(len) {
     var x = (-len / 2 - 8).toFixed(2), w = (len + 16).toFixed(2), hh = 44;
     return '<rect class="ai-frame-tint" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="16"/>' +
-      '<rect class="ai-frame-bg" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="16"/>' +
       '<rect class="ai-frame" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="16"/>';
   }
   function claimedRouteSVG(ri, dim, assist, aiHi) {
@@ -2032,7 +2042,7 @@
     var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
     var o = ST_POS[ci] || [0, -4, 1.28];
     return '<g class="station' + (aiHi ? ' ai-hi' : '') + '" data-owner="' + pi + '" data-ci="' + ci + '" transform="translate(' + (c.x + o[0]).toFixed(1) + ',' + (c.y + o[1]).toFixed(1) + ') scale(' + o[2] + ')">' +
-      (aiHi ? '<circle class="ai-st-bg" cx="0" cy="-6" r="42"/><circle class="ai-st-ring" cx="0" cy="-6" r="42"/>' : '') +
+      (aiHi ? '<circle class="ai-st-ring" cx="0" cy="-6" r="42"/>' : '') +
       '<ellipse cx="0" cy="16" rx="26" ry="9" fill="#3A2812" opacity=".2"/>' +
       '<path d="M-24,-2 L0,-25 L24,-2 Z" fill="' + p.d + '" stroke="#FFF9EC" stroke-width="4" stroke-linejoin="round"/>' +
       '<rect x="-19" y="-3" width="38" height="25" rx="4.5" fill="' + p.c + '" stroke="#FFF9EC" stroke-width="4"/>' +
@@ -2124,7 +2134,7 @@
       s += '<g class="ai-route-ends">';
       [ari.ai, ari.bi].forEach(function (ci) {
         var c = CITIES[ci]; if (!c) return;
-        s += '<g transform="translate(' + c.x + ',' + c.y + ')"><circle class="ai-st-bg" r="25"/><circle class="ai-st-ring" r="25"/></g>';
+        s += '<g transform="translate(' + c.x + ',' + c.y + ')"><circle class="ai-st-ring" r="25"/></g>';
       });
       s += '</g>';
     }
@@ -2369,7 +2379,7 @@
             '<div class="tt-zoomctl"><button type="button" data-act="zoomOut" aria-label="지도 축소">−</button><button type="button" data-act="zoomIn" aria-label="지도 확대">＋</button><button type="button" data-act="zoomReset" aria-label="지도 맞춤">⟲</button></div>' +
           '</div>' +
         '</div>' +
-        '<div class="tt-init-side tt-card">' +
+        '<div class="tt-init-side tt-card" style="--pcol:' + c.c + ';--pcolsoft:' + hexToRgba(c.c, .18) + '">' +
           '<div class="tt-init-hd">' +
             '<span class="tt-init-who"><i style="background:' + c.c + '"></i>' + esc(p.name) + ' 님</span>' +
             '<span class="tt-init-title">목적지 카드를 고르세요</span>' +

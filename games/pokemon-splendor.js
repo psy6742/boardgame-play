@@ -35,6 +35,9 @@
  *       오프라인 AI 1인 모드(1인 vs AI · 쉬움/보통/어려움 · 순수 JS 휴리스틱 · 외부 호출 0 · AI 차례 요약 배너 + 내 차례 시작 ➜).
  * v2.8.2: AI 예약으로 마스터볼을 얻으면 마스터볼 알약(.pk-stat.mas) + 공용 마스터볼 공급처도 같은 AI 색 강조 ·
  *       AI 행동 강조 테두리 통일(전부 실선 3px · AI 색 · 점선 삭제) · 진화 시 화면 중앙 팝업(이전→진화 후 이미지·이름·+점수, 확인/탭/5초 자동 닫기 · 유한 애니메이션만).
+ * v2.8.3: AI 행동 강조(.ai-hi)를 전부 '한 줄 실선 3px · AI 색' 테두리 하나로 통일(outline·0 0 0 링 제거) ·
+ *       진화 팝업을 실제 보드 카드(cardHtml) 디자인 그대로 재구성 — 동그라미 없는 화살표만, +점수·총점 문구 삭제,
+ *       진화 성공 타이틀 배지 정돈, 확인 버튼 글씨 정중앙 정렬.
  * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  */
 (function () {
@@ -1292,47 +1295,56 @@
 .bg-pk-bar.ai-ban .msg{font-size:13.5px;font-weight:900;color:#3B2C1C;}
 .pk-btn.ai-go{background:linear-gradient(180deg,#F2B640,#DD8F00);color:#3d2600;border-color:#b97800;box-shadow:0 2px 0 #9a6400;font-size:13.5px;height:32px;padding:0 14px;}
 .pk-btn.ai-go:active{transform:translateY(1px);box-shadow:none;}
-.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;}
-.pile-s.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;background:#FFF4E0;}
-.pk-card.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;}
-.acard.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;z-index:4;}
-.pk-resc.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;z-index:4;}
-.pk-me .tpill.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;}
-.pk-me .pk-stat.tok.ai-hi,.pk-me .pk-stat.evo.ai-hi,.pk-me .pk-stat.mas.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;}
+/* v2.8.3 — AI 행동 강조는 전부 '한 줄 실선 3px · AI 색(--aihi)' 테두리 하나만.
+   outline·0 0 0 링·바탕 테두리와 겹쳐 보이던 두 줄을 모두 없앤다. */
+.pile-s.ai-hi{border:3px solid var(--aihi,#d8394a);background:#FFF4E0;box-shadow:none;outline:none;}
+.pk-card.ai-hi{border:3px solid var(--aihi,#d8394a);box-shadow:none;outline:none;}
+.acard.ai-hi{border:3px solid var(--aihi,#d8394a);box-shadow:none;outline:none;z-index:4;}
+.pk-resc.ai-hi{border:3px solid var(--aihi,#d8394a);box-shadow:none;outline:none;z-index:4;}
+.pk-me .tpill.ai-hi{border:3px solid var(--aihi,#d8394a);box-shadow:none;outline:none;}
+.pk-me .pk-stat.tok.ai-hi,.pk-me .pk-stat.evo.ai-hi,.pk-me .pk-stat.mas.ai-hi{border:3px solid var(--aihi,#d8394a);box-shadow:none;outline:none;}
 
 /* ═══════════════════════════════════════════════════════════════════
-   v2.8.2 — AI 행동 강조 테두리 통일(전부 실선 · AI 색 · 3px 두께) ·
-            진화 중앙 팝업(오프라인 CSS/SVG · 유한 애니메이션만, infinite 0)
+   v2.8.2 — 진화 중앙 팝업(오프라인 CSS/SVG · 유한 애니메이션만, infinite 0)
+   v2.8.3 — 실제 보드 카드(cardHtml) 디자인 그대로 · 동그라미 없는 화살표 · +점수/총점 삭제 ·
+            반짝임 배지 타이틀 · 확인 버튼 정중앙 정렬
    ═══════════════════════════════════════════════════════════════════ */
 .pk-overlay.pk-evo-ov{z-index:60;background:radial-gradient(circle at 50% 44%,rgba(86,52,150,.62) 0%,rgba(14,10,38,.78) 72%);animation:pkEvoFade .22s ease-out 1 both;}
-.pk-evopop{position:relative;width:min(580px,100%);max-height:100%;overflow:hidden;padding:14px 22px 11px;border-radius:24px;border:3px solid #EDB23A;background:linear-gradient(180deg,#FFFEF8 0%,#FFF6DD 58%,#FFE8B2 100%);box-shadow:0 24px 60px rgba(12,8,36,.55),0 0 0 5px rgba(255,255,255,.32),inset 0 2px 0 rgba(255,255,255,.95);text-align:center;cursor:pointer;animation:pkEvoPop .46s cubic-bezier(.2,1.35,.4,1) 1 both;}
-.pk-evo-rays{position:absolute;left:50%;top:47%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,200,70,.34) 0deg 8deg,rgba(255,200,70,0) 8deg 22deg);-webkit-mask-image:radial-gradient(circle,#000 0 26%,rgba(0,0,0,.4) 48%,transparent 68%);mask-image:radial-gradient(circle,#000 0 26%,rgba(0,0,0,.4) 48%,transparent 68%);animation:pkEvoRays 1.5s ease-out 1 both;}
-.pk-evo-kick{position:relative;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 16px;border-radius:999px;background:linear-gradient(180deg,#FFDD6E,#F2A51C);color:#492800;font-size:15px;font-weight:900;letter-spacing:-.2px;box-shadow:0 2px 0 #BE7C08,inset 0 1px 0 rgba(255,255,255,.75);animation:pkEvoPop .5s cubic-bezier(.2,1.5,.4,1) 1 both;}
-.pk-evo-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;}
-.pk-evo-card{position:relative;flex:0 0 164px;display:flex;flex-direction:column;align-items:center;padding:7px 7px 9px;border-radius:16px;border:2.5px solid var(--edark,#9a8a6a);background:linear-gradient(180deg,var(--etop,#888) 0 30%,var(--eb1,#fff) 30%,var(--eb2,#eee) 100%);box-shadow:0 4px 0 rgba(40,30,10,.28);}
-.pk-evo-card.old{opacity:.92;transform:rotate(-2.5deg);}
-.pk-evo-card.neu{transform:scale(1.06);border-color:#E8A21C;box-shadow:0 5px 0 rgba(120,70,0,.32),0 0 0 4px rgba(255,206,80,.55);animation:pkEvoCardNew .55s cubic-bezier(.2,1.5,.4,1) 1 both;}
-.pk-evo-band{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;width:100%;height:24px;padding:0 5px 0 7px;border-radius:8px;background:var(--etop,#888);color:var(--eink,#fff);text-shadow:var(--esh,0 1px 1px rgba(0,0,0,.35));}
-.pk-evo-band .evo-tag{font-size:10.5px;font-weight:900;letter-spacing:-.2px;}
-.pk-evo-band .evo-pv{font-size:12px;font-weight:900;}
-.pk-evo-spr{display:flex;align-items:center;justify-content:center;height:104px;width:100%;}
-.pk-evo-spr img{width:106px;height:106px;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(20,12,40,.22));}
-.pk-evo-card.neu .pk-evo-spr img{animation:pkEvoGlow .8s ease-out 1 both;}
-.pk-evo-nm{max-width:100%;font-size:17px;font-weight:900;color:#2c2012;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.pk-evo-arrow{flex:0 0 74px;display:flex;align-items:center;justify-content:center;animation:pkEvoArrow .55s ease-out .12s 1 both;}
-.pk-evo-arrow svg{width:74px;height:54px;display:block;filter:drop-shadow(0 3px 3px rgba(60,36,0,.25));}
-.pk-evo-score{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;}
-.pk-evo-gain{display:inline-flex;align-items:center;height:34px;padding:0 16px;border-radius:999px;background:linear-gradient(180deg,#FF6A3D,#E0341C);color:#fff;font-size:20px;font-weight:900;letter-spacing:-.3px;box-shadow:0 3px 0 #9E1E0B,inset 0 1px 0 rgba(255,255,255,.45);animation:pkEvoGain .6s cubic-bezier(.2,1.6,.4,1) .18s 1 both;}
-.pk-evo-gain.zero{background:linear-gradient(180deg,#9AA7BE,#6E7C96);box-shadow:0 3px 0 #4E5A72;}
-.pk-evo-tot{font-size:13.5px;font-weight:900;color:#6B4A12;}
-.pk-evopop .pk-evo-ok{position:relative;display:inline-flex;margin-top:10px;min-width:128px;height:34px;font-size:14.5px;font-weight:900;}
-.pk-evo-hint{position:relative;margin-top:5px;font-size:10.5px;font-weight:800;color:#8A7048;}
+.pk-evopop{position:relative;width:min(560px,100%);max-height:100%;overflow:hidden;padding:16px 24px 12px;border-radius:26px;border:3px solid #EDB23A;background:linear-gradient(180deg,#FFFEF8 0%,#FFF6DD 58%,#FFE8B2 100%);box-shadow:0 24px 60px rgba(12,8,36,.55),inset 0 2px 0 rgba(255,255,255,.95);text-align:center;cursor:pointer;animation:pkEvoPop .46s cubic-bezier(.2,1.35,.4,1) 1 both;}
+.pk-evo-rays{position:absolute;left:50%;top:48%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,200,70,.30) 0deg 8deg,rgba(255,200,70,0) 8deg 22deg);-webkit-mask-image:radial-gradient(circle,#000 0 26%,rgba(0,0,0,.4) 48%,transparent 68%);mask-image:radial-gradient(circle,#000 0 26%,rgba(0,0,0,.4) 48%,transparent 68%);animation:pkEvoRays 1.5s ease-out 1 both;}
+.pk-evo-title{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0 28px;border-radius:999px;background:linear-gradient(180deg,#FFF4B0 0%,#FFD44E 48%,#F2A51C 100%);border:2.5px solid #C07C06;box-shadow:0 4px 0 #B06F08,0 10px 24px rgba(190,120,10,.32),inset 0 2px 0 rgba(255,255,255,.82);animation:pkEvoPop .5s cubic-bezier(.2,1.5,.4,1) 1 both;}
+.pk-evo-ttl{font-size:26px;font-weight:900;letter-spacing:-.8px;line-height:1;color:#4A2600;text-shadow:0 1px 0 rgba(255,255,255,.72);white-space:nowrap;}
+.pk-evo-sp{flex:none;width:22px;height:22px;display:block;filter:drop-shadow(0 1px 1px rgba(120,70,0,.35));}
+.pk-evo-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;padding:6px 0 4px;}
+.pk-evo-slot{position:relative;flex:0 0 152px;display:flex;align-items:center;justify-content:center;height:206px;}
+.pk-evo-slot .pk-card{flex:0 0 auto;width:152px;height:196px;border-radius:14px;pointer-events:none;box-shadow:0 4px 0 rgba(60,40,10,.2),0 8px 18px rgba(40,24,8,.2);}
+.pk-evo-slot.old .pk-card{transform:rotate(-2.5deg);}
+.pk-evo-slot.neu{filter:drop-shadow(0 0 16px rgba(255,205,80,.6));}
+.pk-evo-slot.neu .pk-card{transform:scale(1.05);box-shadow:0 4px 0 rgba(120,70,0,.25),0 12px 26px rgba(232,162,28,.4);animation:pkEvoCardNew .55s cubic-bezier(.2,1.5,.4,1) 1 both;}
+.pk-evopop .pk-evo-slot .pk-card .ctop{flex:0 0 39px;padding:1px 8px 0;}
+.pk-evopop .pk-evo-slot .pk-card .cpts{font-size:29px;}
+.pk-evopop .pk-evo-slot .pk-card .cbon{gap:3px;}
+.pk-evopop .pk-evo-slot .pk-card .cbon .pk-svg{width:29px;height:29px;}
+.pk-evopop .pk-evo-slot .pk-card .cevo{flex:0 0 21px;font-size:13px;padding:0 7px;gap:3px;}
+.pk-evopop .pk-evo-slot .pk-card .cevo .req{font-size:12px;padding:0 5px;margin-left:2px;}
+.pk-evopop .pk-evo-slot .pk-card .cevo .req .pk-svg{width:15px;height:15px;}
+.pk-evopop .pk-evo-slot .pk-card .cart{padding-bottom:11px;}
+.pk-evopop .pk-evo-slot .pk-card .cart img{width:118px;height:118px;}
+.pk-evopop .pk-evo-slot.neu .pk-card .cart img{animation:pkEvoGlow .8s ease-out 1 both;}
+.pk-evopop .pk-evo-slot .pk-card .ccost{flex-direction:row;flex-wrap:wrap;max-width:88px;gap:1px 4px;padding:3px 6px 3px 5px;border-top-right-radius:10px;}
+.pk-evopop .pk-evo-slot .pk-card .ccost .pk-cost-chip{font-size:16px;gap:1px;}
+.pk-evopop .pk-evo-slot .pk-card .ccost .pk-cost-chip .pk-svg{width:17px;height:17px;}
+.pk-evopop .pk-evo-slot .pk-card .cname{font-size:14px;padding:2px 7px;bottom:3px;right:3px;max-width:100px;}
+.pk-evo-arrow{position:relative;flex:0 0 68px;display:flex;align-items:center;justify-content:center;animation:pkEvoArrow .55s ease-out .12s 1 both;}
+.pk-evo-arrow svg{width:68px;height:46px;display:block;filter:drop-shadow(0 2px 2px rgba(90,50,0,.22));}
+.pk-evopop .pk-evo-ok{position:relative;display:inline-flex;align-items:center;justify-content:center;text-align:center;margin-top:8px;min-width:140px;height:40px;padding:0 26px;font-size:16px;font-weight:900;line-height:1;letter-spacing:0;border-radius:12px;box-shadow:0 3px 0 #8E3C1C;}
+.pk-evopop .pk-evo-ok:active{transform:translateY(1px);box-shadow:none;}
+.pk-evo-hint{position:relative;margin-top:7px;font-size:10.5px;font-weight:800;color:#8A7048;}
 @keyframes pkEvoFade{0%{opacity:0}100%{opacity:1}}
 @keyframes pkEvoPop{0%{opacity:0;transform:translateY(16px) scale(.82)}100%{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes pkEvoCardNew{0%{opacity:0;transform:scale(.72) rotate(3deg)}100%{opacity:1;transform:scale(1.06) rotate(0)}}
-@keyframes pkEvoGlow{0%{filter:brightness(2.4) drop-shadow(0 0 0 rgba(255,214,90,0))}55%{filter:brightness(1.25) drop-shadow(0 0 16px rgba(255,206,80,.95))}100%{filter:brightness(1) drop-shadow(0 4px 4px rgba(20,12,40,.22))}}
+@keyframes pkEvoCardNew{0%{opacity:0;transform:scale(.76) rotate(2.5deg)}100%{opacity:1;transform:scale(1.05) rotate(0)}}
+@keyframes pkEvoGlow{0%{filter:brightness(2.2) drop-shadow(0 0 0 rgba(255,214,90,0))}55%{filter:brightness(1.25) drop-shadow(0 0 14px rgba(255,206,80,.95))}100%{filter:brightness(1) drop-shadow(0 4px 4px rgba(20,12,40,.22))}}
 @keyframes pkEvoArrow{0%{opacity:.15;transform:translateX(-14px)}60%{opacity:1;transform:translateX(3px)}100%{opacity:1;transform:translateX(0)}}
-@keyframes pkEvoGain{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
 @keyframes pkEvoRays{0%{opacity:0;transform:rotate(-18deg) scale(.72)}45%{opacity:1}100%{opacity:.8;transform:rotate(8deg) scale(1)}}
 `;
 
@@ -3210,8 +3222,9 @@
   }
 
   /* ================= v2.8.2 — 진화 중앙 팝업 =================
-     이전 포켓몬 이미지·이름 → 진화 화살표 → 진화 후 포켓몬 이미지·이름 · +점수 · 총점.
-     확인 버튼 / 화면 아무 곳이나 탭 / 5초 뒤 자동으로 닫힌다. 오프라인 CSS·SVG · 유한 애니메이션만. */
+     확인 버튼 / 화면 아무 곳이나 탭 / 5초 뒤 자동으로 닫힌다. 오프라인 CSS·SVG · 유한 애니메이션만.
+     v2.8.3: 실제 보드 카드(cardHtml) 디자인 그대로 · 동그라미 없는 화살표 · +점수/총점 문구 삭제 ·
+             반짝임 배지 타이틀 · 확인 버튼 정중앙 정렬. */
   var EVO_POP_MS = 5000;
   function clearEvoPopTimer() { if (evoPopTimer) { clearTimeout(evoPopTimer); evoPopTimer = null; } }
   function scheduleEvoPopAutoClose() {
@@ -3232,32 +3245,22 @@
     var ep = S.evoPopup; if (!ep) return '';
     var oc = CARDS[ep.oldId], nc = CARDS[ep.newId];
     if (!oc || !nc) return '';
-    var pl = (S.players && S.players[ep.pi]) || null;
-    var gain = (ep.gain != null) ? ep.gain : ((nc.pv || 0) - (oc.pv || 0));
-    var tot = (ep.score != null) ? ep.score : (pl ? scoreOf(pl) : (nc.pv || 0));
-    var gainTxt = (gain > 0 ? '+' : '') + gain + '점';
-    function cardBlock(c, cls, tag) {
-      var th = BALL_THEME[c.bonus] || {};
-      var st = '--etop:' + (th.top || '#888') + ';--edark:' + (th.dark || '#555') + ';--eb1:' + (th.body1 || '#fff') + ';--eb2:' + (th.body2 || '#eee') + ';--eink:' + (th.ink || '#fff') + (th.shadow ? ';--esh:' + th.shadow : '');
-      return '<div class="pk-evo-card ' + cls + '" style="' + st + '">' +
-        '<div class="pk-evo-band"><span class="evo-tag">' + tag + '</span><span class="evo-pv">' + (c.pv || 0) + '점</span></div>' +
-        '<div class="pk-evo-spr">' + spriteImg(c.dex, '', c.name) + '</div>' +
-        '<div class="pk-evo-nm">' + nameHtml(c.name) + '</div></div>';
-    }
-    var arrowSvg = '<svg viewBox="0 0 74 54" aria-hidden="true">' +
-      '<circle cx="37" cy="27" r="24" fill="#FFF9E4" stroke="#E7AE2E" stroke-width="2.5"/>' +
-      '<path d="M19.5 27H51M51 27L40.5 16.5M51 27L40.5 37.5" fill="none" stroke="#E88B00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M64 6l2 4.8 4.8 2-4.8 2-2 4.8-2-4.8-4.8-2 4.8-2z" fill="#FFC93D"/></svg>';
-    var who = pl ? esc(pl.name) : '';
+    /* v2.8.3 — 팝업 안 카드도 실제 보드 카드 렌더 함수(cardHtml)를 그대로 재사용:
+       상단 볼 색 띠 · 점수 · 보너스 볼 · 진화 표시(→ 대상 [볼]×N) · 스프라이트 · 비용 · 이름까지 보드와 같은 디자인 */
+    var spark = '<svg class="pk-evo-sp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6l2.9 7.5 7.5 2.9-7.5 2.9L12 22.4l-2.9-7.5L1.6 12l7.5-2.9z" fill="#FFF7C4" stroke="#D08A04" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    var arrowSvg = '<svg viewBox="0 0 68 46" aria-hidden="true">' +
+      '<path d="M7 23H54M54 23L40.5 9.5M54 23L40.5 36.5" fill="none" stroke="#D9820A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M7 23H54M54 23L40.5 9.5M54 23L40.5 36.5" fill="none" stroke="#FFC640" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
     return '<div class="pk-overlay pk-evo-ov" data-act="closeEvoPop">' +
-      '<div class="pk-evopop" role="dialog" aria-modal="true" aria-label="진화" data-act="closeEvoPop">' +
+      '<div class="pk-evopop" role="dialog" aria-modal="true" aria-label="진화 성공" data-act="closeEvoPop">' +
         '<div class="pk-evo-rays" aria-hidden="true"></div>' +
-        '<span class="pk-evo-kick">✨ 진화 성공! ✨</span>' +
-        '<div class="pk-evo-stage">' + cardBlock(oc, 'old', '진화 전') +
+        '<div class="pk-evo-title">' + spark + '<span class="pk-evo-ttl">진화 성공!</span>' + spark + '</div>' +
+        '<div class="pk-evo-stage">' +
+          '<div class="pk-evo-slot old">' + cardHtml(oc, '', 'tabindex="-1"') + '</div>' +
           '<div class="pk-evo-arrow" aria-hidden="true">' + arrowSvg + '</div>' +
-          cardBlock(nc, 'neu', '진화 후') + '</div>' +
-        '<div class="pk-evo-score"><span class="pk-evo-gain' + (gain > 0 ? '' : ' zero') + '">' + gainTxt + '</span>' +
-          '<span class="pk-evo-tot">' + who + ' · 총 ' + tot + '점</span></div>' +
+          '<div class="pk-evo-slot neu">' + cardHtml(nc, '', 'tabindex="-1"') + '</div>' +
+        '</div>' +
         '<button type="button" class="pk-btn primary pk-evo-ok" data-act="closeEvoPop">확인</button>' +
         '<div class="pk-evo-hint">화면을 누르면 바로 닫혀요 · 5초 뒤 자동으로 닫혀요</div>' +
       '</div></div>';

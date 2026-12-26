@@ -6,6 +6,8 @@
  *       보석(원형)/카드(사각) 구분 · 예약 카드 확대 · 보석 10개 초과 시 두 가지 선택 · 귀족 방문 잔류 수정 · 전 상황 되돌리기.
  * v2.8.2: 도우미 표시(구매·황금·귀족)는 헤더 요약과 같은 주인(helperOwnerIdx — AI 차례에는 사람 설정)의 규칙을 따르고,
  *       귀족 OFF면 조건을 채운 귀족 타일이어도 테두리 강조(qualready·호버 금색 링)·방문 가능 배지를 완전히 표시하지 않는다(직접 터치 방문은 유지).
+ * v2.8.3: AI 행동 강조(.ai-hl/.ai-took/.ai-new)를 전부 '한 줄 실선 3px #6b4ba8' 테두리 하나로 통일 —
+ *       outline·0 0 0 링·겹침 테두리·카드 안쪽 장식 프레임 제거(보라색 두 줄 제거).
  */
 (function () {
   'use strict';
@@ -859,18 +861,23 @@
 .sp-airow .sp-ainame{flex:1 1 auto;min-width:0;font-size:15px;font-weight:900;color:#2D2A4A;white-space:nowrap;}
 .sp-aidiff .sp-chip{width:96px;}
 .sp-aicnt.on b{color:#7A5510;}
-.sp-pile.ai-hl{border-color:#6b4ba8;background:#F3ECFF;box-shadow:0 0 0 2px #fff,0 0 0 4px #6b4ba8,0 0 12px rgba(107,75,168,.5);}
+/* v2.8.3 — AI 행동 강조는 전부 '한 줄 실선 3px · #6b4ba8' 테두리 하나만.
+   outline·0 0 0 링·바깥 장식 프레임을 모두 없애 보라색 두 줄이 보이지 않게 한다. */
+.sp-pile.ai-hl{border:3px solid #6b4ba8;background:#F3ECFF;box-shadow:none;outline:none;}
 .sp-pile .aipick{position:absolute;top:-5px;left:-2px;background:#5b4a8a;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:1px 6px;box-shadow:0 2px 4px rgba(0,0,0,.25);}
-.sp-card.ai-took{border:4px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 14px rgba(107,75,168,.65),0 3px 0 rgba(20,30,60,.2);}
+.sp-card.ai-took{border:3px solid #6b4ba8;box-shadow:none;outline:none;}
+.sp-card.ai-took::after{display:none;}
 .sp-card .aitake,.sp-deck .aitake{position:absolute;top:3px;left:50%;transform:translateX(-50%);background:#5b4a8a;color:#fff;font-size:10px;font-weight:900;padding:1px 8px;border-radius:999px;box-shadow:0 2px 4px rgba(0,0,0,.28);white-space:nowrap;}
-.sp-resc.ai-new{border:3px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 12px rgba(107,75,168,.6),0 2px 0 rgba(120,80,30,.16);}
-.own-card.ai-new{border:2.5px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 10px rgba(107,75,168,.65);}
-.sp-noble.ai-hl{outline:3px solid #6b4ba8;outline-offset:1px;box-shadow:0 0 0 4px rgba(107,75,168,.22),0 0 12px rgba(107,75,168,.6);}
+.sp-resc.ai-new{border:3px solid #6b4ba8;box-shadow:none;outline:none;}
+.own-card.ai-new{border:3px solid #6b4ba8;box-shadow:none;outline:none;}
+.sp-noble.ai-hl{border:3px solid #6b4ba8;box-shadow:none;outline:none;}
+.sp-noble.ai-hl::after{display:none;}
 /* v2.8.1 — AI 행동 영역 강조 보강: 덱 예약 · AI 상황판 알약(보석/카드/합계/점수) */
-.sp-deck.ai-hl{border-color:#6b4ba8;box-shadow:0 0 0 2px #fff,0 0 0 4px #6b4ba8,0 0 12px rgba(107,75,168,.55);}
-.tokc.ai-hl,.bonc.ai-hl{outline:3px solid #6b4ba8;outline-offset:-2px;box-shadow:0 0 0 3px rgba(107,75,168,.28);}
-.me-tot.ai-hl{background:#6b4ba8;color:#fff;border-radius:999px;padding:1px 8px;box-shadow:0 0 0 2px #cfc0f5;}
-.sp-me-hd .mscore.ai-hl{outline:3px solid #6b4ba8;outline-offset:2px;box-shadow:0 0 0 5px rgba(107,75,168,.22);}
+.sp-deck.ai-hl{border:3px solid #6b4ba8;box-shadow:none;outline:none;}
+.sp-deck.ai-hl::after{display:none;}
+.tokc.ai-hl,.bonc.ai-hl{border:3px solid #6b4ba8;box-shadow:none;outline:none;}
+.me-tot.ai-hl{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 8px;background:#F3ECFF;color:#4B3A80;border:3px solid #6b4ba8;border-radius:999px;box-shadow:none;outline:none;line-height:1;}
+.sp-me-hd .mscore.ai-hl{border:3px solid #6b4ba8;box-shadow:none;outline:none;}
 .bg-sp-bar.ai-bar{background:#F3EDFF;border-color:#B7A2E8;box-shadow:0 2px 0 #A48FDD;}
 .bg-sp-bar.ai-bar .who{color:#4B3A80;}
 .bg-sp-bar.ai-bar .msg{color:#4B3A80;white-space:normal;line-height:1.22;font-size:12.5px;font-weight:900;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
@@ -1791,7 +1798,8 @@
       var n = vp.tokens[c];
       var canRet = S.stage === 'discard' && viewIdx === S.cur && n > 0;
       var stc = GEM_STYLE[c];
-      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + (aiTokCols[c] ? ' ai-hl' : '') + '" style="border-color:' + stc.ring + ';background:linear-gradient(180deg,#fff 0%,' + stc.soft + ' 100%)"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' ' + n + '개">' + gemFacetSvg(c, 26) + '<b>' + n + '</b></span>';
+      /* v2.8.3 — AI 강조 중인 보석 칩은 인라인 테두리색을 빼서 CSS의 한 줄 보라 테두리(.tokc.ai-hl)가 그대로 보이게 */
+      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + (aiTokCols[c] ? ' ai-hl' : '') + '" style="' + (aiTokCols[c] ? '' : 'border-color:' + stc.ring + ';') + 'background:linear-gradient(180deg,#fff 0%,' + stc.soft + ' 100%)"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' ' + n + '개">' + gemFacetSvg(c, 26) + '<b>' + n + '</b></span>';
     });
     h += '</div><div class="me-tot' + (aiTokChanged ? ' ai-hl' : '') + '">' + tt + '<span style="opacity:.6">/10</span></div></div>';
 

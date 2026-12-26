@@ -148,14 +148,49 @@
   var MUG_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8 H16.5 V14.5 A 5.5 5.5 0 0 1 11 20 H10 A 5.5 5.5 0 0 1 4.5 14.5 Z" fill="#fff" stroke="#8E5F3D" stroke-width="1.5"/><path d="M16.5 10.5 H18.5 A 2.6 2.6 0 0 1 18.5 15.7 H16.5" fill="none" stroke="#8E5F3D" stroke-width="1.5"/></svg>';
 
   // 업그레이드 타일 아이콘 (앞면 빨간 타일에 흰 그림)
+  /* v2.8.3 — 규칙서 6쪽 타일 그림에 맞춰 6종 다시 정리: ×2 가 타일 안에 쏙 들어오고 선이 또렷하게 */
+  var UP_X2 = 'font-size="6.2" font-weight="900" fill="#fff" font-family="Arial,Helvetica,sans-serif" text-anchor="middle"';
   var UP_PATH = {
-    /* v2.8.1 — ×2 가 상자 오른쪽에서 잘리지 않게: 말 카드를 왼쪽으로 줄이고 ×2 는 가운데 정렬로 안쪽에 */
-    pawn2: '<rect x="2" y="4.2" width="9.3" height="15.6" rx="2" fill="none" stroke="#fff" stroke-width="1.25" opacity=".92"/><circle cx="5.2" cy="9.2" r="1.4" fill="#fff"/><path d="M3.2 15.8 c0-1.95 0.88-3.05 1.95-3.05 s1.95 1.1 1.95 3.05 z" fill="#fff"/><circle cx="8.5" cy="9.2" r="1.4" fill="#fff"/><path d="M6.5 15.8 c0-1.95 0.88-3.05 1.95-3.05 s1.95 1.1 1.95 3.05 z" fill="#fff"/><text x="17" y="15" font-size="6" font-weight="900" fill="#fff" font-family="Arial,sans-serif" text-anchor="middle">×2</text>',
-    dest2: '<path d="M4.5 19.5 V 4.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 5.5 H13.5 L11.4 8.8 L13.5 12 H4.5 Z" fill="#fff"/><circle cx="17.2" cy="10.4" r="2.1" fill="#fff"/><path d="M13.8 18 c0-2 1.4-3.3 3.4-3.3 s3.4 1.3 3.4 3.3 z" fill="#fff"/>',
-    corner2: '<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="4" y="4" width="5" height="5" fill="#fff"/><rect x="15" y="4" width="5" height="5" fill="#fff"/><rect x="4" y="15" width="5" height="5" fill="#fff"/><rect x="15" y="15" width="5" height="5" fill="#fff"/><text x="8.4" y="14.7" font-size="7" font-weight="900" fill="#fff" font-family="Arial,sans-serif">×2</text>',
-    spec2: '<rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M5 9.5 L9.5 5 M5 15 L15 5 M9.5 19 L19 9.5 M14.5 19 L19 14.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><text x="8.4" y="14.4" font-size="7" font-weight="900" fill="#fff" font-family="Arial,sans-serif">×2</text>',
-    diag: '<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10.2" r="2.2" fill="#fff"/><path d="M8.4 16.8 c0-2.3 1.6-3.7 3.6-3.7 s3.6 1.4 3.6 3.7 z" fill="#fff"/><path d="M6.2 6.2 L9 9 M17.8 6.2 L15 9 M6.2 17.8 L9 15 M17.8 17.8 L15 15" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
-    jump1: '<path d="M3.5 19.5 H20.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M6 16 C 7 7.5, 15 6.5, 17.5 13" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 13 l-2.8 -1.1 M17.5 13 l1.2 -2.7" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.6" cy="15.2" r="2" fill="#fff"/>'
+    /* 게임말×2 — 말 두 마리 카드 + ×2 (규칙서 1번 타일) */
+    pawn2: '<rect x="1.5" y="4" width="10.6" height="16" rx="2.4" fill="none" stroke="#fff" stroke-width="1.5"/>' +
+      '<circle cx="4.9" cy="9.4" r="1.4" fill="#fff"/><path d="M3.0 16.2 c0-1.95 0.85-3.0 1.9-3.0 s1.9 1.05 1.9 3.0 z" fill="#fff"/>' +
+      '<circle cx="8.5" cy="9.4" r="1.4" fill="#fff"/><path d="M6.6 16.2 c0-1.95 0.85-3.0 1.9-3.0 s1.9 1.05 1.9 3.0 z" fill="#fff"/>' +
+      '<text x="17.9" y="15.2" ' + UP_X2 + '>×2</text>',
+    /* 도착점×2 — 말 + 오른쪽 화살표 + 끝 막대 카드, ×2 (규칙서 2번 타일) */
+    dest2: '<rect x="1.5" y="4" width="10.6" height="16" rx="2.4" fill="none" stroke="#fff" stroke-width="1.5"/>' +
+      '<circle cx="6.8" cy="8.4" r="1.4" fill="#fff"/><path d="M4.8 13.5 c0-1.9 0.83-2.9 2.0-2.9 s2.0 1.0 2.0 2.9 z" fill="#fff"/>' +
+      '<path d="M3.2 17.2 H9.2" stroke="#fff" stroke-width="1.45" stroke-linecap="round"/>' +
+      '<path d="M7.1 15.5 L9.3 17.2 L7.1 18.9" fill="none" stroke="#fff" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M10.8 15.2 V19.2" stroke="#fff" stroke-width="1.45" stroke-linecap="round"/>' +
+      '<text x="17.9" y="15.2" ' + UP_X2 + '>×2</text>',
+    /* 꼭짓점×2 — 3×3 격자, 네 꼭짓점 흰 칸, 가운데 ×2 는 칸 안에 쏙 들어가는 크기 (규칙서 3번 타일) */
+    corner2: '<rect x="3.1" y="3.1" width="5.4" height="5.4" rx="1.1" fill="#fff"/>' +
+      '<rect x="15.5" y="3.1" width="5.4" height="5.4" rx="1.1" fill="#fff"/>' +
+      '<rect x="3.1" y="15.5" width="5.4" height="5.4" rx="1.1" fill="#fff"/>' +
+      '<rect x="15.5" y="15.5" width="5.4" height="5.4" rx="1.1" fill="#fff"/>' +
+      '<path d="M8.8 2.4 V21.6 M15.2 2.4 V21.6 M2.4 8.8 H21.6 M2.4 15.2 H21.6" fill="none" stroke="#fff" stroke-width=".75" opacity=".85"/>' +
+      '<rect x="2.4" y="2.4" width="19.2" height="19.2" rx="3" fill="none" stroke="#fff" stroke-width="1.5"/>' +
+      '<text x="12" y="14.1" font-size="5" font-weight="900" fill="#fff" font-family="Arial,Helvetica,sans-serif" text-anchor="middle">×2</text>',
+    /* 스페셜티 재료×2 — 공용 재료 보드처럼 좌측 상단 대각선 띠만, 가운데 ×2 크고 선명하게 (규칙서 4번 타일) */
+    spec2: '<rect x="2.4" y="2.4" width="19.2" height="19.2" rx="3.2" fill="none" stroke="#fff" stroke-width="1.5"/>' +
+      '<rect x="5.2" y="5.2" width="13.6" height="13.6" rx="1.8" fill="none" stroke="#fff" stroke-width=".9" opacity=".8"/>' +
+      '<polygon points="2.4,7.4 2.4,10.9 10.9,2.4 7.4,2.4" fill="#fff"/>' +
+      '<text x="12" y="15.3" font-size="7.6" font-weight="900" fill="#fff" font-family="Arial,Helvetica,sans-serif" text-anchor="middle">×2</text>',
+    /* 대각선 이동 — 3×3 격자, 가운데 작은 사람 + 네 모서리로 뻗는 대각선 화살표 4개 (사람과 화살표가 떨어지게) */
+    diag: '<rect x="2.4" y="2.4" width="19.2" height="19.2" rx="3.2" fill="none" stroke="#fff" stroke-width="1.5"/>' +
+      '<path d="M8.8 2.4 V21.6 M15.2 2.4 V21.6 M2.4 8.8 H21.6 M2.4 15.2 H21.6" fill="none" stroke="#fff" stroke-width=".9" opacity=".55"/>' +
+      '<polygon points="3.2,3.2 6.9,3.8 3.8,6.9" fill="#fff"/><polygon points="20.8,3.2 17.1,3.8 20.2,6.9" fill="#fff"/>' +
+      '<polygon points="3.2,20.8 6.9,20.2 3.8,17.1" fill="#fff"/><polygon points="20.8,20.8 17.1,20.2 20.2,17.1" fill="#fff"/>' +
+      '<path d="M5.4 5.4 L8.8 8.8 M18.6 5.4 L15.2 8.8 M5.4 18.6 L8.6 15.4 M18.6 18.6 L15.4 15.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<circle cx="12" cy="10.1" r="1.15" fill="#fff"/>' +
+      '<path d="M10.4 14.4 c0-1.65 0.7-2.6 1.6-2.6 s1.6 0.95 1.6 2.6 z" fill="#fff"/>',
+    /* 첫 이동 점프 — 3×3 격자, 왼쪽 칸의 말이 오른쪽 칸으로 넘어가는 곡선 화살표 (규칙서 6번 타일) */
+    jump1: '<rect x="2.4" y="2.4" width="19.2" height="19.2" rx="3.2" fill="none" stroke="#fff" stroke-width="1.5"/>' +
+      '<path d="M8.8 2.4 V21.6 M15.2 2.4 V21.6 M2.4 8.8 H21.6 M2.4 15.2 H21.6" fill="none" stroke="#fff" stroke-width=".9" opacity=".55"/>' +
+      '<rect x="15.5" y="9.1" width="5.8" height="5.8" rx="1.4" fill="#fff" opacity=".36"/>' +
+      '<circle cx="5.9" cy="10.2" r="1.3" fill="#fff"/><path d="M4.2 15 c0-1.8 0.74-2.8 1.7-2.8 s1.7 1 1.7 2.8 z" fill="#fff"/>' +
+      '<path d="M7.6 9.6 C 9.4 5.0, 15.2 5.1, 17.0 10.4" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<path d="M15.6 9.8 L17.2 11.4 L17.7 9.0" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'
   };
 
   function ingIcon(ing, size) {
@@ -186,9 +221,28 @@
     colors: [0, 1, 2, 3],
     startSeat: 0,
     cupCounts: [3, 3, 3, 3],
-    upgrades: RECOMMEND_COMBO.slice(),
+    upgrades: RECOMMEND_COMBO.slice(),   // 이전 호환·기본값 (v2.8.3부터 플레이어별 upgradesByPlayer 사용)
+    /* v2.8.3 — 플레이어마다 따로 고르는 업그레이드 타일 4종. 기본값은 모두 같은 추천 조합(기존과 동일) */
+    upgradesByPlayer: [RECOMMEND_COMBO.slice(), RECOMMEND_COMBO.slice(), RECOMMEND_COMBO.slice(), RECOMMEND_COMBO.slice()],
     boardMode: 'basic'
   };
+  var upEditSeat = 0;   // v2.8.3 설정 화면 — 지금 편집 중인 플레이어 자리
+  function upSetOf(seat) {
+    if (!Array.isArray(CFG.upgradesByPlayer)) CFG.upgradesByPlayer = [];
+    if (!Array.isArray(CFG.upgradesByPlayer[seat])) CFG.upgradesByPlayer[seat] = (CFG.upgrades || RECOMMEND_COMBO).slice();
+    return CFG.upgradesByPlayer[seat];
+  }
+  function upAllReady() {
+    for (var ui = 0; ui < cfgCount(); ui++) if (upSetOf(ui).length !== 4) return false;
+    return true;
+  }
+  function upNamesText(set) {
+    return set.map(function (id) { return UP_BY_ID[id] ? UP_BY_ID[id].name : id; }).join(' · ');
+  }
+  function upOwnerName(seat) {
+    if (cfgIsAI() && seat === 1) return AI_NAME;
+    return (CFG.names[seat] || '').trim() || ('플레이어 ' + (seat + 1));
+  }
 
   /* v2.8 — 오프라인 AI 1인 모드 (사람 1 + AI 1 = 2인 규칙 그대로) */
   var AI_NAME = 'AI 바리스타';
@@ -295,7 +349,7 @@
         dislikes: 0,
         cookies: 0,             // v2.0: 시작 쿠키 0개 (★S 스페셜티 완성 시에만 +1)
         pawns: [],
-        upgrades: CFG.upgrades.map(function (id) { return { id: id, active: false }; }),
+        upgrades: upSetOf(i).map(function (id) { return { id: id, active: false }; }),
         queue: [[], [], [], []]
       });
     }
@@ -337,6 +391,7 @@
       prepReady: false,         // v2.7: 「카페 준비」 팝업 확인 전
       openReady: false,         // v2.7: 배치 완료 후 「카페 오픈」 팝업 대기
       cookieNotice: null,       // v2.7: 스페셜티 메뉴 완성 🍪+1 알림 팝업
+      timeflowPopup: null,      // v2.8.3: 처리 가능한 주문이 남았는데 「시간의 흐름」을 누를 때 확인 팝업
       placement: { order: order, pos: 0, pending: null },
       turn: null,
       finalSeat: null,
@@ -759,7 +814,50 @@
 
   /* ---------- 시간의 흐름 ---------- */
   /* ---------- 시간의 흐름 (v2.7 — 남는 유일한 단계 버튼: 이동 마무리 · 주문 쇄도 · 대기열 밀기) ---------- */
-  function doTimeFlow(skipPush, leadMsg) {
+  /* v2.8.3 — 주문 처리 가능한 카드가 남았는데 「시간의 흐름」을 누르면 안내 팝업 */
+  /* 이 컵(+ 모은 재료)으로 그 주문 레시피를 정확히 채울 수 있는지 */
+  function cupCanRecipe(cup, collected, recipe) {
+    var need = {};
+    for (var i = 0; i < recipe.length; i++) need[recipe[i]] = (need[recipe[i]] || 0) + 1;
+    for (var j = 0; j < cup.length; j++) {
+      var ing = cup[j];
+      if (!(need[ing] > 0)) return false;   /* 주문에 없는 재료가 든 컵은 이 주문에 못 쓴다 */
+      need[ing]--;
+    }
+    for (var k in need) if (need[k] > 0 && (collected[k] || 0) < need[k]) return false;
+    return true;
+  }
+  function effectiveCollectedForTimeFlow() {
+    var t = S.turn, p = S.players[S.current];
+    var col = {};
+    for (var k in t.collected) if (t.collected[k] > 0) col[k] = t.collected[k];
+    /* 이동 단계에서 바로 시간의 흐름을 누르면 applyMoveEnd 가 도착점×2 를 먼저 붙인다 */
+    if (t.step === 2) {
+      var sg = (t.stepGains && t.stepGains.length) ? t.stepGains[t.stepGains.length - 1] : null;
+      if (activeUpSet(p).dest2 && sg && !sg.skipped) col[sg.gain.ing] = (col[sg.gain.ing] || 0) + sg.gain.n;
+    }
+    return col;
+  }
+  function findProcessableOrders() {
+    var out = [];
+    if (!S || S.phase !== 'play' || !S.turn) return out;
+    var t = S.turn, p = S.players[S.current];
+    if (t.step < 2) return out;
+    var col = effectiveCollectedForTimeFlow();
+    for (var s = 0; s < 4; s++) {
+      for (var i = 0; i < p.queue[s].length; i++) {
+        var card = p.queue[s][i];
+        var T = ORDER_TYPES[card.tid];
+        var ok = false;
+        for (var ci = 0; ci < p.cups.length; ci++) {
+          if (cupCanRecipe(p.cups[ci], col, T.recipe)) { ok = true; break; }
+        }
+        if (ok) out.push({ slot: s, idx: i, tid: card.tid, name: T.name, sp: !!T.sp });
+      }
+    }
+    return out;
+  }
+  function doTimeFlow(skipPush, leadMsg, force) {
     var t = S.turn;
     if (S.phase !== 'play' || !t) return;
     var msgs = [];
@@ -768,6 +866,17 @@
       var chk = canEndMove();
       if (!chk.ok) { flash(chk.msg); render(); return; }
     }
+    /* v2.8.3 — 지금 처리할 수 있는 주문이 남았는데 바로 넘어가려 하면 한 번 더 묻는다.
+       AI 차례(skipPush)와 팝업의 「그대로 시간의 흐름」(force)에서는 건너뛴다. */
+    if (!skipPush && !force && t.step >= 2) {
+      var pendOrders = findProcessableOrders();
+      if (pendOrders.length) {
+        S.timeflowPopup = { orders: pendOrders, step: t.step, collected: collectedCount() };
+        render();
+        return;
+      }
+    }
+    S.timeflowPopup = null;
     if (!skipPush) pushUndo();
     S.rushHi = null;   /* v2.8.1 — 차례가 끝나면 AI 쇄도 칸 강조 해제 */
     if (t.step <= 2) applyMoveEnd();
@@ -1484,8 +1593,8 @@
     return '<div class="cr-toast">' + esc(flashMsg) + '</div>';
   }
 
-  function upgradeOptHTML(u) {
-    var on = CFG.upgrades.indexOf(u.id) >= 0;
+  function upgradeOptHTML(u, set) {
+    var on = set.indexOf(u.id) >= 0;
     return '<button type="button" class="cr-upopt' + (on ? ' on' : '') + '" data-act="up" data-id="' + u.id + '" aria-pressed="' + on + '">' +
       '<span class="cr-up-ic">' + upgradeIcon(u.id, 28) + '</span>' +
       '<span class="cr-up-tx"><b>' + u.name + '</b><small>' + u.short + '</small></span>' +
@@ -1513,6 +1622,8 @@
     var vsAI = cfgIsAI();
     var nEff = cfgCount();
     var aiLv = aiLevelDef(CFG.aiLevel);
+    var eSeat = Math.min(Math.max(0, upEditSeat), nEff - 1);   /* v2.8.3 — 지금 편집 중인 플레이어 자리 */
+    upEditSeat = eSeat;
     var npBtns = [[1, '1인 (vs AI)'], [2, '2명'], [3, '3명'], [4, '4명']].map(function (a) {
       var k = a[0];
       return '<button type="button" class="cr-seg' + (k === 1 ? ' ai' : '') + (k === n ? ' on' : '') + '" data-act="np" data-n="' + k + '">' + a[1] + '</button>';
@@ -1534,9 +1645,18 @@
       }).join('');
       var isStart = active && !isAIPlayer && CFG.startSeat === i;
       var nameVal = isAIPlayer ? AI_NAME : (CFG.names[i] || '');
+      /* v2.8.3 — 이 플레이어의 업그레이드 타일 4종 (누르면 오른쪽 편집 칸이 이 플레이어로 바뀜) */
+      var setI = upSetOf(i);
+      var upIcons = '';
+      for (var ui = 0; ui < setI.length; ui++) upIcons += '<span class="cr-rowup-ic">' + upgradeIcon(setI[ui], 17) + '</span>';
+      if (!setI.length) upIcons = '<span class="cr-rowup-none">⚡</span>';
+      var upChip = '<button type="button" class="cr-rowup pc' + col + (active && i === eSeat ? ' on' : '') + (setI.length === 4 ? '' : ' miss') + '" data-act="upsel" data-i="' + i + '"' + (active ? '' : ' disabled') +
+        ' aria-pressed="' + (active && i === eSeat) + '" title="업그레이드 타일: ' + esc(upNamesText(setI) || '없음') + ' — 눌러서 바꾸기" aria-label="' + (isAIPlayer ? 'AI' : ('플레이어 ' + (i + 1))) + ' 업그레이드 타일 ' + setI.length + '종 선택 — 바꾸기">' +
+        upIcons + (setI.length !== 4 ? '<b class="cr-rowup-miss">' + setI.length + '/4</b>' : '') + '</button>';
       rows += '<div class="cr-prow pc' + col + (active ? '' : ' off') + (isAIPlayer ? ' ai' : '') + '">' +
         '<div class="cr-swatches">' + sw + '</div>' +
         '<input class="cr-namein" data-input="name" data-i="' + i + '" value="' + esc(nameVal) + '" maxlength="10"' + ((active && !isAIPlayer) ? '' : ' disabled') + ' aria-label="' + (isAIPlayer ? 'AI 플레이어' : ('플레이어 ' + (i + 1) + ' 이름')) + '">' +
+        upChip +
         '<div class="cr-cupseg" title="사용할 컵 수 — 기본 3개 · 맞춤 4개">' + cups + '</div>' +
         (isAIPlayer
           ? '<span class="cr-aichip">🤖 AI</span>'
@@ -1552,8 +1672,19 @@
         '</div><span class="cr-airow-note">' + esc(aiLv.note) + '</span></div>'
       : '';
 
-    var upTiles = UPGRADES.map(upgradeOptHTML).join('');
-    var upCount = CFG.upgrades.length;
+    var eSet = upSetOf(eSeat);
+    var eIsAI = vsAI && eSeat === 1;
+    var eName = eIsAI ? ('🤖 ' + AI_NAME) : ((CFG.names[eSeat] || '').trim() || ('플레이어 ' + (eSeat + 1)));
+    var upTabs = '';
+    for (var ti = 0; ti < nEff; ti++) {
+      var tIsAI = vsAI && ti === 1;
+      var tName = tIsAI ? ('🤖 ' + AI_NAME) : ((CFG.names[ti] || '').trim() || ('플레이어 ' + (ti + 1)));
+      var tSet = upSetOf(ti);
+      upTabs += '<button type="button" class="cr-uptab pc' + CFG.colors[ti] + (ti === eSeat ? ' on' : '') + (tSet.length === 4 ? '' : ' miss') + '" data-act="upsel" data-i="' + ti + '" aria-pressed="' + (ti === eSeat) + '">' +
+        '<i></i><span>' + esc(tName) + '</span><b>' + tSet.length + '/4</b></button>';
+    }
+    var upTiles = UPGRADES.map(function (u) { return upgradeOptHTML(u, eSet); }).join('');
+    var upReady = upAllReady();
 
     return '<div class="cr-root cr-cafe cr-setup">' +
       headerHTML() +
@@ -1573,9 +1704,10 @@
           '</div>' +
         '</div>' +
         '<div class="cr-spanel">' +
-          '<div class="cr-sec-title">업그레이드 타일 <span class="cr-sec-note">6종 중 4종 선택</span><span class="cr-sright"><span class="cr-upcount' + (upCount === 4 ? ' ok' : '') + '">' + upCount + '/4 선택</span></span></div>' +
+          '<div class="cr-sec-title">업그레이드 타일 <span class="cr-sec-note">6종 중 4종 · 플레이어별</span><span class="cr-sright"><span class="cr-upcount' + (eSet.length === 4 ? ' ok' : '') + '">' + esc(eName) + ' · ' + eSet.length + '/4 선택</span></span></div>' +
+          '<div class="cr-uptabs">' + upTabs + '</div>' +
           '<div class="cr-upgrid">' + upTiles + '</div>' +
-          '<div class="cr-rec">첫 게임 추천 조합: 게임말×2 · 꼭짓점×2 · 스페셜티 재료×2 · 대각선 이동 <button type="button" class="cr-link" data-act="uprecommend">추천 조합으로</button></div>' +
+          '<div class="cr-rec">첫 게임 추천: 게임말×2 · 꼭짓점×2 · 스페셜티 재료×2 · 대각선 이동 <button type="button" class="cr-link" data-act="uprecommend">추천 조합으로</button><button type="button" class="cr-link" data-act="upapplyall" title="지금 고른 4종을 모든 플레이어에게 똑같이 적용">전원에게 적용</button></div>' +
           '<div class="cr-flowbox"><div class="cr-scorelb">한 차례 흐름 — 차례마다 1 → 5 순서</div><div class="cr-flowrow">' +
             STEP_DEFS.map(function (s, k) { return '<span><i>' + s.n + '</i>' + s.label + '<small>' + s.tag + '</small></span>' + (k < STEP_DEFS.length - 1 ? '<b>›</b>' : ''); }).join('') +
           '</div></div>' +
@@ -1595,8 +1727,8 @@
         '</div>' +
       '</div>' +
       '<div class="cr-sfoot">' +
-        '<div class="cr-snote">기본 컵 3개 · 맞춤 규칙으로 플레이어별 <b>컵 4개</b> 사용 가능 (어린이 규칙은 사용하지 않아요) · 시작 쿠키 <b>0개</b></div>' +
-        '<button type="button" class="cr-bigbtn" data-act="startgame"' + (upCount === 4 ? '' : ' disabled') + '>☕ 게임 시작 <small>카페 준비부터</small></button>' +
+        '<div class="cr-snote">업그레이드 타일은 <b>플레이어별</b> 6종 중 4종 선택(기본은 모두 같은 추천 조합) · 컵 4개까지 · 시작 쿠키 <b>0개</b></div>' +
+        '<button type="button" class="cr-bigbtn" data-act="startgame"' + (upReady ? '' : ' disabled') + '>☕ 게임 시작 <small>카페 준비부터</small></button>' +
       '</div>' +
       flashHTML() +
       '</div>';
@@ -2066,6 +2198,29 @@
       '</div></div>';
   }
 
+  /* v2.8.3 — 처리할 수 있는 주문이 남았는데 「시간의 흐름」을 누를 때 안내 팝업 */
+  function timeflowPopupHTML() {
+    if (!S.timeflowPopup) return '';
+    var info = S.timeflowPopup;
+    var p = S.players[S.current];
+    var n = info.orders.length;
+    var chips = info.orders.map(function (o) {
+      return '<span class="cr-tf-ord' + (o.sp ? ' sp' : '') + '">' + (o.sp ? '★S ' : '') + esc(o.name) + '</span>';
+    }).join('');
+    return '<div class="cr-pop cr-tfpop" data-act="tf-bg"><div class="cr-tfbox">' +
+      '<div class="cr-tf-ic">☕</div>' +
+      '<div class="cr-tf-title">처리할 수 있는 주문이 남았어요!</div>' +
+      '<div class="cr-tf-sub"><b>' + esc(p.name) + '</b> 님이 지금 가진 재료로 완성할 수 있는 주문 카드가 <b>' + n + '장</b> 있어요.</div>' +
+      '<div class="cr-tf-orders">' + chips + '</div>' +
+      (info.step === 3 ? '<div class="cr-tf-note">아직 컵에 덜 담은 재료가 있어요 — 컵에 담고 남는 재료는 <b>🗑 남은 재료 버리기</b>로 돌려보낸 뒤 주문을 처리하세요.</div>' : '') +
+      '<div class="cr-tf-note">그대로 시간의 흐름을 누르면 이번 차례에 주문을 처리하지 못한 채 넘어가요.</div>' +
+      '<div class="cr-tf-actions">' +
+        '<button type="button" class="cr-btn ghost" data-act="tf-go">그대로 시간의 흐름</button>' +
+        '<button type="button" class="cr-btn primary" data-act="tf-back">돌아가서 처리하기</button>' +
+      '</div>' +
+      '</div></div>';
+  }
+
   function finalStatusHTML() {
     var p = S.players[S.finalSeat];
     return '<div class="cr-panel cr-status cr-finalstatus">' +
@@ -2254,7 +2409,7 @@
 
     /* --- 설정 화면 --- */
     if (!S) {
-      if (act === 'np') { CFG.numPlayers = +el.getAttribute('data-n'); if (CFG.numPlayers === 1) CFG.startSeat = 0; if (CFG.startSeat >= cfgCount()) CFG.startSeat = 0; render(); return; }
+      if (act === 'np') { CFG.numPlayers = +el.getAttribute('data-n'); if (CFG.numPlayers === 1) CFG.startSeat = 0; if (CFG.startSeat >= cfgCount()) CFG.startSeat = 0; if (upEditSeat >= cfgCount()) upEditSeat = 0; render(); return; }
       if (act === 'aidiff') { CFG.aiLevel = el.getAttribute('data-v'); render(); return; }
       if (act === 'color') {
         var i = +el.getAttribute('data-i'), c = +el.getAttribute('data-c');
@@ -2277,18 +2432,37 @@
       }
       if (act === 'cup') { CFG.cupCounts[+el.getAttribute('data-i')] = +el.getAttribute('data-v'); render(); return; }
       if (act === 'start') { CFG.startSeat = +el.getAttribute('data-i'); render(); return; }
+      if (act === 'upsel') {
+        var us = +el.getAttribute('data-i');
+        if (us >= 0 && us < cfgCount()) { upEditSeat = us; render(); }
+        return;
+      }
       if (act === 'up') {
         var id = el.getAttribute('data-id');
-        var idx = CFG.upgrades.indexOf(id);
-        if (idx >= 0) CFG.upgrades.splice(idx, 1);
-        else if (CFG.upgrades.length >= 4) { flash('업그레이드 타일은 4종까지만 선택해요 — 하나를 먼저 해제해 주세요'); render(); return; }
-        else CFG.upgrades.push(id);
+        var es = Math.min(upEditSeat, cfgCount() - 1);
+        var set = upSetOf(es);
+        var idx = set.indexOf(id);
+        if (idx >= 0) set.splice(idx, 1);
+        else if (set.length >= 4) { flash(upOwnerName(es) + ' 업그레이드 타일은 4종까지만 선택해요 — 하나를 먼저 해제해 주세요'); render(); return; }
+        else set.push(id);
         render(); return;
       }
-      if (act === 'uprecommend') { CFG.upgrades = RECOMMEND_COMBO.slice(); flash('첫 게임 추천 조합으로 맞췄어요'); render(); return; }
+      if (act === 'uprecommend') {
+        var es2 = Math.min(upEditSeat, cfgCount() - 1);
+        CFG.upgradesByPlayer[es2] = RECOMMEND_COMBO.slice();
+        flash(upOwnerName(es2) + ' — 첫 게임 추천 조합으로 맞췄어요');
+        render(); return;
+      }
+      if (act === 'upapplyall') {
+        var es3 = Math.min(upEditSeat, cfgCount() - 1);
+        var srcSet = upSetOf(es3).slice();
+        for (var ua = 0; ua < cfgCount(); ua++) CFG.upgradesByPlayer[ua] = srcSet.slice();
+        flash('모든 플레이어에게 같은 업그레이드 타일 4종을 적용했어요');
+        render(); return;
+      }
       if (act === 'boardmode') { CFG.boardMode = el.getAttribute('data-mode'); render(); return; }
       if (act === 'startgame') {
-        if (CFG.upgrades.length !== 4) { flash('업그레이드 타일을 4종 선택해 주세요'); render(); return; }
+        if (!upAllReady()) { flash('모든 플레이어가 업그레이드 타일을 4종씩 선택해 주세요'); render(); return; }
         startGame(); return;
       }
       return;
@@ -2315,6 +2489,11 @@
       return;
     }
     if (act === 'cookieOk') { S.cookieNotice = null; render(); return; }
+
+    /* --- v2.8.3: 「시간의 흐름」 확인 팝업 --- */
+    if (act === 'tf-bg') return;
+    if (act === 'tf-back') { S.timeflowPopup = null; render(); return; }
+    if (act === 'tf-go') { S.timeflowPopup = null; doTimeFlow(false, null, true); return; }
 
     /* --- 종료 조건 달성 알림 팝업 (v2.6) --- */
     if (act === 'endn-bg') return;
@@ -2709,12 +2888,12 @@
 .cr-prow.pc2{background:#F6FAFF; border-color:#C4D8F2;}
 .cr-prow.pc3{background:#F5FBF5; border-color:#C4E3CA;}
 .cr-prow.off{background:#F7F1E8; border-color:#E3D6C4;}
-.cr-swatches{display:flex; gap:5px; flex:0 0 auto;}
-.cr-sw{width:28px; height:28px; border-radius:50%; background:var(--pc); border:2.5px solid #fff; box-shadow:0 0 0 1.5px rgba(110,80,45,.28); opacity:1; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:15px; font-weight:900; line-height:1; flex:0 0 auto;}
+.cr-swatches{display:flex; gap:4px; flex:0 0 auto;}
+.cr-sw{width:26px; height:26px; border-radius:50%; background:var(--pc); border:2.5px solid #fff; box-shadow:0 0 0 1.5px rgba(110,80,45,.28); opacity:1; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:900; line-height:1; flex:0 0 auto;}
 .cr-sw.on{transform:scale(1.1); box-shadow:0 0 0 2.5px #fff,0 0 0 5px var(--pc);}
 .cr-sw.on::after{content:"✓"; text-shadow:0 1px 2px rgba(0,0,0,.4);}
 .cr-sw:disabled{opacity:.3;}
-.cr-namein{flex:1 1 auto; min-width:0; height:36px; border-radius:10px; border:1.5px solid #E0C9AC; background:#fff; padding:0 9px; font-family:inherit; font-size:15px; font-weight:800; color:var(--ink); outline:none;}
+.cr-namein{flex:1 1 auto; min-width:0; height:36px; border-radius:10px; border:1.5px solid #E0C9AC; background:#fff; padding:0 7px; font-family:inherit; font-size:14px; font-weight:800; color:var(--ink); outline:none;}
 .cr-namein:focus{border-color:#E8963A; box-shadow:0 0 0 2px rgba(232,150,58,.25);}
 .cr-cupseg{flex:0 0 auto; display:flex; gap:2px; align-items:center;}
 .cr-seg{height:32px; padding:0 11px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; font-size:13px; font-weight:800; color:var(--ink2); white-space:nowrap;}
@@ -2742,6 +2921,26 @@
 .cr-upopt.on .cr-check{background:#4E9E5E;}
 .cr-rec{flex:0 0 auto; font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:5px; white-space:nowrap; overflow:hidden;}
 .cr-link{font-size:11.5px; font-weight:800; color:#B4463A; text-decoration:underline; white-space:nowrap; flex:0 0 auto;}
+.cr-rec .cr-link:first-of-type{margin-left:auto;}
+/* ───── v2.8.3 — 플레이어별 업그레이드 타일 선택 (행 칩 + 편집 탭) ───── */
+.cr-rowup{flex:0 0 auto; height:34px; padding:0 4px; display:inline-flex; align-items:center; gap:2px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; cursor:pointer;}
+.cr-rowup:disabled{opacity:.6; cursor:default;}
+.cr-rowup-ic{width:18px; height:18px; border-radius:5px; background:var(--pc); display:inline-flex; align-items:center; justify-content:center; line-height:0; flex:0 0 auto;}
+.cr-rowup-ic svg{display:block;}
+.cr-rowup-none{width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; color:var(--pc);}
+.cr-rowup.on{border-color:var(--pc); background:var(--pcl);}
+.cr-rowup.miss{border-color:#D8434E;}
+.cr-rowup-miss{margin-left:2px; font-size:10.5px; font-weight:800; color:#B4463A;}
+.cr-uptabs{flex:0 0 auto; display:flex; gap:5px; min-width:0;}
+.cr-uptab{flex:1 1 0; min-width:0; height:30px; padding:0 7px; display:inline-flex; align-items:center; justify-content:center; gap:4px; border-radius:9px; border:1.5px solid #E0C9AC; background:#FFFDF8; font-size:12px; font-weight:800; color:var(--ink2); white-space:nowrap;}
+.cr-uptab i{flex:0 0 auto; width:9px; height:9px; border-radius:50%; background:var(--pc);}
+.cr-uptab span{min-width:0; overflow:hidden; text-overflow:ellipsis;}
+.cr-uptab b{flex:0 0 auto; font-size:11px; font-weight:800; color:var(--muted); margin-left:1px;}
+.cr-uptab.on{background:var(--pc); border-color:var(--pcd); color:#fff;}
+.cr-uptab.on i{background:#fff;}
+.cr-uptab.on b{color:#fff;}
+.cr-uptab.miss b{color:#B4463A;}
+.cr-uptab.on.miss b{color:#FFE3E0;}
 .cr-flowbox{flex:0 0 auto; background:#FFF9EE; border:1.5px dashed #E0C49C; border-radius:12px; padding:4px 9px 6px;}
 .cr-flowbox .cr-scorelb{font-size:12.5px;}
 .cr-flowrow{display:flex; align-items:center; gap:2px; flex-wrap:nowrap; overflow:hidden;}
@@ -2863,10 +3062,8 @@
 .cr-status.ai .cr-status-line{align-items:flex-start;}
 .cr-status.ai .cr-hint{margin-top:2px;}
 .cr-btn.ai{background:linear-gradient(180deg,#8E5FD0,#6B3FB0); color:#fff; border-color:#57308F; box-shadow:0 3px 0 #57308F;}
-.cr-player.ai-pend{border-color:#8E5FD0; border-style:dashed; background:#F4EEFC;}
-.cr-player.ai-done{border-color:#6B3FB0; background:#EFE6FB; box-shadow:none;}
-/* v2.8.2 — AI 행동 영역 강조: 겹친 두꺼운 링(흰 띠 + 5px 링 + 번짐) 대신 깔끔한 보라 한 줄(2.5px solid)로 통일 */
-.cr-cell.cr-aipath,.cr-cell.cr-aiend,.cr-cell.cr-aiplace{border:2.5px solid #6B3FB0; box-shadow:inset 0 -3px 0 rgba(0,0,0,.07); z-index:2;}
+/* v2.8.3: AI 차례 대기(ai-pend) 점선 테두리 스타일은 쓰지 않는다 — AI 강조는 모두 한 줄 실선 */
+.cr-player.ai-done{border:2px solid #6B3FB0; outline:none; background:#EFE6FB; box-shadow:none;}
 
 /* ───── v2.7 시작 구분 팝업(카페 준비 · 카페 오픈) · 스페셜티 쿠키 팝업 ───── */
 .cr-prep{z-index:62;}
@@ -2901,14 +3098,16 @@
 .cr-cookie-actions{display:flex; gap:6px; width:100%; margin-top:4px;}
 .cr-cookie-actions .cr-btn{flex:1 1 0; height:40px; font-size:14.5px; justify-content:center;}
 
-/* ═════════ v2.8.2 — AI 결과 강조: 보라 한 줄(2.5px solid)로 통일 · 쇄도 슬롯 테두리 제거 ═════════ */
-.cr-cup.cr-aicup{border:2.5px solid #6B3FB0; background:#F6F0FE; box-shadow:none;}
-.cr-up.cr-aiup{border:2.5px solid #6B3FB0; box-shadow:none;}
+/* ═════════ v2.8.3 — AI 행동 강조: 전부 「보라 한 줄 실선」으로 통일 (이중 테두리·바깥 링·아웃라인 없음) ═════════ */
+/* 대상: 보드 칸(이동 경로·도착·초기 배치) · 컵 · 업그레이드 타일 · 주문 카드 · 완성 주문 칩 · AI 플레이어 띠 */
+.cr-cell.cr-aipath,.cr-cell.cr-aiend,.cr-cell.cr-aiplace{border:2.5px solid #6B3FB0; outline:none; box-shadow:inset 0 -3px 0 rgba(0,0,0,.07); z-index:2;}
+.cr-cup.cr-aicup{border:2.5px solid #6B3FB0; outline:none; background:#F6F0FE; box-shadow:none;}
+.cr-up.cr-aiup{border:2.5px solid #6B3FB0; outline:none; box-shadow:none;}
 .cr-up.cr-aiup .cr-up-tag{background:#6B3FB0; color:#fff;}
 .cr-ocard.cr-aicard{border:2.5px solid #6B3FB0; outline:none; box-shadow:none; background:#F7F2FE;}
 .cr-rush-tag{flex:0 0 auto; font-size:9px; font-weight:900; color:#fff; background:#6B3FB0; border-radius:6px; padding:1px 5px; white-space:nowrap; line-height:1.25;}
 .cr-ph>span.cr-aidone{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; overflow:visible; text-overflow:clip; margin-left:4px; font-size:11px;}
-.cr-aidone-c{display:inline-flex; align-items:center; gap:3px; height:22px; padding:0 9px; border-radius:999px; background:#F4EEFC; border:2px solid #6B3FB0; box-shadow:none; font-size:11px; font-weight:900; color:#4F2E86; white-space:nowrap; line-height:1;}
+.cr-aidone-c{display:inline-flex; align-items:center; gap:3px; height:22px; padding:0 9px; border-radius:999px; background:#F4EEFC; border:2px solid #6B3FB0; outline:none; box-shadow:none; font-size:11px; font-weight:900; color:#4F2E86; white-space:nowrap; line-height:1;}
 
 /* ═════════ v2.8.2 — 내 말이 올라가 있는 칸: 플레이어 색 굵은 테두리 + 흰 띠 ═════════ */
 .cr-cell.cr-mine{border-width:4px; border-color:var(--pc); box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #fff,0 0 0 4.5px var(--pc),0 3px 8px rgba(0,0,0,.22); z-index:4;}
@@ -2920,6 +3119,21 @@
 .cr-chip.has-x{padding-right:28px;}
 .cr-chipx{position:absolute; right:4px; top:50%; transform:translateY(-50%); width:20px; height:20px; border-radius:50%; background:#C24A3E; color:#fff; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; line-height:1; border:1.5px solid #fff; box-shadow:0 1px 2px rgba(0,0,0,.22);}
 .cr-btn.discard{background:linear-gradient(180deg,#FBE9E6,#F6D6D2); border-color:#D9A19A; color:#8E3B31; box-shadow:0 2px 0 #D9A19A;}
+
+/* ═════════ v2.8.3 — 「시간의 흐름」 확인 팝업: 처리할 수 있는 주문이 남았어요 ═════════ */
+.cr-tfpop{z-index:67;}
+.cr-tfbox{width:min(500px,100%); background:#FFFBF4; border:3px solid #E2B64B; border-radius:20px; padding:16px 18px 14px; display:flex; flex-direction:column; align-items:center; gap:6px; box-shadow:0 18px 40px rgba(0,0,0,.35); text-align:center;}
+.cr-tf-ic{width:54px; height:54px; border-radius:50%; background:#FFE9B8; border:2px solid #E2B64B; display:flex; align-items:center; justify-content:center; font-size:30px; line-height:1;}
+.cr-tf-title{font-size:24px; font-weight:800; color:#6B4426; letter-spacing:-.4px; line-height:1.15;}
+.cr-tf-sub{font-size:14px; font-weight:700; color:var(--ink2); line-height:1.35;}
+.cr-tf-sub b{color:#B4463A;}
+.cr-tf-orders{display:flex; flex-wrap:wrap; justify-content:center; gap:5px; width:100%;}
+.cr-tf-ord{display:inline-flex; align-items:center; height:28px; padding:0 11px; border-radius:999px; background:#F2FBF0; border:2px solid #3E9B52; font-size:13px; font-weight:800; color:#2E6A3C; white-space:nowrap;}
+.cr-tf-ord.sp{background:#FFF3D4; border-color:#E2B64B; color:#7A5200;}
+.cr-tf-note{font-size:12px; font-weight:600; color:var(--muted); line-height:1.35;}
+.cr-tf-note b{color:#B4463A;}
+.cr-tf-actions{display:flex; gap:8px; width:100%; margin-top:4px;}
+.cr-tf-actions .cr-btn{flex:1 1 0; height:42px; font-size:14.5px; justify-content:center;}
 
 `;
 
@@ -3018,7 +3232,7 @@
 <h3>더 혼란스러운 재료판 — 랜덤 4×4</h3>
 <p>스페셜티 재료 타일(과일·초콜릿·물·찻잎) 4장을 뒷면으로 뒤집어 섞어 <b>눈송이 표시 칸</b>에만 하나씩 놓고, 나머지 타일(커피콩·우유·스팀·얼음 각 3장)을 남은 칸에 채운 뒤 모두 앞면으로 뒤집어 공개합니다.</p>
 <h3>업그레이드 자유 선택</h3>
-<p>게임에 익숙해지면 6종 중 각자 원하는 4종을 골라 사용합니다.</p>
+<p>게임에 익숙해지면 6종 중 각자 원하는 4종을 골라 사용합니다. 설정 화면에서 플레이어마다 4종을 따로 고를 수 있고(기본은 모두 같은 추천 조합), 플레이어 행의 타일 칩이나 오른쪽 탭을 눌러 바꿀 플레이어를 고른 뒤 타일을 선택합니다.</p>
 <h3>맞춤 규칙 — 컵 4개</h3>
 <p>플레이어별로 기본 컵 3개 대신 <b>4개</b>를 사용할 수 있습니다. (이 앱은 어린이 규칙을 사용하지 않습니다.)</p>
 
@@ -3032,6 +3246,7 @@
 <li><b>🍪 쿠키 사용 (+1칸)</b>: 이동 단계에서 쿠키만큼 누를 수 있고, 누른 즉시 남은 이동 칸이 1 늘고 쿠키가 1개 줄어듭니다. 버튼을 누르지 않으면 3칸을 넘겨 이동할 수 없습니다.</li>
 <li><b>첫 이동 점프</b>: 첫 칸에 도착한 직후에만 나타나는 버튼입니다. 누르면 첫 칸 재료를 포기하고 +1칸을 받습니다.</li>
 <li><b>도착점×2</b>: "이동 마치기"를 누를 때 마지막 칸에 자동으로 2배가 적용됩니다.</li>
+<li><b>🕒 시간의 흐름 확인 팝업</b>: 지금 가진 컵·모은 재료로 처리할 수 있는 주문 카드가 남아 있는데 <b>시간의 흐름</b>을 누르면 한 번 더 묻습니다. <b>돌아가서 처리하기</b>를 누르면 현재 턴 그대로 돌아가고, <b>그대로 시간의 흐름</b>을 누르면 처리하지 않고 넘어갑니다.</li>
 <li><b>↩ 되돌리기</b>: 어느 상황에서든 직전 행동을 되돌릴 수 있습니다. 초기 배치를 시작하기 전에는 <b>↩ 배치 취소</b>로 설정 화면으로 돌아갑니다.</li>
 <li>플레이 중에는 실시간 점수를 보여주지 않고 <b>좋아요·싫어요·업그레이드(⚡)·쿠키 개수</b>만 표시합니다. 점수는 마지막 결산 화면에서 계산되며, 결산 화면에서 플레이어 카드를 누르면 <b>그 플레이어의 마지막 플레이 상태</b>를 볼 수 있습니다.</li>
 </ul>
@@ -3077,6 +3292,7 @@
       if (s.prepReady === undefined) s.prepReady = true;
       if (s.openReady === undefined) s.openReady = false;
       if (s.cookieNotice === undefined) s.cookieNotice = null;
+      s.timeflowPopup = null;   /* v2.8.3: 시간의 흐름 확인 팝업은 저장하지 않는다 */
       if (s.phase === 'place' && s.placement.pos > 0) s.prepReady = true;
       if (s.turn && s.turn.step > 4) s.turn.step = 4;
       /* v2.8: AI 1인 모드 필드 — 예전 저장에는 없다 */
@@ -3094,6 +3310,12 @@
             CFG.colors[ci2] = (s.players[ci2].color != null) ? s.players[ci2].color : ci2;
           }
         }
+      }
+      /* v2.8.3: 저장된 판의 플레이어별 업그레이드 타일을 설정값에도 되살림 (설정 바꾸기·한 번 더 영업에서도 유지) */
+      if (!Array.isArray(CFG.upgradesByPlayer)) CFG.upgradesByPlayer = [];
+      for (var upi = 0; upi < s.players.length && upi < 4; upi++) {
+        var upsSaved = s.players[upi].upgrades;
+        if (Array.isArray(upsSaved)) CFG.upgradesByPlayer[upi] = upsSaved.map(function (u) { return u.id; });
       }
       return s;
     } catch (e) { return null; }
@@ -3123,6 +3345,7 @@
     if (S && S.endNotice) appendOverlay(endNoticeHTML());
     if (S && S.phase === 'play' && pickCup) appendOverlay(pickCupHTML());
     if (S && S.phase === 'play' && S.cookieNotice) appendOverlay(cookiePopupHTML());
+    if (S && S.phase === 'play' && S.timeflowPopup) appendOverlay(timeflowPopupHTML());
     if (S && S.phase === 'play' && S.openReady) appendOverlay(openPopupHTML());
     if (S && S.phase === 'place' && !S.prepReady) appendOverlay(prepPopupHTML());
     if (ownManualOpen) appendOverlay(ownManualHTML());
@@ -3227,12 +3450,17 @@
 
   window.BG_GAMES['coffee-rush'] = {
     title: '커피 러시 : 겨울',
-    version: '2.8.2',
+    version: '2.8.3',
     manual: MANUAL,
     mount: mount,
     newGame: newGame,
     unmount: unmount,
     _debug: debugState,
-    _test: { selfPlay: testSelfPlay, runAiTurn: runAiTurn, aiPlanTurn: aiPlanTurn, setCfg: function (o) { for (var k in o) CFG[k] = o[k]; } }
+    _test: { selfPlay: testSelfPlay, runAiTurn: runAiTurn, aiPlanTurn: aiPlanTurn, setCfg: function (o) {
+      for (var k in o) CFG[k] = o[k];
+      if (o && Array.isArray(o.upgrades)) {
+        CFG.upgradesByPlayer = [0, 1, 2, 3].map(function () { return o.upgrades.slice(); });
+      }
+    } }
   };
 })();

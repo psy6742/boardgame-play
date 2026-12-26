@@ -5,6 +5,8 @@
    - v2.8.1: 수도원 3종(B12·R25·RLAK) 실물 복구 · 공식 순서(① 타일 → ② 미플 → ③ 점수·회수) · AI 강조·색 충돌 교체
    - v2.8.2: AI 점수 강조 = 완성 영역(성·길·수도원)에 포함된 타일(칸) 전체의 바깥 테두리 한 줄 실선 · 점수 배지는 대표 칸 위
              놓을 수 없는 타일(공식 규칙) = 사람은 「놓을 곳이 없어요 → 이 타일 버리고 다시 뽑기」 버튼, AI는 자동으로 버리고 다시 뽑기
+   - v2.8.3: 배치 가능 자리 힌트 ON/OFF — 설정 화면 플레이어별 토글(기본 ON) · 플레이 중 상단 「🧭 도우미 표시」 알약을 누르면 즉시 ON/OFF
+             (OFF면 보드 점선 마커·유령 타일 없이 빈 칸을 직접 눌러 놓기) · AI 행동 강조 테두리 전부 한 줄 실선으로 통일(흰 띠·겹친 링 제거)
 */
 (function(){
 'use strict';
@@ -798,7 +800,7 @@ function fxCityShapePath(cityNodes){
 /* =========================================================
    4. 게임 상태 · 엔진
    ========================================================= */
-var prefs = { n:2, colors:['red','blue','yellow','green','black'], river:false, farmers:true, names:[], vsAI:false, aiLevel:'normal' };
+var prefs = { n:2, colors:['red','blue','yellow','green','black'], river:false, farmers:true, names:[], vsAI:false, aiLevel:'normal', hints:[true,true,true,true,true] };   /* v2.8.3: 플레이어별 배치 가능 자리 힌트(기본 ON) */
 /* v2.8 — 오프라인 AI 난이도 (순수 JS 휴리스틱 · 외부 호출 0) */
 var CG_AI_LV = {
   easy:   { key:'easy',   label:'쉬움',   desc:'성·길 완성 보너스 가볍게 + 랜덤', oppW:0.20, fieldW:0.35, meepleUnit:2.0, cityP:0.60, roadP:0.60, cloisterW:0.60, topK:5, noise:2.2 },
@@ -828,7 +830,7 @@ function makeBoard(){
   for (var i=0;i<prefs.n;i++){
     var nm = (prefs.names && prefs.names[i]) ? String(prefs.names[i]).trim() : '';
     if (S.vsAI && i === 1) nm = 'AI · ' + (CG_AI_LV[S.aiLevel] || CG_AI_LV.normal).label;   /* v2.8 — 1인 (vs AI) */
-    S.players.push({ color: prefs.colors[i], score:0, meeples:7, name: nm || ('플레이어 ' + (i+1)) });
+    S.players.push({ color: prefs.colors[i], score:0, meeples:7, name: nm || ('플레이어 ' + (i+1)), hint: !(prefs.hints && prefs.hints[i] === false) });   /* v2.8.3: 플레이어별 자리 힌트 */
   }
   S.cur = 0;
   S.meeples = [];
@@ -1215,11 +1217,14 @@ function pushHistory(){
   if (history.length > HISTORY_MAX) history.shift();
 }
 function restoreState(sn){
+  var curHints = (S && S.players) ? S.players.map(function(p){ return p.hint; }) : null;
   S.board = new Map(sn.board);
   S.deck = sn.deck.slice(); S.riverDeck = sn.riverDeck.slice();
   S.riverTip = sn.riverTip ? Object.assign({}, sn.riverTip) : null;
   S.lastRiverTurn = sn.lastRiverTurn;
   S.players = sn.players.map(function(p){ return Object.assign({}, p); });
+  /* v2.8.3: 자리 힌트는 화면 표시 설정 — 되돌리기로 예전 값으로 거꾸로 돌아가지 않게 지금 설정을 유지 */
+  if (curHints && curHints.length === S.players.length) S.players.forEach(function(p, i){ p.hint = curHints[i]; });
   S.cur = sn.cur;
   S.meeples = sn.meeples.map(function(m){ return Object.assign({}, m); });
   S.closedRoots = new Set(sn.closedRoots);
@@ -1262,9 +1267,12 @@ function saveGame(){
   try {
     var sn = serializeGame();
     if (!sn) return;
+    /* v2.8.3: 플레이어별 자리 힌트 상태를 prefs 에 맞춰 두고 저장한다 */
+    if (!Array.isArray(prefs.hints)) prefs.hints = [true,true,true,true,true];
+    if (S.players) S.players.forEach(function(p, i){ if (typeof p.hint === 'boolean') prefs.hints[i] = p.hint; });
     var payload = {
       v: 1, savedAt: Date.now(),
-      prefs: { n:prefs.n, colors:prefs.colors.slice(), river:!!prefs.river, farmers:!!prefs.farmers, names:(prefs.names || []).slice(), vsAI:!!prefs.vsAI, aiLevel:prefs.aiLevel || 'normal' },
+      prefs: { n:prefs.n, colors:prefs.colors.slice(), river:!!prefs.river, farmers:!!prefs.farmers, names:(prefs.names || []).slice(), vsAI:!!prefs.vsAI, aiLevel:prefs.aiLevel || 'normal', hints:(prefs.hints || []).slice() },
       S: sn, history: history.slice(-SAVE_HIST_MAX)
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); }
@@ -1297,10 +1305,13 @@ function resumeSavedGame(){
       if (typeof data.prefs.farmers === 'boolean') prefs.farmers = data.prefs.farmers;
       if (typeof data.prefs.vsAI === 'boolean') prefs.vsAI = data.prefs.vsAI;
       if (CG_AI_LV[data.prefs.aiLevel]) prefs.aiLevel = data.prefs.aiLevel;
+      if (Array.isArray(data.prefs.hints)) prefs.hints = data.prefs.hints.slice();   /* v2.8.3: 플레이어별 자리 힌트 */
       ensurePrefsColors();
     }
     S = { screen:'game', riverOn: !!sn.riverOn, farmersOn: sn.farmersOn !== false };
     restoreState(sn);
+    /* v2.8.3: 예전 저장(힌트 값 없음)은 기본 ON 으로 채운다 */
+    if (S.players) S.players.forEach(function(p, i){ if (typeof p.hint !== 'boolean') p.hint = !(prefs.hints && prefs.hints[i] === false); });
     history = Array.isArray(data.history) ? data.history.slice(-HISTORY_MAX) : [];
     var vw = (sn.view && isFinite(sn.view.tx) && isFinite(sn.view.ty) && isFinite(sn.view.scale) && sn.view.scale > 0) ? sn.view : null;
     S.view = vw ? { tx:vw.tx, ty:vw.ty, scale:vw.scale } : { tx:0, ty:0, scale:1 };
@@ -1835,6 +1846,13 @@ function injectStyle(){
     '.cg-prow-set .cg-dot{width:15px;height:15px;}',
     '.cg-name-in{flex:0 0 132px;height:28px;border-radius:8px;border:1.5px solid #E2D2B8;background:#fff;padding:0 8px;font-family:inherit;font-size:13px;font-weight:800;color:#3B2C1C;-webkit-user-select:text;user-select:text;}',
     '.cg-name-in:focus{outline:none;border-color:#C4603A;box-shadow:0 0 0 2px rgba(196,96,58,.18);}',
+    /* v2.8.3: 플레이어별 「자리 힌트」 토글 (기본 ON) */
+    '.cg-hintbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:999px;border:1.5px solid #D9CDB6;background:#F3EDE2;color:#8B7555;font-size:11px;font-weight:900;font-family:inherit;white-space:nowrap;}',
+    '.cg-hintbtn .ic{font-size:12px;line-height:1;}',
+    '.cg-hintbtn .sw{font-size:9.5px;font-weight:900;border-radius:5px;padding:1px 4px;background:#E5DAC7;color:#8B7555;line-height:1.25;}',
+    '.cg-hintbtn.on{border-color:#2E8B4F;background:#EAF6EC;color:#1F6B3A;}',
+    '.cg-hintbtn.on .sw{background:#2E8B4F;color:#fff;}',
+    '.cg-hintbtn:active{transform:translateY(1px);}',
     '.cg-colors{display:flex;gap:5px;margin-left:auto;}',
     '.cg-dotchip{width:26px;height:26px;border-radius:50%;border:2.5px solid transparent;box-shadow:0 2px 4px rgba(60,40,20,.22);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900;line-height:1;}',
     '.cg-dotchip.on{border-color:#3B2C1C;box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(59,44,28,.35);}',
@@ -1859,6 +1877,16 @@ function injectStyle(){
     '.cg-brand b{font-weight:800;}',
     '.cg-bico{font-size:24px;line-height:1;display:inline-block;flex:none;}',
     '.cg-spacer{flex:1 1 auto;}',
+    /* ===== v2.8.3 상단 헤더 「도우미 표시」 — 스플렌더(.sp-hsum)와 같은 알약 · 누르면 즉시 자리 힌트 ON/OFF ===== */
+    '.cg-hmid{position:relative;flex:1 1 auto;min-width:0;display:flex;justify-content:center;align-items:center;padding:0 8px;}',
+    '.cg-hsum{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px 0 9px;border-radius:999px;border:1.5px solid #E0D2B8;background:#FFFDF7;box-shadow:0 2px 0 #D9C7A8;font-size:11px;font-weight:900;color:#7A5510;white-space:nowrap;font-family:inherit;}',
+    '.cg-hsum:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-hsum .hsum-cap{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:900;color:#8A6A2E;}',
+    '.cg-hsum .hsum-ic{font-size:13px;line-height:1;}',
+    '.cg-hsum .cg-hs{display:inline-flex;align-items:center;gap:2px;height:21px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:900;line-height:1;white-space:nowrap;border:1px solid transparent;}',
+    '.cg-hsum .cg-hs i{font-style:normal;font-size:10px;line-height:1;}',
+    '.cg-hsum .cg-hs.on{background:#EAF6EC;color:#1F6B3A;border-color:#9AD3A9;}',
+    '.cg-hsum .cg-hs.off{background:#EFE9DF;color:#A3937B;border-color:#E0D5C2;}',
     '.cg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:11px;background:#FFFDF7;border:1px solid #D9D1BD;font-weight:700;font-size:14px;color:#33493C;white-space:nowrap;box-shadow:0 2px 0 #E3DCC9;}',
     '.cg-btn:active{transform:translateY(1px);box-shadow:none;}',
     '.cg-btn.gold{background:#F6E3B4;border-color:#D9B25C;color:#6A4B10;}',
@@ -2064,23 +2092,23 @@ function injectStyle(){
     '.cg-ai-ico{font-size:14px;line-height:1;}',
     '.cg-ai-lv{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:900;border-radius:999px;padding:1px 8px;background:#5b4a8a;color:#fff;}',
     '.cg-ai-msg{font-size:12.5px;font-weight:900;color:#2F2358;line-height:1.32;word-break:keep-all;overflow-wrap:anywhere;}',
-    /* v2.8.1: AI 행동 영역 강조 — 포켓몬 스플렌더와 같은 선명한 색 테두리(정적 · 애니메이션 0).
-       --aihi = AI 미플 색, --aihsoft = 같은 색 반투명(테두리 안쪽 채움·바깥 번짐) */
-    '.cg-tile.ai-hl{overflow:visible;outline:3px solid var(--aihi,#2f70d9);outline-offset:2px;border-radius:3px;z-index:4;box-shadow:0 0 0 2px #fff,0 0 12px 4px var(--aihsoft,rgba(47,112,217,.45));}',
-    '.cg-tile.ai-hl::before{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.95);z-index:7;pointer-events:none;}',
-    '.cg-ai-tag{position:absolute;left:2px;top:1px;z-index:9;font-size:9px;font-weight:900;line-height:1;padding:2px 4px;border-radius:6px;background:var(--aihi,#2f70d9);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.45),0 0 0 1.5px #fff;pointer-events:none;white-space:nowrap;}',
-    '.cg-meeple.ai-new{z-index:10;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px var(--aihi,#2f70d9)) drop-shadow(0 0 9px var(--aihsoft,rgba(47,112,217,.8)));}',
-    '.cg-meeple.ai-new::before{content:"";position:absolute;inset:-5px;border:3px solid var(--aihi,#2f70d9);border-radius:11px;box-shadow:0 0 0 2px #fff,0 0 9px 2px var(--aihsoft,rgba(47,112,217,.55));pointer-events:none;}',
-    /* 점수 칸 강조 — AI 차례에서 점수가 바뀐 플레이어 줄 */
-    '.cg-prow.ai-hl{box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--aihi,#2f70d9),0 0 10px 3px var(--aihsoft,rgba(47,112,217,.4));}',
-    '.cg-prow.ai-hl .cg-score{background:var(--aihi,#2f70d9);color:#fff;border-radius:9px;padding:1px 7px;box-shadow:inset 0 0 0 1.5px #fff;}',
-    /* 완성 영역 강조(v2.8.2) — 성·길·수도원 모두 그 점수에 포함된 타일(칸) 전체의 바깥 둘레를 AI 색 한 줄 실선으로 감싼다 */
+    /* v2.8.1: AI 행동 영역 강조 — 정적 · 애니메이션 0.
+       v2.8.3: 모든 AI 강조 테두리를 「한 줄 실선」으로 통일 — 흰 띠·바깥 링(box-shadow 0 0 0 Npx)·이중 outline·흰 inset 테두리를
+       없애고 ① AI 색 단일 실선 하나 + ② 부드러운 번짐 그림자(0 2px 8px)만 쓴다.
+       --aihi = AI 미플 색, --aihsoft = 같은 색 반투명(번짐 그림자) */
+    '.cg-tile.ai-hl{overflow:visible;outline:3px solid var(--aihi,#2f70d9);outline-offset:1px;border-radius:3px;z-index:4;box-shadow:0 2px 8px var(--aihsoft,rgba(47,112,217,.45));}',
+    '.cg-ai-tag{position:absolute;left:2px;top:1px;z-index:9;font-size:9px;font-weight:900;line-height:1;padding:2px 4px;border-radius:6px;background:var(--aihi,#2f70d9);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;}',
+    '.cg-meeple.ai-new{z-index:10;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));}',
+    '.cg-meeple.ai-new::before{content:"";position:absolute;inset:-6px;border:3px solid var(--aihi,#2f70d9);border-radius:11px;box-shadow:0 2px 8px var(--aihsoft,rgba(47,112,217,.55));pointer-events:none;}',
+    /* 점수 칸 강조 — AI 차례에서 점수가 바뀐 플레이어 줄 (다른 AI 강조와 같은 3px 한 줄 실선 + 번짐) */
+    '.cg-prow.ai-hl{border:3px solid var(--aihi,#2f70d9);box-shadow:0 2px 8px var(--aihsoft,rgba(47,112,217,.4));}',
+    '.cg-prow.ai-hl .cg-score{background:var(--aihi,#2f70d9);color:#fff;border-radius:9px;padding:1px 7px;box-shadow:0 1px 2px rgba(0,0,0,.18);}',
+    /* 완성 영역 강조(v2.8.2 → v2.8.3) — 성·길·수도원에 포함된 타일(칸) 전체 바깥 둘레를 AI 색 한 줄 실선(3px)으로만 감싼다(흰 밑줄 삭제) */
     '.cg-ai-fx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:5;}',
-    '.cg-ai-fx .cg-ai-tunder{fill:none;stroke:#fff;stroke-width:5.4;stroke-linejoin:round;stroke-linecap:round;opacity:.96;}',
-    '.cg-ai-fx .cg-ai-tline{fill:none;stroke:var(--aihi,#2f70d9);stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round;}',
+    '.cg-ai-fx .cg-ai-tline{fill:none;stroke:var(--aihi,#2f70d9);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 2px 4px var(--aihsoft,rgba(47,112,217,.35)));}',
     '.cg-ai-fx.cg-ai-badges{z-index:11;}',
-    '.cg-ai-fx .cg-ai-badge{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));}',
-    '.cg-ai-fx .cg-ai-badge rect{fill:var(--aihi,#2f70d9);stroke:#fff;stroke-width:1.8;}',
+    '.cg-ai-fx .cg-ai-badge{filter:drop-shadow(0 2px 4px rgba(0,0,0,.25));}',
+    '.cg-ai-fx .cg-ai-badge rect{fill:var(--aihi,#2f70d9);stroke:none;}',
     '.cg-ai-fx .cg-ai-badge text{font-size:12px;font-weight:900;fill:#fff;font-family:inherit;}',
     /* v2.8.2: 놓을 수 없는 타일(공식 규칙) — 뽑은 타일 안내·버리기 버튼 */
     '.cg-preview.stuck{box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(226,86,63,.72),0 4px 12px rgba(20,40,20,.3);}',
@@ -2117,8 +2145,63 @@ function ensurePrefsColors(){
   if (prefs.vsAI && prefs.colors[0] === prefs.colors[1]) prefs.colors[1] = cgFirstFreeColor([prefs.colors[0]]);
   if (!Array.isArray(prefs.names)) prefs.names = [];
   while (prefs.names.length < prefs.n) prefs.names.push('');
+  /* v2.8.3: 플레이어별 자리 힌트 — 기본 ON, 자리(0~4)마다 따로 기억 */
+  if (!Array.isArray(prefs.hints)) prefs.hints = [true,true,true,true,true];
+  while (prefs.hints.length < 5) prefs.hints.push(true);
 }
 function prefName(i){ var nm = prefs.names && prefs.names[i]; return (nm && String(nm).trim()) ? String(nm).trim() : ('플레이어 ' + (i+1)); }
+/* =========================================================
+   v2.8.3 — 배치 가능 자리 힌트 ON/OFF (플레이어별 · 기본 ON)
+   - 설정 화면: 플레이어 줄마다 토글
+   - 플레이 중: 상단 「🧭 도우미 표시」 알약을 누르면 지금 플레이어의 힌트가 즉시 ON/OFF
+     (1인 vs AI 에서 AI 차례에는 사람의 설정을 보여 주고 바꾼다)
+   ========================================================= */
+function cgPlayerHint(i){
+  if (S && S.players && S.players[i]) return S.players[i].hint !== false;
+  return !prefs.hints || prefs.hints[i] !== false;
+}
+function cgSetPlayerHint(i, on){
+  on = !!on;
+  if (S && S.players && S.players[i]) S.players[i].hint = on;
+  if (!Array.isArray(prefs.hints)) prefs.hints = [true,true,true,true,true];
+  prefs.hints[i] = on;
+}
+function cgHintOwnerIdx(){
+  if (!S || !S.players || !S.players.length) return 0;
+  var c = (typeof S.cur === 'number') ? S.cur : 0;
+  if (S.vsAI && c === 1) return 0;   /* AI 차례에는 사람의 설정을 보여 준다 */
+  return c;
+}
+function cgHintChipHTML(on){
+  return '<span class="cg-hs' + (on ? ' on' : ' off') + '"><i aria-hidden="true">' + (on ? '✓' : '–') + '</i>자리 힌트' + (on ? '' : ' OFF') + '</span>';
+}
+function cgHintToggleHTML(){
+  if (!S || S.screen !== 'game' || !S.players || !S.players.length) return '';
+  var oi = cgHintOwnerIdx();
+  var on = cgPlayerHint(oi);
+  var pname = playerName(oi);
+  return '<div class="cg-hmid">' +
+    '<button type="button" class="cg-hsum" id="cgHintToggle" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + htmlEsc(pname) + ' 도우미 표시(배치 가능 자리 힌트) — 누르면 바로 ' + (on ? 'OFF' : 'ON') + '">' +
+      '<span class="hsum-cap"><span class="hsum-ic" aria-hidden="true">🧭</span>도우미 표시</span>' + cgHintChipHTML(on) +
+    '</button></div>';
+}
+function refreshHintToggle(){
+  if (!root) return;
+  var b = root.querySelector('#cgHintToggle');
+  if (!b || !S || S.screen !== 'game' || !S.players || !S.players.length) return;
+  var oi = cgHintOwnerIdx();
+  var on = cgPlayerHint(oi);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.setAttribute('title', playerName(oi) + ' 도우미 표시(배치 가능 자리 힌트) — 누르면 바로 ' + (on ? 'OFF' : 'ON'));
+  b.innerHTML = '<span class="hsum-cap"><span class="hsum-ic" aria-hidden="true">🧭</span>도우미 표시</span>' + cgHintChipHTML(on);
+}
+function toggleHint(){
+  if (!S || S.screen !== 'game' || !S.players || !S.players.length) return;
+  var oi = cgHintOwnerIdx();
+  cgSetPlayerHint(oi, !cgPlayerHint(oi));
+  updateAll();
+  saveGame();
+}
 /* v2.7: 상단 헤더 아이콘 — 캐스캐디아의 cs-ico-book / cs-ico-shuffle 과 같은 모양·크기(1em=14px) */
 var HDR_ICONS = {
   score: '<svg class="cg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="4.2" width="16.8" height="15.6" rx="2.6"/><path d="M3.6 9.6h16.8M9.6 9.6v10.2"/><path d="M13.2 13.4h4.2M13.2 16.8h3"/></svg>',
@@ -2131,7 +2214,7 @@ function cgHeader(){
   return '<header class="cg-top">' +
     '<button type="button" class="cg-homebtn" data-bg-hdr="home" title="홈으로">← 홈</button>' +
     '<div class="cg-brand"><span class="cg-bico" aria-hidden="true">🏰</span><b>카르카손</b></div>' +
-    '<span class="cg-spacer"></span>' +
+    (cgHintToggleHTML() || '<span class="cg-spacer"></span>') +
     '<button type="button" class="cg-btn" data-bg-hdr="score">' + HDR_ICONS.score + ' 점수표</button>' +
     '<button type="button" class="cg-btn" data-bg-hdr="manual">' + HDR_ICONS.book + ' 설명서</button>' +
     '<button type="button" class="cg-btn gold" data-bg-hdr="new">' + HDR_ICONS.shuffle + ' 새 게임</button>' +
@@ -2218,7 +2301,10 @@ function renderSetup(){
         '<button type="button" class="cg-seg-btn cg-ai-segbtn' + (prefs.vsAI ? ' on' : '') + '" data-ai="1">1인 (vs AI)</button>' +
         [2,3,4,5].map(function(n){ return '<button type="button" class="cg-seg-btn' + (!prefs.vsAI && n === prefs.n ? ' on' : '') + '" data-n="' + n + '">' + n + '명</button>'; }).join('') +
       '</div></div>' +
-      '<div class="cg-set-row"><div class="cg-set-label">플레이어</div><div class="cg-set-players" id="cgSetPlayers"></div></div>' +
+      '<div class="cg-set-row"><div class="cg-set-label">플레이어</div><div>' +
+        '<div class="cg-set-players" id="cgSetPlayers"></div>' +
+        '<div class="cg-ext-hint">🧭 <b>자리 힌트</b> ON이면 놓을 수 있는 칸에 점선 타일이 보여요. OFF면 표시 없이 빈 칸을 직접 눌러 놓아요.</div>' +
+      '</div></div>' +
       (prefs.vsAI ? '<div class="cg-set-row cg-set-air"><div class="cg-set-label">AI 난이도</div>' +
         '<div class="cg-ai-levels" id="cgSetAiLv">' +
           ['easy','normal','hard'].map(function(k){ var L = CG_AI_LV[k]; return '<button type="button" class="cg-ai-lvbtn' + (prefs.aiLevel === k ? ' on' : '') + '" data-lv="' + k + '" aria-pressed="' + (prefs.aiLevel === k ? 'true' : 'false') + '"><b>' + L.label + '</b><small>' + L.desc + '</small></button>'; }).join('') +
@@ -2283,6 +2369,23 @@ function renderSetup(){
         if (!String(e.target.value).trim()) { prefs.names[pi] = ''; e.target.value = '플레이어 ' + (pi+1); }
       });
       row.appendChild(inp);
+
+      /* v2.8.3: 플레이어별 「자리 힌트」 ON/OFF 토글 (기본 ON) */
+      var hintOn = prefs.hints[i] !== false;
+      var hintBtn = document.createElement('button');
+      hintBtn.type = 'button';
+      hintBtn.className = 'cg-hintbtn' + (hintOn ? ' on' : '');
+      hintBtn.setAttribute('data-hint', i);
+      hintBtn.setAttribute('aria-pressed', hintOn ? 'true' : 'false');
+      hintBtn.title = '플레이어 ' + (i+1) + ' — 배치 가능 자리 힌트 ' + (hintOn ? 'ON' : 'OFF');
+      hintBtn.innerHTML = '<span class="ic" aria-hidden="true">🧭</span><span class="lb">자리 힌트</span><span class="sw">' + (hintOn ? 'ON' : 'OFF') + '</span>';
+      (function(pi){
+        hintBtn.addEventListener('click', function(){
+          prefs.hints[pi] = prefs.hints[pi] === false;
+          drawPlayers();
+        });
+      })(i);
+      row.appendChild(hintBtn);
 
       var colors = document.createElement('div');
       colors.className = 'cg-colors';
@@ -2609,6 +2712,9 @@ function renderGame(){
   ui.skip.addEventListener('click', skipMeeple);
   ui.next.addEventListener('click', nextTurn);
   if (ui.discard) ui.discard.addEventListener('click', function(){ discardUnplaceable(); });
+  /* v2.8.3: 상단 「🧭 도우미 표시」 알약 — 누르면 지금 플레이어의 자리 힌트를 즉시 ON/OFF */
+  var hintToggleEl = root.querySelector('#cgHintToggle');
+  if (hintToggleEl) hintToggleEl.addEventListener('click', toggleHint);
 
   /* v2.7: 미플은 「뽑은 타일」 오른쪽의 큼직한 미플 1개를 112px 타일 위로 짧게 끌어 놓는다(드래그만, 탭 배치 없음) */
   ui.drawSide.addEventListener('pointerdown', function(e){
@@ -2618,13 +2724,21 @@ function renderGame(){
     beginMeepleDrag(e);
   });
 
-  ui.plane.addEventListener('click', function(e){
-    if (S && (S.dragMoved || (S.suppressClickUntil && Date.now() < S.suppressClickUntil))) return;
+  /* v2.8.3: 클릭은 보드 전체(.cg-board-wrap)에서 받는다 — 자리 힌트 OFF면 .cg-mark(점선 타일)가 없어 빈 칸 클릭이
+     .cg-plane 이 아니라 .cg-board-wrap 에 닿기 때문. 마커 클릭은 그대로, 빈 칸이면 유효한 칸일 때만 놓는다 */
+  ui.boardWrap.addEventListener('click', function(e){
+    if (!S || S.screen !== 'game') return;
+    if (e.target.closest && e.target.closest('.cg-zoom')) return;
+    if (S.dragMoved || (S.suppressClickUntil && Date.now() < S.suppressClickUntil)) return;
     var mk = e.target.closest ? e.target.closest('.cg-mark') : null;
     if (mk){
       var c = mk.getAttribute('data-cell').split(',');
       placeTile(+c[0], +c[1]);
       return;
+    }
+    if (S.step === 'place' && S.current && !S.current.noPlace && typeof e.clientX === 'number'){
+      var cell = cgCellAtClient(e.clientX, e.clientY);
+      if (cell && legalCells(S.current.typeId, S.rot).indexOf(key(cell.x, cell.y)) >= 0) placeTile(cell.x, cell.y);
     }
   });
 
@@ -2645,6 +2759,17 @@ function updateAll(){
   if (!S || S.screen !== 'game') return;
   updateBoard();
   updatePanel();
+  refreshHintToggle();   /* v2.8.3: 플레이어 차례·되돌리기에도 상단 힌트 알약 표시를 맞춘다 */
+}
+/* v2.8.3: 화면 좌표(클릭 지점) → 보드 칸 좌표 (자리 힌트 OFF일 때 빈 칸 직접 누르기용) */
+function cgCellAtClient(clientX, clientY){
+  if (!S || !ui.boardWrap) return null;
+  var r = ui.boardWrap.getBoundingClientRect();
+  var v = S.view || { tx:0, ty:0, scale:1 };
+  var sc = v.scale || 1;
+  var wx = (clientX - r.left - v.tx) / sc;
+  var wy = (clientY - r.top - v.ty) / sc;
+  return { x: Math.floor(wx / CELL), y: Math.floor(wy / CELL) };
 }
 
 /* =========================================================
@@ -2747,7 +2872,7 @@ function cgAnchorCell(ev, aiR, occupied, used){
 }
 function cgAiFxHTML(aiR){
   if (!aiR || !aiR.events || !aiR.events.length) return '';
-  var under = '', line = '', badges = '';
+  var line = '', badges = '';
   var occupied = {}, used = {};
   (S.meeples || []).forEach(function(m){ occupied[key(m.x, m.y)] = 1; });
   aiR.events.forEach(function(ev){
@@ -2756,8 +2881,7 @@ function cgAiFxHTML(aiR){
     if (!cells.length) return;
     var d = cgCellsBorderPath(cells);
     if (!d) return;
-    under += '<path class="cg-ai-tunder" d="' + d + '"/>';
-    line  += '<path class="cg-ai-tline" d="' + d + '"/>';
+    line  += '<path class="cg-ai-tline" d="' + d + '"/>';   /* v2.8.3: 흰 밑줄(.cg-ai-tunder) 없이 AI 색 한 줄 실선만 */
     var ak = cgAnchorCell(ev, aiR, occupied, used);
     if (!ak) return;
     used[ak] = 1;
@@ -2767,7 +2891,7 @@ function cgAiFxHTML(aiR){
   });
   if (!line) return '';
   /* 테두리(칸 위)와 배지(미플·AI 태그 위, z-index 11)를 층을 나눠 그린다 */
-  return '<svg class="cg-fx cg-ai-fx" id="cgAiFx" xmlns="http://www.w3.org/2000/svg" width="1" height="1" aria-hidden="true">' + under + line + '</svg>' +
+  return '<svg class="cg-fx cg-ai-fx" id="cgAiFx" xmlns="http://www.w3.org/2000/svg" width="1" height="1" aria-hidden="true">' + line + '</svg>' +
     (badges ? '<svg class="cg-fx cg-ai-fx cg-ai-badges" id="cgAiFxBadges" xmlns="http://www.w3.org/2000/svg" width="1" height="1" aria-hidden="true">' + badges + '</svg>' : '');
 }
 function cgAiEventsHTML(evs){
@@ -2799,8 +2923,9 @@ function updateBoard(){
   }
   S.board.forEach(function(t, k){
     var p = k.split(','), x = +p[0], y = +p[1];
-    var isLast = S.lastPlaced && S.lastPlaced.x === x && S.lastPlaced.y === y;
     var isAI = !!(aiR && aiR.x === x && aiR.y === y);   /* v2.8 — AI가 놓은 타일 강조 */
+    /* v2.8.3: AI가 놓은 타일에는 「방금 놓은 타일」 흰 테두리(.last)를 겹치지 않게 해 AI 강조를 한 줄로 유지 */
+    var isLast = !isAI && S.lastPlaced && S.lastPlaced.x === x && S.lastPlaced.y === y;
     /* v2.8.2: 새로 놓은 AI 타일이 점수 영역 테두리 안에 있으면 별도 타일 테두리(.ai-hl)는 빼고 한 줄 테두리만 남긴다(🤖 AI 태그는 유지) */
     var inScore = false;
     if (isAI && aiR.events){
@@ -2811,7 +2936,8 @@ function updateBoard(){
     var aiHl = isAI && !inScore;
     html += '<div class="cg-tile' + (isLast ? ' last' : '') + (aiHl ? ' ai-hl' : '') + '" style="left:' + (x * CELL) + 'px;top:' + (y * CELL) + 'px">' + tileSVG(t.typeId, t.rot) + (isAI ? '<span class="cg-ai-tag">🤖 AI</span>' : '') + '</div>';
   });
-  if (S.step === 'place' && S.current){
+  var showHint = !isAISeat(S.cur) && cgPlayerHint(S.cur);   /* v2.8.3: 플레이어별 자리 힌트 — OFF면 보드 점선·유령 타일을 그리지 않는다 */
+  if (S.step === 'place' && S.current && showHint){
     legal.forEach(function(k){
       var p = k.split(','), x = +p[0], y = +p[1];
       html += '<div class="cg-mark" data-cell="' + k + '" style="left:' + (x * CELL) + 'px;top:' + (y * CELL) + 'px;width:' + CELL + 'px;height:' + CELL + 'px">' +
@@ -3364,6 +3490,12 @@ window.BG_GAMES.carcassonne = {
     computeFeatures: computeFeatures,
     legalCells: legalCells,
     placeTile: placeTile,
+    /* v2.8.3 — 배치 가능 자리 힌트 검증용 */
+    hintOn: cgPlayerHint,
+    setHint: cgSetPlayerHint,
+    hintOwnerIdx: cgHintOwnerIdx,
+    toggleHint: toggleHint,
+    cellAtClient: cgCellAtClient,
     placeMeeple: placeMeeple,
     skipMeeple: skipMeeple,
     nextTurn: nextTurn,

@@ -33,6 +33,8 @@
  *       내 헤더 알약 순서 [볼 N/10] [마스터볼 N] [✨ 진화 N] [점수] · 상대 띠 [볼 · 카드 · ✨ 진화 N · 점수] ·
  *       5열 머리 [볼아이콘 N] [카드 N] · 잡은 포켓몬 각 볼 열은 획득한 순서(idx 오름차순) 그대로 쌓음 ·
  *       오프라인 AI 1인 모드(1인 vs AI · 쉬움/보통/어려움 · 순수 JS 휴리스틱 · 외부 호출 0 · AI 차례 요약 배너 + 내 차례 시작 ➜).
+ * v2.8.2: AI 예약으로 마스터볼을 얻으면 마스터볼 알약(.pk-stat.mas) + 공용 마스터볼 공급처도 같은 AI 색 강조 ·
+ *       AI 행동 강조 테두리 통일(전부 실선 3px · AI 색 · 점선 삭제) · 진화 시 화면 중앙 팝업(이전→진화 후 이미지·이름·+점수, 확인/탭/5초 자동 닫기 · 유한 애니메이션만).
  * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  */
 (function () {
@@ -1290,13 +1292,48 @@
 .bg-pk-bar.ai-ban .msg{font-size:13.5px;font-weight:900;color:#3B2C1C;}
 .pk-btn.ai-go{background:linear-gradient(180deg,#F2B640,#DD8F00);color:#3d2600;border-color:#b97800;box-shadow:0 2px 0 #9a6400;font-size:13.5px;height:32px;padding:0 14px;}
 .pk-btn.ai-go:active{transform:translateY(1px);box-shadow:none;}
-.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:1px;box-shadow:0 0 0 4px rgba(216,57,74,.16),0 2px 0 rgba(120,80,30,.16);}
-.pile-s.ai-hi{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--aihi,#d8394a),0 0 10px rgba(216,57,74,.35);background:#FFF4E0;}
-.pk-card.ai-hi{outline:3px dashed var(--aihi,#d8394a);outline-offset:1px;}
+.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;}
+.pile-s.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;background:#FFF4E0;}
+.pk-card.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;}
 .acard.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;z-index:4;}
 .pk-resc.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;z-index:4;}
-.pk-me .tpill.ai-hi{outline:2.5px solid var(--aihi,#d8394a);outline-offset:1px;}
-.pk-me .pk-stat.tok.ai-hi,.pk-me .pk-stat.evo.ai-hi{box-shadow:0 0 0 2px var(--aihi,#d8394a);}
+.pk-me .tpill.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;}
+.pk-me .pk-stat.tok.ai-hi,.pk-me .pk-stat.evo.ai-hi,.pk-me .pk-stat.mas.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;}
+
+/* ═══════════════════════════════════════════════════════════════════
+   v2.8.2 — AI 행동 강조 테두리 통일(전부 실선 · AI 색 · 3px 두께) ·
+            진화 중앙 팝업(오프라인 CSS/SVG · 유한 애니메이션만, infinite 0)
+   ═══════════════════════════════════════════════════════════════════ */
+.pk-overlay.pk-evo-ov{z-index:60;background:radial-gradient(circle at 50% 44%,rgba(86,52,150,.62) 0%,rgba(14,10,38,.78) 72%);animation:pkEvoFade .22s ease-out 1 both;}
+.pk-evopop{position:relative;width:min(580px,100%);max-height:100%;overflow:hidden;padding:14px 22px 11px;border-radius:24px;border:3px solid #EDB23A;background:linear-gradient(180deg,#FFFEF8 0%,#FFF6DD 58%,#FFE8B2 100%);box-shadow:0 24px 60px rgba(12,8,36,.55),0 0 0 5px rgba(255,255,255,.32),inset 0 2px 0 rgba(255,255,255,.95);text-align:center;cursor:pointer;animation:pkEvoPop .46s cubic-bezier(.2,1.35,.4,1) 1 both;}
+.pk-evo-rays{position:absolute;left:50%;top:47%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,200,70,.34) 0deg 8deg,rgba(255,200,70,0) 8deg 22deg);-webkit-mask-image:radial-gradient(circle,#000 0 26%,rgba(0,0,0,.4) 48%,transparent 68%);mask-image:radial-gradient(circle,#000 0 26%,rgba(0,0,0,.4) 48%,transparent 68%);animation:pkEvoRays 1.5s ease-out 1 both;}
+.pk-evo-kick{position:relative;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 16px;border-radius:999px;background:linear-gradient(180deg,#FFDD6E,#F2A51C);color:#492800;font-size:15px;font-weight:900;letter-spacing:-.2px;box-shadow:0 2px 0 #BE7C08,inset 0 1px 0 rgba(255,255,255,.75);animation:pkEvoPop .5s cubic-bezier(.2,1.5,.4,1) 1 both;}
+.pk-evo-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;}
+.pk-evo-card{position:relative;flex:0 0 164px;display:flex;flex-direction:column;align-items:center;padding:7px 7px 9px;border-radius:16px;border:2.5px solid var(--edark,#9a8a6a);background:linear-gradient(180deg,var(--etop,#888) 0 30%,var(--eb1,#fff) 30%,var(--eb2,#eee) 100%);box-shadow:0 4px 0 rgba(40,30,10,.28);}
+.pk-evo-card.old{opacity:.92;transform:rotate(-2.5deg);}
+.pk-evo-card.neu{transform:scale(1.06);border-color:#E8A21C;box-shadow:0 5px 0 rgba(120,70,0,.32),0 0 0 4px rgba(255,206,80,.55);animation:pkEvoCardNew .55s cubic-bezier(.2,1.5,.4,1) 1 both;}
+.pk-evo-band{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;width:100%;height:24px;padding:0 5px 0 7px;border-radius:8px;background:var(--etop,#888);color:var(--eink,#fff);text-shadow:var(--esh,0 1px 1px rgba(0,0,0,.35));}
+.pk-evo-band .evo-tag{font-size:10.5px;font-weight:900;letter-spacing:-.2px;}
+.pk-evo-band .evo-pv{font-size:12px;font-weight:900;}
+.pk-evo-spr{display:flex;align-items:center;justify-content:center;height:104px;width:100%;}
+.pk-evo-spr img{width:106px;height:106px;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(20,12,40,.22));}
+.pk-evo-card.neu .pk-evo-spr img{animation:pkEvoGlow .8s ease-out 1 both;}
+.pk-evo-nm{max-width:100%;font-size:17px;font-weight:900;color:#2c2012;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pk-evo-arrow{flex:0 0 74px;display:flex;align-items:center;justify-content:center;animation:pkEvoArrow .55s ease-out .12s 1 both;}
+.pk-evo-arrow svg{width:74px;height:54px;display:block;filter:drop-shadow(0 3px 3px rgba(60,36,0,.25));}
+.pk-evo-score{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;}
+.pk-evo-gain{display:inline-flex;align-items:center;height:34px;padding:0 16px;border-radius:999px;background:linear-gradient(180deg,#FF6A3D,#E0341C);color:#fff;font-size:20px;font-weight:900;letter-spacing:-.3px;box-shadow:0 3px 0 #9E1E0B,inset 0 1px 0 rgba(255,255,255,.45);animation:pkEvoGain .6s cubic-bezier(.2,1.6,.4,1) .18s 1 both;}
+.pk-evo-gain.zero{background:linear-gradient(180deg,#9AA7BE,#6E7C96);box-shadow:0 3px 0 #4E5A72;}
+.pk-evo-tot{font-size:13.5px;font-weight:900;color:#6B4A12;}
+.pk-evopop .pk-evo-ok{position:relative;display:inline-flex;margin-top:10px;min-width:128px;height:34px;font-size:14.5px;font-weight:900;}
+.pk-evo-hint{position:relative;margin-top:5px;font-size:10.5px;font-weight:800;color:#8A7048;}
+@keyframes pkEvoFade{0%{opacity:0}100%{opacity:1}}
+@keyframes pkEvoPop{0%{opacity:0;transform:translateY(16px) scale(.82)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes pkEvoCardNew{0%{opacity:0;transform:scale(.72) rotate(3deg)}100%{opacity:1;transform:scale(1.06) rotate(0)}}
+@keyframes pkEvoGlow{0%{filter:brightness(2.4) drop-shadow(0 0 0 rgba(255,214,90,0))}55%{filter:brightness(1.25) drop-shadow(0 0 16px rgba(255,206,80,.95))}100%{filter:brightness(1) drop-shadow(0 4px 4px rgba(20,12,40,.22))}}
+@keyframes pkEvoArrow{0%{opacity:.15;transform:translateX(-14px)}60%{opacity:1;transform:translateX(3px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes pkEvoGain{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
+@keyframes pkEvoRays{0%{opacity:0;transform:rotate(-18deg) scale(.72)}45%{opacity:1}100%{opacity:.8;transform:rotate(8deg) scale(1)}}
 `;
 
   function injectCss() {
@@ -1312,6 +1349,7 @@
   var S = null;
   var els = null;
   var toastTimer = null;
+  var evoPopTimer = null;   /* v2.8.2 — 진화 중앙 팝업 자동 닫기 타이머 */
   var PLAYER_HUES = ['#2a63e0', '#d8394a', '#1f9d63', '#b26a00'];
   var PALETTE = ['#2a63e0', '#d8394a', '#1f9d63', '#b26a00', '#7a3fa8', '#0e8f9e', '#d6338c', '#8a7354'];
   var RULE_KEYS = ['showCatch', 'showMaster', 'showEvo'];
@@ -1331,7 +1369,8 @@
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
       evoOptions: null, evoPick: null, evoUsed: null, endTrigger: null, endNotice: false, rank: null, turn: 1, overDismissed: false, viewP: null, history: [],
       first: 0,  // v2.4 — 선 플레이어 index(항상 시작 인원 0) · 선 배지 표시·저장
-      vsAI: null, aiLevel: 'normal', aiBanner: null, aiHi: null   // v2.8 — 오프라인 AI 1인 모드(vsAI: 'easy'|'normal'|'hard'|null)
+      vsAI: null, aiLevel: 'normal', aiBanner: null, aiHi: null,   // v2.8 — 오프라인 AI 1인 모드(vsAI: 'easy'|'normal'|'hard'|null)
+      evoPopup: null   // v2.8.2 — 진화 중앙 팝업(이전 → 진화 후 · +점수)
     };
   }
 
@@ -1358,6 +1397,7 @@
     if (s.aiLevel !== 'easy' && s.aiLevel !== 'normal' && s.aiLevel !== 'hard') s.aiLevel = s.aiLevel || 'normal';
     if (s.aiBanner === undefined) s.aiBanner = null;
     if (s.aiHi === undefined) s.aiHi = null;
+    if (s.evoPopup === undefined) s.evoPopup = null;   // v2.8.2 — 구 세이브 호환
     if (s.stage === 'evo') { s.stage = 'end'; s.evoOptions = null; s.evoPick = null; }   // v2.5 — 자동 진화 팝업 단계 삭제(구 세이브 호환)
     return s;
   }
@@ -1667,9 +1707,10 @@
     S.evoUsed = S.turn;                 // 규칙서: 한 차례에 조건을 만족한 포켓몬 1마리만 진화
     var evoMsg = '✨ ' + oldCard.name + ' → ' + newCard.name + ' 진화! (+' + (newCard.pv - oldCard.pv) + '점)';
     S.msg = evoMsg;
+    /* v2.8.2 — 진화 중앙 팝업(이전 포켓몬 → 진화 후 포켓몬 · +점수). 확인 · 화면 탭 · 5초 뒤 자동 닫기 */
+    S.evoPopup = { pi: S.cur, oldId: oldId, newId: newId, gain: newCard.pv - oldCard.pv, score: scoreOf(p) };
     if (S.stage === 'end') finishTurnStage();   // 18점 트리거 확인
-    else save();
-    toast(evoMsg);                      // 토스트 안내 + 바로 아래 '↩ 되돌리기' 지원
+    else { save(); render(); }
   }
 
   function finishTurnStage() {
@@ -1702,6 +1743,7 @@
       if (S.cur === roundLast || next === S.endTrigger) { computeRank(); S.stage = 'over'; save(); render(); return; }
     }
     S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.evoOptions = null; S.evoPick = null; S.evoUsed = null; S.overDismissed = false; S.viewP = null;
+    S.evoPopup = null;
     S.turn++;
     S.msg = '행동 하나를 선택하세요 — 볼 받기 / 포켓몬 예약 / 포켓몬 잡기';
     S.aiBanner = null; S.aiHi = null;                 // v2.8 — 지난 AI 요약 배너 내림
@@ -2068,7 +2110,7 @@
   /* ---- 상태 변경(순수) ---- */
   function aiApply(st, pi, act) {
     var p = st.players[pi];
-    var info = { hi: { bank: [], open: [], reserved: [], caught: [], tok: false, evo: false, discard: [] }, text: '' };
+    var info = { hi: { bank: [], open: [], reserved: [], caught: [], tok: false, evo: false, master: false, discard: [] }, text: '' };
     if (act.type === 'buy') {
       var id = null;
       if (act.where === 'open') id = st.open[act.tier][act.idx];
@@ -2077,6 +2119,7 @@
       var card = CARDS[id], pay = canPay(p, card);
       BALLS.forEach(function (c) { p.tokens[c] -= pay[c]; st.bank[c] += pay[c]; });
       p.tokens.master -= pay.master; st.bank.master += pay.master;
+      if (pay.master > 0) info.hi.master = true;   /* v2.8.2 — 마스터볼 개수가 바뀌면 마스터볼 알약도 강조 */
       if (act.where === 'open') st.open[act.tier][act.idx] = st.decks[act.tier].length ? st.decks[act.tier].shift() : null;
       else if (act.where === 'special') { var pile = st[act.tier]; pile.top = pile.deck.length ? pile.deck.shift() : null; }
       else p.reserved.splice(act.idx, 1);
@@ -2100,7 +2143,8 @@
       if (st.bank.master > 0) { st.bank.master--; p.tokens.master++; gotM = true; }
       info.hi.open.push({ tier: act.tier, idx: act.idx, kind: 'reserve' });
       info.hi.reserved.push(p.reserved.length - 1);
-      if (gotM) info.hi.tok = true;
+      /* v2.8.2 — 예약으로 마스터볼을 받았으면 마스터볼 알약 + 공용 마스터볼 공급처도 AI 색으로 강조 */
+      if (gotM) { info.hi.tok = true; info.hi.master = true; info.hi.bank.push('master'); }
       info.text = '예약: ' + CARDS[id2].name + (gotM ? ' (+ 마스터볼 1개)' : '');
     } else if (act.type === 'reserveDeck') {
       var id3 = st.decks[act.tier].shift();
@@ -2108,7 +2152,7 @@
       var gotM2 = false;
       if (st.bank.master > 0) { st.bank.master--; p.tokens.master++; gotM2 = true; }
       info.hi.reserved.push(p.reserved.length - 1);
-      if (gotM2) info.hi.tok = true;
+      if (gotM2) { info.hi.tok = true; info.hi.master = true; info.hi.bank.push('master'); }
       info.text = act.tier + '단계 덱 맨 위 예약' + (gotM2 ? ' (+ 마스터볼 1개)' : '');
     }
     return info;
@@ -2381,6 +2425,7 @@
   function runAITurn() {
     if (!S || S.screen !== 'play' || !S.vsAI || S.cur !== aiIdx()) return;
     var lv = S.vsAI, pi = aiIdx();
+    S.evoPopup = null;   /* v2.8.2 — 지난 진화 팝업 내림(이번 차례에 진화하면 아래에서 다시 채운다) */
     var rnd = makeRng(((Date.now() & 0x7fffffff) ^ (S.turn * 2654435761)) >>> 0);
     var act = aiDecide(S, pi, lv, rnd);
     if (!act) { S.stage = 'end'; S.aiBanner = { text: '할 수 있는 행동이 없어 차례를 넘겼어요' }; S.aiHi = {}; save(); render(); return; }
@@ -2400,6 +2445,8 @@
     if (evoC) {
       var ev = aiApplyEvolve(S, pi, evoC);
       hi.caught.push(ev.ci); hi.evo = true;
+      /* v2.8.2 — AI 진화도 중앙 팝업으로 보여 준다 */
+      S.evoPopup = { pi: pi, oldId: ev.old.id, newId: ev.neu.id, gain: ev.neu.pv - ev.old.pv, score: scoreOf(p) };
       parts.push('✨ ' + ev.old.name + ' → ' + ev.neu.name + ' 진화 (+' + (ev.neu.pv - ev.old.pv) + '점)');
     }
     if (S.endTrigger === null && scoreOf(p) >= 18) {
@@ -2447,9 +2494,10 @@
     root.classList.toggle('is-setup', S.screen === 'setup');
     root.classList.toggle('has-hdr', !!(window.BG_APP && typeof window.BG_APP.headerHTML === 'function'));
     try { root.style.setProperty('--aihi', (S.vsAI && S.colors && S.colors[1]) || '#d8394a'); } catch (e) { }   // v2.8 — AI 강조색
-    if (S.screen === 'setup') { root.innerHTML = renderSetup(); return; }
+    if (S.screen === 'setup') { clearEvoPopTimer(); root.innerHTML = renderSetup(); return; }
     if (S.stage === 'over' && !S.rank) computeRank();
     root.innerHTML = renderPlay();
+    if (S.evoPopup) scheduleEvoPopAutoClose(); else clearEvoPopTimer();
   }
 
   /* ================= v2.4 — 헤더(몬스터볼 아이콘 · 도우미 표시 요약 버튼 + 플레이어별 팝오버) · 선 배지 ================= */
@@ -2940,7 +2988,7 @@
       '<span class="pk-mstats">' +
         /* v2.8 — 알약 순서 통일: [볼 N/10] [마스터볼 N] [✨ 진화 N] [점수] */
         '<span class="pk-stat tok' + (ahi && ahi.tok ? ' ai-hi' : '') + '" title="내 볼 합계(마스터볼 포함) ' + vtt + '/10"><span class="lb">볼</span><b>' + vtt + '</b><i>/10</i></span>' +
-        '<span class="pk-stat mas" title="마스터볼 ' + (vp.tokens.master || 0) + '개">' + ballSvg('master', 17) + '<span class="lb">마스터볼</span><b>' + (vp.tokens.master || 0) + '</b></span>' +
+        '<span class="pk-stat mas' + (ahi && ahi.master ? ' ai-hi' : '') + '" title="마스터볼 ' + (vp.tokens.master || 0) + '개">' + ballSvg('master', 17) + '<span class="lb">마스터볼</span><b>' + (vp.tokens.master || 0) + '</b></span>' +
         '<span class="pk-stat evo' + (ahi && ahi.evo ? ' ai-hi' : '') + '" title="진화한 횟수(진화 전 뒤집어 보관한 카드)"><span class="evi">✨</span><span class="lb">진화</span><b>' + vp.evolved.length + '</b></span>' +
       '</span>' +
       '<span class="mscore' + (vsc >= 18 ? ' win' : '') + '" data-score="' + viewIdx + '">' + vsc + '점</span></div>';
@@ -3007,6 +3055,7 @@
 
     if (S.endNotice && S.endTrigger !== null && (S.stage === 'end' || S.stage === 'action')) h += renderEndNotice();   // v2.6 — 18점 첫 달성 1회성 알림
     if (S.stage === 'over' && S.rank && !S.overDismissed) h += renderOver();
+    if (S.evoPopup) h += renderEvoPopup();   // v2.8.2 — 진화 중앙 팝업(가장 위 — 18점 알림 위에 뜬다)
     if (S.toastMsg) h += '<div class="pk-toast">' + esc(S.toastMsg) + '</div>';
     return h;
   }
@@ -3160,6 +3209,60 @@
     return h;
   }
 
+  /* ================= v2.8.2 — 진화 중앙 팝업 =================
+     이전 포켓몬 이미지·이름 → 진화 화살표 → 진화 후 포켓몬 이미지·이름 · +점수 · 총점.
+     확인 버튼 / 화면 아무 곳이나 탭 / 5초 뒤 자동으로 닫힌다. 오프라인 CSS·SVG · 유한 애니메이션만. */
+  var EVO_POP_MS = 5000;
+  function clearEvoPopTimer() { if (evoPopTimer) { clearTimeout(evoPopTimer); evoPopTimer = null; } }
+  function scheduleEvoPopAutoClose() {
+    if (!S || !S.evoPopup) { clearEvoPopTimer(); return; }
+    if (evoPopTimer) return;   /* 이미 예약됨 — 다시 그려도 닫힘 시각은 그대로 */
+    var token = S.evoPopup;
+    evoPopTimer = setTimeout(function () {
+      evoPopTimer = null;
+      if (S && S.screen === 'play' && S.evoPopup === token) { S.evoPopup = null; save(); render(); }
+    }, EVO_POP_MS);
+  }
+  function closeEvoPopup() {
+    clearEvoPopTimer();
+    if (!S || !S.evoPopup) return;
+    S.evoPopup = null; save(); render();
+  }
+  function renderEvoPopup() {
+    var ep = S.evoPopup; if (!ep) return '';
+    var oc = CARDS[ep.oldId], nc = CARDS[ep.newId];
+    if (!oc || !nc) return '';
+    var pl = (S.players && S.players[ep.pi]) || null;
+    var gain = (ep.gain != null) ? ep.gain : ((nc.pv || 0) - (oc.pv || 0));
+    var tot = (ep.score != null) ? ep.score : (pl ? scoreOf(pl) : (nc.pv || 0));
+    var gainTxt = (gain > 0 ? '+' : '') + gain + '점';
+    function cardBlock(c, cls, tag) {
+      var th = BALL_THEME[c.bonus] || {};
+      var st = '--etop:' + (th.top || '#888') + ';--edark:' + (th.dark || '#555') + ';--eb1:' + (th.body1 || '#fff') + ';--eb2:' + (th.body2 || '#eee') + ';--eink:' + (th.ink || '#fff') + (th.shadow ? ';--esh:' + th.shadow : '');
+      return '<div class="pk-evo-card ' + cls + '" style="' + st + '">' +
+        '<div class="pk-evo-band"><span class="evo-tag">' + tag + '</span><span class="evo-pv">' + (c.pv || 0) + '점</span></div>' +
+        '<div class="pk-evo-spr">' + spriteImg(c.dex, '', c.name) + '</div>' +
+        '<div class="pk-evo-nm">' + nameHtml(c.name) + '</div></div>';
+    }
+    var arrowSvg = '<svg viewBox="0 0 74 54" aria-hidden="true">' +
+      '<circle cx="37" cy="27" r="24" fill="#FFF9E4" stroke="#E7AE2E" stroke-width="2.5"/>' +
+      '<path d="M19.5 27H51M51 27L40.5 16.5M51 27L40.5 37.5" fill="none" stroke="#E88B00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M64 6l2 4.8 4.8 2-4.8 2-2 4.8-2-4.8-4.8-2 4.8-2z" fill="#FFC93D"/></svg>';
+    var who = pl ? esc(pl.name) : '';
+    return '<div class="pk-overlay pk-evo-ov" data-act="closeEvoPop">' +
+      '<div class="pk-evopop" role="dialog" aria-modal="true" aria-label="진화" data-act="closeEvoPop">' +
+        '<div class="pk-evo-rays" aria-hidden="true"></div>' +
+        '<span class="pk-evo-kick">✨ 진화 성공! ✨</span>' +
+        '<div class="pk-evo-stage">' + cardBlock(oc, 'old', '진화 전') +
+          '<div class="pk-evo-arrow" aria-hidden="true">' + arrowSvg + '</div>' +
+          cardBlock(nc, 'neu', '진화 후') + '</div>' +
+        '<div class="pk-evo-score"><span class="pk-evo-gain' + (gain > 0 ? '' : ' zero') + '">' + gainTxt + '</span>' +
+          '<span class="pk-evo-tot">' + who + ' · 총 ' + tot + '점</span></div>' +
+        '<button type="button" class="pk-btn primary pk-evo-ok" data-act="closeEvoPop">확인</button>' +
+        '<div class="pk-evo-hint">화면을 누르면 바로 닫혀요 · 5초 뒤 자동으로 닫혀요</div>' +
+      '</div></div>';
+  }
+
   /* ================= 이벤트 ================= */
   function pickTrainer(pi, ti) {
     if (pi >= S.n) return;
@@ -3277,6 +3380,8 @@
       return;
     }
     if (!S || S.screen !== 'play') return;
+    /* v2.8.2 — 진화 중앙 팝업: 확인 버튼·화면 탭으로 즉시 닫기 */
+    if (act === 'closeEvoPop') { closeEvoPopup(); return; }
     /* v2.6 — 진화 대상 직접 선택 중에 다른 동작을 누르면 선택 상태만 해제하고 그 동작을 그대로 진행 */
     if (S.evoPick && act !== 'evoPickTgt' && act !== 'cancelEvoPick') S.evoPick = null;
     if (act === 'pile') { clickPile(el.getAttribute('data-color')); return; }

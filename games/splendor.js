@@ -4,6 +4,8 @@
  * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  * v2.0: 통일 1줄 헤더 · 따뜻한 카드형 설정 화면 · 구매 가능 강조 · 현재 플레이어 상황판 + 상대 요약 칩 ·
  *       보석(원형)/카드(사각) 구분 · 예약 카드 확대 · 보석 10개 초과 시 두 가지 선택 · 귀족 방문 잔류 수정 · 전 상황 되돌리기.
+ * v2.8.2: 도우미 표시(구매·황금·귀족)는 헤더 요약과 같은 주인(helperOwnerIdx — AI 차례에는 사람 설정)의 규칙을 따르고,
+ *       귀족 OFF면 조건을 채운 귀족 타일이어도 테두리 강조(qualready·호버 금색 링)·방문 가능 배지를 완전히 표시하지 않는다(직접 터치 방문은 유지).
  */
 (function () {
   'use strict';
@@ -672,8 +674,8 @@
 .sp-noble.visited .nqual{display:none;}
 .sp-noble .nwho{position:absolute;right:3px;top:3px;font-size:8.5px;font-weight:900;border-radius:999px;padding:0 5px;line-height:14px;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);}
 .sp-noble.manual{cursor:pointer;}
-.sp-noble.manual:hover{filter:brightness(1.04);box-shadow:0 0 0 2px #FFD257,0 2px 0 #d9b855;}
-.sp-noble.manual.qualready{border-color:#C98A2E;}
+/* v2.8.2 — 귀족 OFF: 직접 터치용 버튼이지만 테두리 강조(호버 금색 링·qualready)는 전혀 표시하지 않는다 */
+.sp-noble.manual:hover{filter:brightness(1.04);}
 .sp-noble-pick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
 .sp-visit-card{display:flex;align-items:center;gap:12px;padding:4px 2px 8px;}
 .sp-visit-card .vc-art{flex:0 0 auto;filter:drop-shadow(0 2px 3px rgba(90,60,10,.3));}
@@ -742,7 +744,7 @@
 .sp-noble.visited .nart{filter:grayscale(1) brightness(.92);opacity:.55;}
 .sp-noble.visited .ninfo{filter:grayscale(1);opacity:.72;}
 .sp-noble.manual{padding:0;cursor:pointer;}
-.sp-noble.manual:hover{filter:brightness(1.04);box-shadow:0 0 0 2px #FFD257,0 2px 0 #d9b855;}
+.sp-noble.manual:hover{filter:brightness(1.04);}
 
 /* 덱 타일 — 실물 스타일 유화 뒷면 위에 단계·남은 장수·금색 점·예약만 깔끔하게 */
 .sp-deck{overflow:hidden;padding:0 2px;gap:0;border:1.5px solid #17305e;isolation:isolate;}
@@ -1639,8 +1641,9 @@
   function nobleTileHtml(nid, p, artSize) {
     var n = nobleById(nid);
     var owner = (S.nobleOwner && S.nobleOwner[nid] != null) ? S.nobleOwner[nid] : null;
-    var autoN = !(p && p.rules && p.rules.autoNoble === false);
-    var q = (owner == null) && autoN && nobleQual(p, n);
+    var autoN = normRules(p && p.rules).autoNoble !== false;
+    /* v2.8.2 — 귀족 OFF면 테두리 강조·배지 없음 / AI 차례(aiWait)에는 사람 힌트를 띄우지 않는다 */
+    var q = (owner == null) && autoN && S.stage !== 'aiWait' && nobleQual(p, n);
     var idx = parseInt(nid.slice(1), 10);
     var inner = '<img class="nart" src="' + nobleArtUrl(idx) + '" alt="" decoding="sync" draggable="false">' +
       '<div class="ninfo"><div class="npts">3<small>점</small></div><div class="nreq">' +
@@ -1653,7 +1656,8 @@
         '<span class="nwho" style="background:' + playerColor(owner) + '">방문 · ' + esc(S.players[owner].name) + '</span></div>';
     }
     if (!autoN) {
-      return '<button type="button" class="sp-noble manual' + (nobleQual(p, n) ? ' qualready' : '') + '" data-act="claimNoble" data-nid="' + nid + '" title="내 차례에 조건을 채웠으면 눌러서 귀족 방문 받기">' + inner + '</button>';
+      /* v2.8.2 — 귀족 OFF: 올 수 있는 귀족이어도 테두리 강조(qualready)를 완전히 숨긴다. 직접 터치해 챙기는 동작은 그대로 */
+      return '<button type="button" class="sp-noble manual" data-act="claimNoble" data-nid="' + nid + '" title="내 차례에 조건을 채웠으면 눌러서 귀족 방문 받기">' + inner + '</button>';
     }
     return '<div class="sp-noble' + (q ? ' qual' : '') + '" data-noble="' + nid + '">' + inner +
       (q ? '<span class="nqual">방문 가능</span>' : '') + '</div>';
@@ -1666,7 +1670,10 @@
 
   function renderPlay() {
     var p = curPlayer();
-    var pr = normRules(p.rules);
+    /* v2.8.2 — 도우미 표시(구매·황금·귀족)는 헤더 요약과 같은 주인(helperOwnerIdx: AI 차례에는 사람 설정)의 규칙을 따른다 */
+    var hOwner = helperOwnerIdx();
+    var hp = (S.players && S.players[hOwner]) || p;
+    var pr = playPlayerRules(hOwner);
     /* v2.8.1 — AI 차례 결과(aiWait) 동안 AI가 건드린 모든 영역 강조에 쓸 결과값 */
     var aiRes = (S.stage === 'aiWait' && S.aiResult) ? S.aiResult : null;
     var aiDisc = (aiRes && aiRes.discarded) ? aiRes.discarded : null;
@@ -1676,7 +1683,7 @@
     h += '<div class="bg-sp-board">';
     /* v2.4: 앞의 '귀족' 네모 제거 — 그 폭만큼 귀족 타일이 넓어짐 */
     h += '<div class="bg-sp-nobles">';
-    S.nobles.forEach(function (nid) { h += nobleTileHtml(nid, p, 46); });
+    S.nobles.forEach(function (nid) { h += nobleTileHtml(nid, hp, 46); });
     h += '</div>';
 
     [3, 2, 1].forEach(function (lvl) {

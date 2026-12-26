@@ -1,10 +1,11 @@
-/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.8.1 (Ticket to Ride: Europe) — 독립 게임 모듈
+/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.8.2 (Ticket to Ride: Europe) — 독립 게임 모듈
  * window.BG_GAMES['ttr-europe'] = { id, title, icon, manual, mount(container,{onHome,openManual,onNewGame}), newGame(), _debug }
  * 실물 게임판 사진(2026-12-25) 그대로: 47개 도시 · 101개 노선(도시 쌍 90 + 이중 노선 11쌍) · 목적지 46장(장거리 6 + 일반 40).
  * v2.8: 지도 전수 정리(라벨 반경 16.5~34px 최적화 · 노선 trim/bow 조정 · 브레스트↔팜플로나 육지 경유 · 기차역 오프셋)
  *       + 상황판 테두리 통일(2.5px + 2px 옅은 링) + 오프라인 AI 1인 모드(쉬움·보통·어려움)
  * v2.8.1: 1인 vs AI 설정 배치(AI 색 원=플레이어 1과 같은 세로줄 · 난이도 버튼=AI 행 오른쪽) + AI 색 충돌 자동 교체
  *         + AI 행동 영역 테두리 강조(노선·뽑은 카드 자리·기차역·목적지 덱)
+ * v2.8.2: 곡선(bow/via) 페리 노선(로마–팔레르모·브린디시–아테네·아테네–이즈미르)에도 기관차 칸 그림 누락 복구
  * 아이패드 가로 1180×690(자체 1줄 헤더 포함, 스크롤 0). 진행 자동 저장 키: ttr_europe_save_v1
  */
 (function () {
@@ -1922,14 +1923,21 @@
     if (routeCurved(r)) {
       var cg = curveGeom(r);
       var o = '<g class="' + cls + '" data-ri="' + ri + '" data-c="' + r.color + '">';
-      cg.cells.forEach(function (cell) {
+      cg.cells.forEach(function (cell, ci) {
         var sl = cell.len;
         o += '<g transform="translate(' + cell.cx.toFixed(2) + ',' + cell.cy.toFixed(2) + ') rotate(' + cell.ang.toFixed(2) + ')">';
         o += '<rect class="rt-hit" x="' + (-sl / 2 - 7).toFixed(2) + '" y="' + (-h / 2 - 7) + '" width="' + (sl + 14).toFixed(2) + '" height="' + (h + 14) + '" rx="12"/>';
         o += '<rect class="rt-hl" x="' + (-sl / 2 - 5).toFixed(2) + '" y="' + (-h / 2 - 5) + '" width="' + (sl + 10).toFixed(2) + '" height="' + (h + 10) + '" rx="14"/>';
         if (r.tunnel) o += '<rect class="tunnel-halo" x="' + (-sl / 2 - 8).toFixed(2) + '" y="' + (-h / 2 - 8) + '" width="' + (sl + 16).toFixed(2) + '" height="' + (h + 16) + '" rx="18" fill="none" stroke="#7A5C38" stroke-width="4.4" stroke-dasharray="14 10" stroke-linecap="round" opacity=".82"/>';
-        o += '<rect x="' + (-sl / 2).toFixed(2) + '" y="' + (-h / 2) + '" width="' + sl.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
-        if (hlOp > 0) o += '<rect x="' + (-sl / 2 + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, sl - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + hlOp + '"/>';
+        if (r.ferry && ci >= r.n - r.ferry) {
+          /* v2.8.2 — 곡선 페리 노선의 기관차 칸도 회색 바탕 + 기관차 그림으로 통일(직선 노선과 같은 규칙) */
+          var fsc = Math.min(1.05, sl / 52);
+          o += '<rect x="' + (-sl / 2).toFixed(2) + '" y="' + (-h / 2) + '" width="' + sl.toFixed(2) + '" height="' + h + '" rx="7.5" fill="#C4C7CE" stroke="#7A818D" stroke-width="3" stroke-dasharray="6 4"/>';
+          o += locoIco(0, -0.6, fsc);
+        } else {
+          o += '<rect x="' + (-sl / 2).toFixed(2) + '" y="' + (-h / 2) + '" width="' + sl.toFixed(2) + '" height="' + h + '" rx="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dashAttr + '/>';
+          if (hlOp > 0) o += '<rect x="' + (-sl / 2 + 3).toFixed(2) + '" y="' + (-h / 2 + 3.2) + '" width="' + Math.max(2, sl - 6).toFixed(2) + '" height="4.6" rx="2.3" fill="#fff" opacity="' + hlOp + '"/>';
+        }
         o += '</g>';
       });
       o += '</g>';

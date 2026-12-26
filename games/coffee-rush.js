@@ -341,7 +341,7 @@
       turn: null,
       finalSeat: null,
       ai: vsAI ? { seat: 1, level: CFG.aiLevel || 'normal' } : null,   // v2.8: AI 1인 모드 정보
-      aiPending: false,          // v2.8: AI 차례 — 「차례 넘기기 ➜」 대기
+      aiPending: false,          // v2.8.2: 사용 안 함 (AI 차례는 「시간의 흐름」 뒤 자동 진행) — 이전 저장 호환용 필드
       aiReport: null,            // v2.8: AI 차례 내역(요약·보드 강조) — 「내 차례 시작 ➜」 대기
       aiPlaceHi: null,           // v2.8: AI 초기 배치 강조 { r, c, ing, cup }
       history: []
@@ -481,6 +481,10 @@
     if (S.ai && S.phase === 'place' && S.placement.pos < S.placement.order.length && S.placement.order[S.placement.pos] === S.ai.seat && !S.placement.pending) {
       aiPlaceAdvance();
       return;
+    }
+    /* v2.8.2: 되돌린 상태가 AI 차례이면(예전 저장·기록 호환) 이어서 AI가 플레이한다 */
+    if (S.ai && S.phase === 'play' && S.current === S.ai.seat && !S.aiReport) {
+      if (aiAutoAdvance()) return;
     }
     render();
   }
@@ -660,6 +664,39 @@
     render();
   }
 
+  /* ---------- v2.8.2: 모은 재료 버리기 (재료 담기 3단계) ----------
+     컵에 다 담지 않아도 모은 재료를 공급처로 돌려보내고 바로 주문 처리(4단계)로 갈 수 있다. */
+  function discardOneCollected(ing) {
+    var t = S.turn;
+    if (S.phase !== 'play' || !t) return;
+    if (t.step !== 3) return;
+    if (!(t.collected[ing] > 0)) return;
+    pushUndo();
+    t.collected[ing]--;
+    if (t.collected[ing] <= 0) delete t.collected[ing];
+    if (t.selectedIng === ing) t.selectedIng = null;
+    var left = collectedCount();
+    if (left === 0) {
+      t.step = 4;
+      flash('🗑 ' + ING[ing].name + '을(를) 버렸어요 — 모은 재료가 없어 주문 처리 단계로 넘어가요');
+    } else {
+      flash('🗑 ' + ING[ing].name + ' 1개를 버렸어요 (남은 재료 ' + left + '개)');
+    }
+    render();
+  }
+  function discardAllCollected() {
+    var t = S.turn;
+    if (S.phase !== 'play' || !t) return;
+    if (t.step !== 3) return;
+    var left = collectedCount();
+    if (left === 0) { flash('버릴 재료가 없어요'); render(); return; }
+    pushUndo();
+    t.collected = {}; t.selectedIng = null;
+    t.step = 4;
+    flash('🗑 모은 재료 ' + left + '개를 모두 버렸어요 — 주문 처리 단계로 넘어가요');
+    render();
+  }
+
 
   /* ---------- 주문 처리 ---------- */
   function matchingCups(p, card) {
@@ -714,6 +751,8 @@
     if (!S || !S.endNotice) return;
     S.endNotice = null;
     pickCup = null;
+    /* v2.8.2: 종료 알림을 확인했더니 AI 차례이면 이어서 AI가 플레이한다 */
+    if (aiAutoAdvance()) return;
     render();
   }
 
@@ -781,10 +820,12 @@
       S.current = (S.current + 1) % S.n;
       startTurn();
       msgs.unshift('🕒 시간의 흐름 — 이제 ' + S.players[S.current].name + ' 차례!');
-      /* v2.8: 다음 차례가 AI면 바로 진행하지 않고 「차례 넘기기 ➜」 버튼을 기다린다 */
+      /* v2.8.2: AI 대전 — 다음이 AI 차례면 「차례 넘기기」 없이 바로 AI가 플레이하고 결과를 보여 준다 */
       if (S.ai && S.current === S.ai.seat) {
-        S.aiPending = true;
-        msgs.push('🤖 AI 차례 — 「차례 넘기기 ➜」를 누르면 AI가 진행해요');
+        flash(msgs.join(' · '));
+        if (aiAutoAdvance()) return;   /* runAiTurn 이 AI 결과 화면까지 render 한다 */
+        render();
+        return;
       }
       flash(msgs.join(' · '));
     }
@@ -1248,18 +1289,26 @@
     addToCup(cupIdx);
   }
 
+  /* v2.8.2 — AI 차례 자동 진행: 사람이 「시간의 흐름」을 누르면 곧바로 AI가 플레이한다.
+     종료 알림 같은 팝업이 떠 있으면 팝업을 확인한 뒤(confirmEndNotice 등) 이어서 부른다. */
+  function aiAutoAdvance() {
+    if (!S || !S.ai || S.phase !== 'play') return false;
+    if (S.current !== S.ai.seat || S.aiReport || aiRunning) return false;
+    if (S.endNotice || S.openReady || S.cookieNotice) return false;
+    runAiTurn();
+    return true;
+  }
+
   /* AI 차례 실행 — 업그레이드 → 이동 → 담기 → 주문 처리 → 시간의 흐름, 그리고 보드 강조 + 한 줄 요약 */
   function runAiTurn() {
     if (!S || !S.ai || S.phase !== 'play') return;
-    if (S.current !== S.ai.seat || !S.aiPending) return;
+    if (S.current !== S.ai.seat || S.aiReport || aiRunning) return;
     if (S.endNotice || S.openReady || S.cookieNotice) return;
     var p = S.players[S.ai.seat];
     var human = S.players[(S.ai.seat + 1) % S.n];
     var lv = S.ai.level || 'normal';
 
-    /* 되돌리기 1칸 = AI 차례 시작 직전(「차례 넘기기 ➜」 대기 상태) */
-    S.history.push(cloneState(S));
-    if (S.history.length > 120) S.history.shift();
+    /* v2.8.2: 되돌리기 1칸 = 사람이 「시간의 흐름」을 누르기 직전(내 차례) 상태 — doTimeFlow 가 이미 쌓은 기록을 그대로 쓴다 */
     S.aiPending = false;
     S.aiReport = null;
     S.aiPlaceHi = null;
@@ -1357,11 +1406,29 @@
         completed: rep.completed, activated: rep.activated, activatedId: rep.activatedId,
         cupLines: rep.cupLines, rush: rep.rush, rushUids: rep.rushUids
       };
-      flash('🤖 ' + p.name + ' 차례 완료 — 내역을 확인한 뒤 「내 차례 시작 ➜」를 누르면 내 차례가 시작돼요');
+      flash('🤖 ' + p.name + ' 차례 완료 — 내역을 확인한 뒤 「내 차례 시작 ➜」를 누르거나 바로 조작하세요');
     } else {
       S.aiReport = null;
     }
     render();
+  }
+
+  /* v2.8.2 — AI 결과 강조(보드 이동 경로·컵·완성 주문·쇄도 주문 카드)를 모두 지운다.
+     내 차례의 첫 조작(게임말 터치·이동·업그레이드·재료 담기 등) 순간에 부른다. */
+  function clearAiResultHi() {
+    if (!S) return false;
+    var had = false;
+    if (S.aiReport) { S.aiReport = null; had = true; }
+    if (S.rushHi) { S.rushHi = null; had = true; }
+    return had;
+  }
+
+  /* v2.8.2 — AI 결과를 보는 중이어도 내 차례의 첫 조작이면 강조를 즉시 지운다.
+     지금 누른 조작이 실제로 사람의 차례 행동인지 판단한다. */
+  function isHumanTurnAction(act) {
+    return act === 'skip1' || act === 'activate' || act === 'cookie' || act === 'jump' ||
+      act === 'chip' || act === 'cupclick' || act === 'emptycup' || act === 'processcard' ||
+      act === 'process' || act === 'timeflow' || act === 'discardone' || act === 'discardall';
   }
 
   /* ---------- 점수 계산 (겨울 버전) ---------- */
@@ -1601,6 +1668,13 @@
           }
         }
 
+        /* v2.8.2 — 내 말이 현재 올라가 있는 칸: 플레이어 색 굵은 테두리로 선명하게 (내 차례 동안) */
+        if (!isPlace && S.phase === 'play' && !S.aiReport && !(S.ai && S.current === aiSeatNow)) {
+          for (var mi = 0; mi < cur.pawns.length; mi++) {
+            if (cur.pawns[mi].r === r && cur.pawns[mi].c === c) { cls += ' cr-mine pc' + cur.color; break; }
+          }
+        }
+
         if (aiPathMap[r + '-' + c]) cls += ' cr-aipath';
         if (aiEndKey === r + '-' + c) cls += ' cr-aiend';
         if (aiPlaceKey === r + '-' + c) cls += ' cr-aiplace';
@@ -1673,17 +1747,7 @@
         '</div>';
     }
 
-    /* v2.8: AI 차례 대기 — 「차례 넘기기 ➜」 */
-    if (S.ai && S.current === S.ai.seat && S.aiPending) {
-      var lvd = aiLevelDef(S.ai.level);
-      return '<div class="cr-panel cr-status ai">' +
-        '<div class="cr-status-line"><span class="cr-aibadge pc' + p.color + '"><i></i>🤖 ' + esc(p.name) + ' 차례</span>' +
-        '<span class="cr-hint"><b>AI 난이도 ' + lvd.name + '</b> — 「차례 넘기기 ➜」를 누르면 AI가 차례를 진행해요</span></div>' +
-        '<div class="cr-actions"><button type="button" class="cr-btn ai" data-act="aiGo">차례 넘기기 ➜</button>' + undoBtnHTML() + '</div>' +
-        '</div>';
-    }
-
-    /* v2.8: AI 차례 내역 — 보드 강조 + 한 줄 요약, 「내 차례 시작 ➜」 */
+    /* v2.8: AI 차례 내역 — 보드 강조 + 한 줄 요약, 「내 차례 시작 ➜」 (v2.8.2: 바로 조작해도 강조가 지워진다) */
     if (S.aiReport) {
       return '<div class="cr-panel cr-status ai">' +
         '<div class="cr-status-line"><span class="cr-aibadge">🤖 AI 차례 완료</span>' +
@@ -1711,8 +1775,8 @@
       acts = (canJump ? '<button type="button" class="cr-btn jump" data-act="jump">🦘 첫 점프: 첫 칸 포기 · +1칸</button>' : '') +
         '<button type="button" class="cr-btn cookie" data-act="cookie"' + (canCookie ? '' : ' disabled') + '>🍪 쿠키 사용 (+1칸) <small>' + p.cookies + '개</small></button>' + tfBtn;
     } else if (t.step === 3) {
-      hint = '<b>재료 담기</b> — 재료 칩 → 컵 순서로 담기';
-      acts = tfBtn;
+      hint = '<b>재료 담기</b> — 재료 칩 → 컵 순서 · 남는 재료는 ✕ 또는 「남은 재료 버리기」';
+      acts = '<button type="button" class="cr-btn discard" data-act="discardall">🗑 남은 재료 버리기</button>' + tfBtn;
     } else {
       hint = '<b>주문 처리</b> — 초록 테두리 주문 카드를 누르면 바로 처리 (선택) · 처리 ' + t.processed + '장';
       acts = tfBtn;
@@ -1730,9 +1794,8 @@
     S.players.forEach(function (p, i) {
       var isCur = (i === curSeat);
       var aiCls = '';
-      if (S.ai && i === S.ai.seat) {
-        if (S.aiPending && S.current === i) aiCls = ' ai-pend';
-        else if (S.aiReport && S.aiReport.seat === i) aiCls = ' ai-done';
+      if (S.ai && i === S.ai.seat && !S.aiPending) {
+        if (S.aiReport && S.aiReport.seat === i) aiCls = ' ai-done';
       }
       var ptag = '';
       if (isCur) {
@@ -1802,7 +1865,7 @@
       } else {
         for (var i = 0; i < cards.length; i++) inner += orderCardHTML(cards[i], s, i, vp, (slotRush && rushMap[cards[i].uid]) ? ' cr-aicard' : '');
       }
-      cols += '<div class="cr-slot' + (s === 3 ? ' last' : '') + (slotRush ? ' cr-rushslot' : '') + '">' +
+      cols += '<div class="cr-slot' + (s === 3 ? ' last' : '') + '">' +
         '<div class="cr-slot-h"><b>' + (s + 1) + '번</b>' +
         (slotRush ? '<span class="cr-rush-tag">🤖 AI 쇄도 +' + rush.uids.length + '</span>' : (s === 3 ? '<span>⚠ 밀리면 싫어요</span>' : '')) +
         '</div>' +
@@ -1826,6 +1889,8 @@
     /* v2.7: 단계 구분 없이 — 재료가 1개라도 생기면(또는 담는 중이면) 바로 컵에 담기 가능 */
     var canAdd = isPlay && vs === S.current && (t.step === 3 || (t.step === 2 && t.pawnIdx !== null && collectedCount() > 0));
     var canEmpty = isPlay && t.step >= 2 && t.step <= 4 && vs === S.current;
+    /* v2.8.2 — 재료 담기(3단계): 모은 재료를 칩의 ✕로 1개씩 버리기 */
+    var canDiscardOne = isPlay && vs === S.current && t && t.step === 3 && collectedCount() > 0 && !(S.ai && S.current === S.ai.seat) && !S.aiReport;
     /* v2.8.1 — AI가 재료를 담거나 완성 주문에 쓴 컵 강조 */
     var aiCupSet = {};
     if (S.aiReport) {
@@ -1876,7 +1941,13 @@
           var ing = keys[k];
           var chipOn = (t.step === 2 || t.step === 3);
           var sel = (chipOn && t.selectedIng === ing);
-          pend += '<button type="button" class="cr-chip ri-' + ing + (sel ? ' sel' : '') + '" data-act="chip" data-ing="' + ing + '"' + (chipOn ? '' : ' disabled') + '>' + ingIcon(ing, 26) + '<b>×' + t.collected[ing] + '</b></button>';
+          var chipBtn = '<button type="button" class="cr-chip' + (canDiscardOne ? ' has-x' : '') + ' ri-' + ing + (sel ? ' sel' : '') + '" data-act="chip" data-ing="' + ing + '"' + (chipOn ? '' : ' disabled') + '>' + ingIcon(ing, 26) + '<b>×' + t.collected[ing] + '</b></button>';
+          if (canDiscardOne) {
+            pend += '<span class="cr-chipwrap">' + chipBtn +
+              '<button type="button" class="cr-chipx" data-act="discardone" data-ing="' + ing + '" title="' + ING[ing].name + ' 1개 버리기" aria-label="' + ING[ing].name + ' 1개 버리기">✕</button></span>';
+          } else {
+            pend += chipBtn;
+          }
         }
       }
       if (canAdd) hintTxt = '<span class="cr-hint-inline">담을 재료 칩을 고른 뒤 컵을 누르세요</span>';
@@ -2262,8 +2333,7 @@
     /* --- 되돌리기 (모든 상황) --- */
     if (act === 'undo') { undoLast(); return; }
 
-    /* --- v2.8: AI 차례 — 「차례 넘기기 ➜」 · 「내 차례 시작 ➜」 --- */
-    if (act === 'aiGo') { runAiTurn(); return; }
+    /* --- v2.8.2: AI 차례 — 「내 차례 시작 ➜」 (v2.8.2부터 「차례 넘기기」 없이 시간의 흐름 → 바로 AI 플레이) --- */
     if (act === 'aiNext') {
       if (S.aiReport) {
         var rp = S.aiReport;
@@ -2293,14 +2363,21 @@
       return;
     }
     if (S.phase !== 'play') return;
-    /* v2.8: AI 차례 대기 중이거나 AI 차례 내역을 보는 중에는 사람이 조작할 수 없다 */
+    /* v2.8: AI 차례에는 사람이 조작할 수 없다 */
     if (S.ai && S.current === S.ai.seat) return;
-    if (S.aiReport) return;
+    /* v2.8.2: AI 결과 강조를 보는 중이어도 내 차례의 첫 조작이면 강조를 즉시 지우고 그 조작을 그대로 진행한다 */
+    if (S.aiReport || S.rushHi) {
+      if (!isHumanTurnAction(act)) return;
+      clearAiResultHi();
+      render();   /* 강조부터 즉시 지운 화면 — 조작 처리에서 다시 그린다 */
+    }
 
     if (act === 'skip1') { skipStep1(); return; }
     if (act === 'activate') { doActivate(el.getAttribute('data-id')); return; }
     if (act === 'cookie') { useCookie(); return; }
     if (act === 'jump') { useJump(); return; }
+    if (act === 'discardone') { discardOneCollected(el.getAttribute('data-ing')); return; }
+    if (act === 'discardall') { discardAllCollected(); return; }
     if (act === 'chip') {
       var ing = el.getAttribute('data-ing');
       if ((S.turn.step === 2 || S.turn.step === 3) && S.turn.collected[ing] > 0) {
@@ -2321,8 +2398,22 @@
     if (!S) return;
     if (S.phase === 'place') { placePawn(r, c); return; }
     if (S.phase !== 'play' || S.openReady) return;
-    if (S.ai && (S.current === S.ai.seat || S.aiReport)) return;   // v2.8: AI 차례·AI 내역 확인 중에는 사람 조작 불가
+    if (S.ai && S.current === S.ai.seat) return;   // v2.8: AI 차례에는 사람 조작 불가
     var t = S.turn, p = S.players[S.current];
+    /* v2.8.2: AI 결과를 보는 중이라도 내 말 터치·이동이 내 차례의 첫 조작이면 강조를 즉시 지우고 진행한다 */
+    if (S.aiReport || S.rushHi) {
+      var boardAct = false;
+      if (t.step === 1) {
+        boardAct = p.pawns.some(function (pw) { return pw.r === r && pw.c === c; });
+      } else if (t.step === 2) {
+        boardAct = p.pawns.some(function (pw) { return pw.r === r && pw.c === c; }) ||
+          (t.pawnIdx !== null && isValidTarget(p, t.pawnIdx, r, c)) ||
+          (t.pawnIdx !== null && t.stepsLeft <= 0 && isAdjacentCell(p, t.pawnIdx, r, c));
+      }
+      if (!boardAct) return;
+      clearAiResultHi();
+      render();   /* 강조부터 즉시 지운 화면 — 아래 조작 처리에서 다시 그린다 */
+    }
     if (t.step === 1) {
       /* v2.7: 업그레이드를 건너뛰고 바로 움직이려면 게임말을 누르면 된다 (「다음에 하기」와 같은 효과) */
       var ownAt1 = -1;
@@ -2773,11 +2864,9 @@
 .cr-status.ai .cr-hint{margin-top:2px;}
 .cr-btn.ai{background:linear-gradient(180deg,#8E5FD0,#6B3FB0); color:#fff; border-color:#57308F; box-shadow:0 3px 0 #57308F;}
 .cr-player.ai-pend{border-color:#8E5FD0; border-style:dashed; background:#F4EEFC;}
-.cr-player.ai-done{border-color:#7C4DBE; background:#EFE6FB; box-shadow:0 0 0 2px rgba(124,77,190,.25);}
-/* v2.8.1 — AI 행동 영역 강조: 포켓몬 스플렌더(.ai-hi) 수준의 굵고 선명한 테두리 (흰 띠 + 진보라 링 + 번짐) */
-.cr-cell.cr-aipath{outline:3px solid #6B3FB0; outline-offset:-3px; box-shadow:inset 0 0 0 4px rgba(107,63,176,.28),inset 0 -3px 0 rgba(0,0,0,.07); z-index:2;}
-.cr-cell.cr-aiend{box-shadow:0 0 0 2px #fff,0 0 0 5px #6B3FB0,0 0 14px 2px rgba(107,63,176,.55),inset 0 -3px 0 rgba(0,0,0,.07); z-index:3;}
-.cr-cell.cr-aiplace{box-shadow:0 0 0 2px #fff,0 0 0 5px #6B3FB0,0 0 14px 2px rgba(107,63,176,.55),inset 0 -3px 0 rgba(0,0,0,.07); z-index:3;}
+.cr-player.ai-done{border-color:#6B3FB0; background:#EFE6FB; box-shadow:none;}
+/* v2.8.2 — AI 행동 영역 강조: 겹친 두꺼운 링(흰 띠 + 5px 링 + 번짐) 대신 깔끔한 보라 한 줄(2.5px solid)로 통일 */
+.cr-cell.cr-aipath,.cr-cell.cr-aiend,.cr-cell.cr-aiplace{border:2.5px solid #6B3FB0; box-shadow:inset 0 -3px 0 rgba(0,0,0,.07); z-index:2;}
 
 /* ───── v2.7 시작 구분 팝업(카페 준비 · 카페 오픈) · 스페셜티 쿠키 팝업 ───── */
 .cr-prep{z-index:62;}
@@ -2812,15 +2901,25 @@
 .cr-cookie-actions{display:flex; gap:6px; width:100%; margin-top:4px;}
 .cr-cookie-actions .cr-btn{flex:1 1 0; height:40px; font-size:14.5px; justify-content:center;}
 
-/* ═════════ v2.8.1 — AI 행동 영역 테두리 강조 (컵 · 완성 주문 · 업그레이드 · 쇄도 칸) ═════════ */
-.cr-cup.cr-aicup{border-color:#6B3FB0; background:#F6F0FE; box-shadow:0 0 0 2px #fff,0 0 0 5px #6B3FB0,0 0 12px 2px rgba(107,63,176,.4);}
-.cr-up.cr-aiup{border-color:#6B3FB0; box-shadow:0 0 0 2px #fff,0 0 0 5px #6B3FB0,0 0 12px 2px rgba(107,63,176,.4);}
+/* ═════════ v2.8.2 — AI 결과 강조: 보라 한 줄(2.5px solid)로 통일 · 쇄도 슬롯 테두리 제거 ═════════ */
+.cr-cup.cr-aicup{border:2.5px solid #6B3FB0; background:#F6F0FE; box-shadow:none;}
+.cr-up.cr-aiup{border:2.5px solid #6B3FB0; box-shadow:none;}
 .cr-up.cr-aiup .cr-up-tag{background:#6B3FB0; color:#fff;}
-.cr-ocard.cr-aicard{border-color:#6B3FB0; outline:3px solid #6B3FB0; outline-offset:1px; box-shadow:0 0 0 4px rgba(107,63,176,.2); background:#F7F2FE;}
-.cr-slot.cr-rushslot{border:2.5px solid #6B3FB0; background:#F4EEFC; box-shadow:0 0 0 2px #fff,0 0 0 4px #6B3FB0,0 0 10px rgba(107,63,176,.4);}
+.cr-ocard.cr-aicard{border:2.5px solid #6B3FB0; outline:none; box-shadow:none; background:#F7F2FE;}
 .cr-rush-tag{flex:0 0 auto; font-size:9px; font-weight:900; color:#fff; background:#6B3FB0; border-radius:6px; padding:1px 5px; white-space:nowrap; line-height:1.25;}
 .cr-ph>span.cr-aidone{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; overflow:visible; text-overflow:clip; margin-left:4px; font-size:11px;}
-.cr-aidone-c{display:inline-flex; align-items:center; gap:3px; height:22px; padding:0 9px; border-radius:999px; background:#F4EEFC; border:2px solid #6B3FB0; box-shadow:0 0 0 2px rgba(107,63,176,.22); font-size:11px; font-weight:900; color:#4F2E86; white-space:nowrap; line-height:1;}
+.cr-aidone-c{display:inline-flex; align-items:center; gap:3px; height:22px; padding:0 9px; border-radius:999px; background:#F4EEFC; border:2px solid #6B3FB0; box-shadow:none; font-size:11px; font-weight:900; color:#4F2E86; white-space:nowrap; line-height:1;}
+
+/* ═════════ v2.8.2 — 내 말이 올라가 있는 칸: 플레이어 색 굵은 테두리 + 흰 띠 ═════════ */
+.cr-cell.cr-mine{border-width:4px; border-color:var(--pc); box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #fff,0 0 0 4.5px var(--pc),0 3px 8px rgba(0,0,0,.22); z-index:4;}
+.cr-cell.cr-mine.cr-pick{cursor:pointer;}
+.cr-cell.cr-mine.cr-from{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #fff,0 0 0 5.5px var(--pc),0 0 14px 3px var(--pc),0 4px 10px rgba(0,0,0,.26); z-index:5;}
+
+/* ───── v2.8.2 — 모은 재료 버리기 (재료 담기 3단계) ───── */
+.cr-chipwrap{position:relative; display:inline-flex; align-items:center;}
+.cr-chip.has-x{padding-right:28px;}
+.cr-chipx{position:absolute; right:4px; top:50%; transform:translateY(-50%); width:20px; height:20px; border-radius:50%; background:#C24A3E; color:#fff; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; line-height:1; border:1.5px solid #fff; box-shadow:0 1px 2px rgba(0,0,0,.22);}
+.cr-btn.discard{background:linear-gradient(180deg,#FBE9E6,#F6D6D2); border-color:#D9A19A; color:#8E3B31; box-shadow:0 2px 0 #D9A19A;}
 
 `;
 
@@ -2927,7 +3026,7 @@
 <ul>
 <li><b>주문 대기열 1→4번</b>: 1번이 가장 새 카드, 4번이 가장 오래된 카드입니다. 4번 자리 카드는 이번 차례 <b>5. 시간의 흐름</b>에 밀려나 싫어요가 됩니다.</li>
 <li><b>초기 말 배치</b>: 빈 칸을 누르면 말만 놓입니다. 그 칸의 재료는 <b>원하는 컵을 직접 눌러</b> 담습니다.</li>
-<li><b>재료 담기</b>: "이번 차례 모은 재료" 칩을 누른 뒤 컵을 누르면 1개씩 담깁니다. 남은 재료는 담기 완료를 누를 때 공급처로 돌아갑니다.</li>
+<li><b>재료 담기</b>: "이번 차례 모은 재료" 칩을 누른 뒤 컵을 누르면 1개씩 담깁니다. 담기 싫은 재료는 칩의 <b>✕</b>로 1개씩, <b>🗑 남은 재료 버리기</b>로 한꺼번에 공급처로 돌려보내고 바로 주문 처리(4단계)로 갈 수 있어요. 버린 뒤에도 <b>↩ 되돌리기</b>로 복원됩니다.</li>
 <li><b>★S 스페셜티</b>: 금색 테두리 + 왼쪽 ★S 리본 배지가 붙은 주문 카드입니다. 완성하면 🍪 쿠키 +1.</li>
 <li><b>주문 카드 터치</b>: 4. 주문 처리 단계에서 일치하는 주문 카드는 <b>카드 어디든 터치</b>하면 바로 처리됩니다. 일치하는 컵이 여러 개면 컵 선택 팝업이 열립니다.</li>
 <li><b>🍪 쿠키 사용 (+1칸)</b>: 이동 단계에서 쿠키만큼 누를 수 있고, 누른 즉시 남은 이동 칸이 1 늘고 쿠키가 1개 줄어듭니다. 버튼을 누르지 않으면 3칸을 넘겨 이동할 수 없습니다.</li>
@@ -3010,8 +3109,13 @@
     if (!rootEl) return;
     /* v2.8: AI가 차례를 실행하는 동안 중간 render 는 건너뛰고 마지막에 한 번만 그린다 */
     if (aiRunning) return;
-    /* v2.8: AI 차례인데 아무 표시도 없으면 「차례 넘기기 ➜」 대기로 되살린다 */
-    if (S && S.phase === 'play' && S.ai && S.current === S.ai.seat && !S.aiPending && !S.aiReport) S.aiPending = true;
+    /* v2.8.2: AI 차례인데 아직 결과가 없으면(예: 팝업을 막 확인한 뒤·예전 저장 복원) 다음 틱에 바로 AI가 플레이한다 */
+    if (S && S.phase === 'play' && S.ai && S.current === S.ai.seat && !S.aiReport && !S.aiPending && !S.endNotice && !S.openReady && !S.cookieNotice) {
+      S.aiPending = true;   /* 예약 중복 방지 */
+      setTimeout(function () {
+        if (S && S.phase === 'play' && S.ai && S.current === S.ai.seat && !S.aiReport) { S.aiPending = false; aiAutoAdvance(); }
+      }, 0);
+    }
     if (!S) rootEl.innerHTML = setupHTML();
     else if (S.phase === 'end') rootEl.innerHTML = (S.finalSeat !== null && S.finalSeat !== undefined) ? finalViewHTML() : (S.endNotice ? gameHTML() : endHTML());
     else rootEl.innerHTML = gameHTML();
@@ -3050,6 +3154,10 @@
         aiPlaceAdvance();
         return;
       }
+      /* v2.8.2: 저장된 판이 AI 차례이면 이어서 AI가 플레이한다 (v2.8.1 저장 호환) */
+      if (S.ai && S.phase === 'play' && S.current === S.ai.seat && !S.aiReport) {
+        if (aiAutoAdvance()) return;
+      }
     } else {
       S = null;
     }
@@ -3083,7 +3191,7 @@
       phase: S.phase, n: S.n, current: S.current, startSeat: S.startSeat, closed: S.closed, endReasons: S.endReasons, endNotice: S.endNotice ? { by: S.endNotice.by } : null,
       deck: S.deck.length, board: S.board, placement: S.placement, turn: S.turn, finalSeat: S.finalSeat,
       undo: S.history.length,
-      ai: S.ai || null, aiPending: !!S.aiPending, aiReport: S.aiReport || null, aiPlaceHi: S.aiPlaceHi || null,
+      ai: S.ai || null, aiPending: !!S.aiPending, aiReport: S.aiReport || null, aiPlaceHi: S.aiPlaceHi || null, rushHi: S.rushHi || null,
       players: S.players.map(function (p) {
         return { name: p.name, color: p.color, cups: p.cups, cupCount: p.cupCount, likes: p.likes, dislikes: p.dislikes, cookies: p.cookies, pawns: p.pawns, upgrades: p.upgrades,
           queue: p.queue.map(function (q) { return q.map(function (c) { return { tid: c.tid, name: ORDER_TYPES[c.tid].name, sp: !!ORDER_TYPES[c.tid].sp, recipe: ORDER_TYPES[c.tid].recipe.slice() }; }); }) };
@@ -3102,7 +3210,7 @@
       if (S.cookieNotice) S.cookieNotice = null;
       if (S.openReady) S.openReady = false;
       if (S.aiReport) { S.aiReport = null; continue; }
-      if (!S.aiPending) { S.ai.seat = S.current; S.aiPending = true; }
+      S.ai.seat = S.current; S.aiPending = false;
       S.ai.level = (S.ai.seat === 0 ? levelA : levelB);
       var before = S.current;
       try { runAiTurn(); } catch (err) { log.push('ERR turn ' + guard + ': ' + (err && err.message)); break; }
@@ -3119,7 +3227,7 @@
 
   window.BG_GAMES['coffee-rush'] = {
     title: '커피 러시 : 겨울',
-    version: '2.8.1',
+    version: '2.8.2',
     manual: MANUAL,
     mount: mount,
     newGame: newGame,

@@ -3,6 +3,8 @@
    - 기본판 72장 분포(시작 타일 포함) + 강 확장 12장
    - 규칙서: v2.8.1부터 app.js MANUALS 의 원본 규칙서 페이지 이미지(assets/manuals/carcassonne · 8쪽)로 본다 (텍스트 내장 설명서 삭제)
    - v2.8.1: 수도원 3종(B12·R25·RLAK) 실물 복구 · 공식 순서(① 타일 → ② 미플 → ③ 점수·회수) · AI 강조·색 충돌 교체
+   - v2.8.2: AI 점수 강조 = 완성 영역(성·길·수도원)에 포함된 타일(칸) 전체의 바깥 테두리 한 줄 실선 · 점수 배지는 대표 칸 위
+             놓을 수 없는 타일(공식 규칙) = 사람은 「놓을 곳이 없어요 → 이 타일 버리고 다시 뽑기」 버튼, AI는 자동으로 버리고 다시 뽑기
 */
 (function(){
 'use strict';
@@ -951,32 +953,51 @@ function pickBestRot(typeId){
   return best;
 }
 
-function drawNext(){
-  var guard = 0;
-  while (guard++ < 200){
-    var typeId = null, fromRiver = false;
-    if (S.riverDeck.length){ typeId = S.riverDeck.pop(); fromRiver = true; }
-    else if (S.deck.length){ typeId = S.deck.pop(); fromRiver = false; }
-    else { S.current = null; return; }
-    var bestRot = 0, bestN = -1;
-    for (var r=0; r<4; r++){
-      var n = legalCells(typeId, r).length;
-      if (n > bestN){ bestN = n; bestRot = r; }
-    }
-    if (bestN <= 0){
-      S.log.unshift('놓을 수 없는 타일(' + (TILE_NAME[typeId] || typeId) + ')은 상자에 넣었어요');
-      if (fromRiver && S.riverTip && S.board.has(key(S.riverTip.x, S.riverTip.y))){ S.riverTip = null; }
-      continue;
-    }
-    S.current = { typeId: typeId, fromRiver: fromRiver };
-    S.rot = bestRot;
-    S.step = 'place';
-    S.placed = null;
-    S.opts = [];
-    S.closedRoots = new Set();
-    return;
-  }
+/* v2.8.2 공식 규칙: 뽑은 타일을 어느 위치·어느 회전에도 놓을 수 없으면
+   자동으로 다시 뽑지 않고, 사람이면 「놓을 곳이 없어요 → 이 타일 버리고 다시 뽑기」 버튼을 기다린다(AI는 aiPlayTurn 에서 자동 처리). */
+function cgTilePlaceableInAnyRot(typeId){
+  for (var r=0; r<4; r++) if (legalCells(typeId, r).length > 0) return true;
+  return false;
+}
+/* 현재 타일을 이번 게임에서 제거(다시 덱에 넣지 않음)하고 로그를 남긴다 */
+function cgDiscardTile(logPrefix){
+  if (!S || !S.current) return null;
+  var typeId = S.current.typeId, fromRiver = !!S.current.fromRiver;
+  var nm = TILE_NAME[typeId] || typeId;
+  S.log.unshift((logPrefix || '') + '놓을 수 없는 타일(' + nm + ')은 상자에 넣었어요');
+  if (fromRiver && S.riverTip && S.board.has(key(S.riverTip.x, S.riverTip.y))) S.riverTip = null;
   S.current = null;
+  return nm;
+}
+function drawNext(){
+  var typeId = null, fromRiver = false;
+  if (S.riverDeck.length){ typeId = S.riverDeck.pop(); fromRiver = true; }
+  else if (S.deck.length){ typeId = S.deck.pop(); fromRiver = false; }
+  else { S.current = null; return; }
+  var bestRot = 0, bestN = -1;
+  for (var r=0; r<4; r++){
+    var n = legalCells(typeId, r).length;
+    if (n > bestN){ bestN = n; bestRot = r; }
+  }
+  var noPlace = bestN <= 0;
+  S.current = noPlace ? { typeId: typeId, fromRiver: fromRiver, noPlace: true } : { typeId: typeId, fromRiver: fromRiver };
+  S.rot = noPlace ? 0 : bestRot;
+  S.step = 'place';
+  S.placed = null;
+  S.opts = [];
+  S.closedRoots = new Set();
+}
+/* v2.8.2: 사람이 「놓을 곳이 없어요 → 이 타일 버리고 다시 뽑기」 를 눌렀을 때 — 되돌리기 스냅샷을 남기고 타일 제거 → 새 타일 뽑기 */
+function discardUnplaceable(){
+  if (!S || S.screen !== 'game' || S.step !== 'place' || !S.current || !S.current.noPlace) return false;
+  pushHistory();
+  cgDiscardTile('');
+  if (!S.riverDeck.length && !S.deck.length){ S.current = null; endGame(); return true; }
+  drawNext();
+  if (!S.current){ endGame(); return true; }
+  updateAll();
+  saveGame();
+  return true;
 }
 
 /* ---------- 지형 연결 계산 ---------- */
@@ -1112,7 +1133,16 @@ function scoreCompleted(){
     removeMeeples(comp.meeples);
     closedRoots.add(comp.root);
     /* v2.8.1: AI 차례 강조용으로 완성된 영역의 root·nodes 도 함께 남긴다 */
-    events.push({ kind:kind, pts:pts, winners:winners, detail:detail || '', root:comp.root, nodes:comp.nodes.slice() });
+    /* v2.8.2: 강조 테두리용 — 이 점수에 포함된 타일(칸) 목록 cells (칸 = 'x,y') */
+    var scoreCells;
+    if (kind === 'cloister'){
+      scoreCells = [];
+      for (var ddx=-1; ddx<=1; ddx++) for (var ddy=-1; ddy<=1; ddy++) scoreCells.push(key(comp.x + ddx, comp.y + ddy));
+    } else {
+      scoreCells = [];
+      if (comp.cells) comp.cells.forEach(function(k){ scoreCells.push(k); });
+    }
+    events.push({ kind:kind, pts:pts, winners:winners, detail:detail || '', root:comp.root, nodes:comp.nodes.slice(), cells:scoreCells });
   }
   F.comps.city.forEach(function(c){
     if (!c.open) settle('city', c, c.cells.size * 2 + c.pennants * 2, '타일 ' + c.cells.size + '×2' + (c.pennants ? ' + 방패 ' + c.pennants + '×2' : ''));
@@ -1691,29 +1721,40 @@ function cgAiChoosePlan(typeId, levelKey){
 function aiPlayTurn(){
   if (!S || S.screen !== 'game' || !isAISeat(S.cur) || !S.current) return;
   var level = S.aiLevel || 'normal';
-  var typeId = S.current.typeId;
-  var plan = cgAiChoosePlan(typeId, level);
-  if (!plan){
-    S.aiResult = { x:null, y:null, node:null, kind:null, gainAI:0, gainOpp:0, summary:'AI가 놓을 수 있는 자리가 없어 차례를 넘겨요', events:[] };
-    beginTurnEnd();
+  var dropped = [], guard = 0;
+  while (guard++ < 200){
+    var typeId = S.current.typeId;
+    /* v2.8.2 공식 규칙: AI도 놓을 수 없는 타일(어느 위치·회전에도 0곳)은 상자에 넣고 로그를 남긴 뒤 새 타일을 뽑아 진행 */
+    var plan = (S.current.noPlace || !cgTilePlaceableInAnyRot(typeId)) ? null : cgAiChoosePlan(typeId, level);
+    if (!plan){
+      dropped.push(cgDiscardTile('AI · ') || (TILE_NAME[typeId] || typeId));
+      if (!S.riverDeck.length && !S.deck.length){ S.current = null; endGame(); return; }
+      drawNext();
+      if (!S.current){ endGame(); return; }
+      continue;
+    }
+    S.rot = plan.rot;
+    placeTile(plan.x, plan.y);
+    var placedMeeple = null;
+    if (S.step === 'meeple'){
+      if (plan.meeple && S.opts && S.opts.some(function(o){ return o.node === plan.meeple.node; })){ placedMeeple = plan.meeple; placeMeeple(plan.meeple.node); }
+      else skipMeeple();
+    }
+    /* v2.8.1: AI가 건드린 영역 강조용 — 방금 놓은 타일(x,y) · 미플(node) · 완성 영역(events) · 점수 칸(winners) */
+    var evs = (S.turnEvents || []).filter(function(ev){ return ev.kind !== 'field'; });
+    var summary = (dropped.length ? '놓을 수 없는 타일(' + dropped.join(', ') + ')은 상자에 넣고 새 타일로 진행했어요 · ' : '') + plan.summary;
+    S.aiResult = { x:plan.x, y:plan.y, rot:plan.rot, typeId:typeId, kind:placedMeeple ? placedMeeple.kind : null, node:placedMeeple ? placedMeeple.node : null,
+                   meeplePlaced: !!placedMeeple,
+                   gainAI:plan.gainAI, gainOpp:plan.gainOpp, summary:summary, level:level, events:evs };
+    updateAll();
+    keepView();
+    fitNow();
+    saveGame();
     return;
   }
-  S.rot = plan.rot;
-  placeTile(plan.x, plan.y);
-  var placedMeeple = null;
-  if (S.step === 'meeple'){
-    if (plan.meeple && S.opts && S.opts.some(function(o){ return o.node === plan.meeple.node; })){ placedMeeple = plan.meeple; placeMeeple(plan.meeple.node); }
-    else skipMeeple();
-  }
-  /* v2.8.1: AI가 건드린 영역 강조용 — 방금 놓은 타일(x,y) · 미플(node) · 완성 영역(events) · 점수 칸(winners) */
-  var evs = (S.turnEvents || []).filter(function(ev){ return ev.kind !== 'field'; });
-  S.aiResult = { x:plan.x, y:plan.y, rot:plan.rot, typeId:typeId, kind:placedMeeple ? placedMeeple.kind : null, node:placedMeeple ? placedMeeple.node : null,
-                 meeplePlaced: !!placedMeeple,
-                 gainAI:plan.gainAI, gainOpp:plan.gainOpp, summary:plan.summary, level:level, events:evs };
-  updateAll();
-  keepView();
-  fitNow();
-  saveGame();
+  /* 200장을 넘겨 계속 놓을 수 없는 비정상 상태 — 예전처럼 차례를 넘긴다 */
+  S.aiResult = { x:null, y:null, node:null, kind:null, gainAI:0, gainOpp:0, summary:'AI가 놓을 수 있는 자리가 없어 차례를 넘겨요', events:[] };
+  beginTurnEnd();
 }
 /* 자가 대전(검증용 — 화면의 게임 UI를 빌려 순수 로직으로 한 판 진행) */
 function cgAiSelfPlay(l0, l1, maxTurns){
@@ -1727,6 +1768,12 @@ function cgAiSelfPlay(l0, l1, maxTurns){
   while (S.screen === 'game' && guard++ < 300 && turns < (maxTurns || 200)){
     S.aiLevel = levels[S.cur] || 'normal';
     if (!S.current) break;
+    if (S.current.noPlace){   /* v2.8.2: 놓을 수 없는 타일은 버리고 새로 뽑는다 */
+      cgDiscardTile('');
+      if (!S.riverDeck.length && !S.deck.length){ S.current = null; endGame(); break; }
+      drawNext();
+      continue;
+    }
     var plan = cgAiChoosePlan(S.current.typeId, S.aiLevel);
     if (plan){
       S.rot = plan.rot;
@@ -1735,7 +1782,12 @@ function cgAiSelfPlay(l0, l1, maxTurns){
         if (plan.meeple && S.opts && S.opts.some(function(o){ return o.node === plan.meeple.node; })) placeMeeple(plan.meeple.node);
         else skipMeeple();
       }
-    } else skipMeeple();
+    } else {
+      cgDiscardTile('');
+      if (!S.riverDeck.length && !S.deck.length){ S.current = null; endGame(); break; }
+      drawNext();
+      continue;
+    }
     turns++;
     if (S.screen !== 'game') break;
     nextTurn();
@@ -2022,16 +2074,23 @@ function injectStyle(){
     /* 점수 칸 강조 — AI 차례에서 점수가 바뀐 플레이어 줄 */
     '.cg-prow.ai-hl{box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--aihi,#2f70d9),0 0 10px 3px var(--aihsoft,rgba(47,112,217,.4));}',
     '.cg-prow.ai-hl .cg-score{background:var(--aihi,#2f70d9);color:#fff;border-radius:9px;padding:1px 7px;box-shadow:inset 0 0 0 1.5px #fff;}',
-    /* 완성 영역 강조 — 보드 위 오버레이(AI가 완성한 성 · 길 · 수도원 3×3) */
+    /* 완성 영역 강조(v2.8.2) — 성·길·수도원 모두 그 점수에 포함된 타일(칸) 전체의 바깥 둘레를 AI 색 한 줄 실선으로 감싼다 */
     '.cg-ai-fx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:5;}',
-    '.cg-ai-fx .cg-ai-cfill,.cg-ai-fx .cg-ai-mfill{fill:var(--aihsoft,rgba(47,112,217,.28));stroke:none;}',
-    '.cg-ai-fx .cg-ai-cunder,.cg-ai-fx .cg-ai-munder{fill:none;stroke:#fff;stroke-width:6.5;}',
-    '.cg-ai-fx .cg-ai-cline,.cg-ai-fx .cg-ai-mline{fill:none;stroke:var(--aihi,#2f70d9);stroke-width:3.4;stroke-linejoin:round;}',
-    '.cg-ai-fx .cg-ai-rfill{fill:none;stroke:var(--aihsoft,rgba(47,112,217,.28));stroke-width:22;stroke-linecap:round;stroke-linejoin:round;}',
-    '.cg-ai-fx .cg-ai-runder{fill:none;stroke:#fff;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;}',
-    '.cg-ai-fx .cg-ai-rline{fill:none;stroke:var(--aihi,#2f70d9);stroke-width:10;stroke-linecap:round;stroke-linejoin:round;}',
-    '.cg-ai-fx .cg-ai-badge rect{fill:var(--aihi,#2f70d9);stroke:#fff;stroke-width:1.6;}',
+    '.cg-ai-fx .cg-ai-tunder{fill:none;stroke:#fff;stroke-width:5.4;stroke-linejoin:round;stroke-linecap:round;opacity:.96;}',
+    '.cg-ai-fx .cg-ai-tline{fill:none;stroke:var(--aihi,#2f70d9);stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round;}',
+    '.cg-ai-fx.cg-ai-badges{z-index:11;}',
+    '.cg-ai-fx .cg-ai-badge{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));}',
+    '.cg-ai-fx .cg-ai-badge rect{fill:var(--aihi,#2f70d9);stroke:#fff;stroke-width:1.8;}',
     '.cg-ai-fx .cg-ai-badge text{font-size:12px;font-weight:900;fill:#fff;font-family:inherit;}',
+    /* v2.8.2: 놓을 수 없는 타일(공식 규칙) — 뽑은 타일 안내·버리기 버튼 */
+    '.cg-preview.stuck{box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(226,86,63,.72),0 4px 12px rgba(20,40,20,.3);}',
+    '.cg-stuck-note{font-size:11.5px;font-weight:900;color:#B23A22;white-space:nowrap;line-height:1.15;}',
+    '.cg-discardbtn{flex:0 1 auto;min-width:0;min-height:40px;padding:5px 11px;border-radius:12px;font-size:12.5px;font-weight:900;line-height:1.28;letter-spacing:-.2px;background:linear-gradient(180deg,#E2563F,#C23B24);border:1.5px solid #8E2A18;color:#fff;box-shadow:0 3px 0 #7B2212;white-space:normal;word-break:keep-all;text-align:center;}',
+    '.cg-discardbtn[hidden]{display:none;}',
+    '.cg-discardbtn:active{transform:translateY(1px);box-shadow:none;}',
+    '.cg-deck.stuck .cg-deck-info{display:none;}',
+    '.cg-deck.stuck .cg-deck-act{flex:1 1 auto;margin-left:0;}',
+    '.cg-deck.stuck .cg-discardbtn{flex:1 1 auto;font-size:13px;min-height:42px;}',
     /* AI 차례 결과 배너 — 완성된 지형 목록 줄 */
     '.cg-ai-evs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}',
     '.cg-ai-ev{font-size:11px;font-weight:900;border-radius:8px;padding:2px 6px;background:#fff;border:1.5px solid #B7A2E8;color:#3A2A5C;white-space:nowrap;}',
@@ -2364,9 +2423,15 @@ function refreshBar(){
   if (!S || !ui.roleBox) return;
   var meepleStep = (S.step === 'meeple');
   var endStep = (S.step === 'end');
+  var stuckStep = !!(S.step === 'place' && S.current && S.current.noPlace);
   if (ui.skip) ui.skip.hidden = !meepleStep;
   if (ui.next) ui.next.hidden = !endStep;
-  if (!S.placed){ ui.roleBox.innerHTML = ''; return; }
+  if (ui.discard) ui.discard.hidden = !stuckStep;
+  if (ui.deck) ui.deck.classList.toggle('stuck', stuckStep);
+  if (!S.placed){
+    ui.roleBox.innerHTML = stuckStep ? '<span class="cg-stuck-note">어느 곳에도 놓을 수 없어요</span>' : '';
+    return;
+  }
   var pl = S.players[S.cur];
   if (pl.meeples <= 0){
     ui.roleBox.innerHTML = '<span class="cg-mytempty">미플 없음</span>';
@@ -2488,7 +2553,7 @@ function renderGame(){
             '</div>' +
           '</div>' +
         '</section>' +
-        '<section class="cg-deck">' +
+        '<section class="cg-deck" id="cgDeck">' +
           '<div class="cg-deck-info">' +
             '<div class="cg-deck-row"><span>남은 타일</span><b id="cgDeckMain">0</b><span>장</span></div>' +
             '<div class="cg-deck-row cg-deck-river" id="cgDeckRiver" hidden><span>🌊 강 타일</span><b id="cgDeckRiverN">0</b><span>장</span></div>' +
@@ -2496,6 +2561,7 @@ function renderGame(){
           '<div class="cg-deck-act">' +
             '<button type="button" class="cg-skipbtn" id="cgSkip" hidden>미플 건너뛰기</button>' +
             '<button type="button" class="cg-nextbtn" id="cgNext" hidden>차례 넘기기 ➜</button>' +
+            '<button type="button" class="cg-discardbtn" id="cgDiscard" hidden>놓을 곳이 없어요 → 이 타일 버리고 다시 뽑기</button>' +
           '</div>' +
         '</section>' +
         '<section class="cg-log" id="cgLog"></section>' +
@@ -2523,6 +2589,8 @@ function renderGame(){
     roleBox: root.querySelector('#cgRoleBox'),
     skip: root.querySelector('#cgSkip'),
     next: root.querySelector('#cgNext'),
+    discard: root.querySelector('#cgDiscard'),
+    deck: root.querySelector('#cgDeck'),
     deckMain: root.querySelector('#cgDeckMain'),
     deckRiver: root.querySelector('#cgDeckRiver'),
     deckRiverN: root.querySelector('#cgDeckRiverN'),
@@ -2540,6 +2608,7 @@ function renderGame(){
   });
   ui.skip.addEventListener('click', skipMeeple);
   ui.next.addEventListener('click', nextTurn);
+  if (ui.discard) ui.discard.addEventListener('click', function(){ discardUnplaceable(); });
 
   /* v2.7: 미플은 「뽑은 타일」 오른쪽의 큼직한 미플 1개를 112px 타일 위로 짧게 끌어 놓는다(드래그만, 탭 배치 없음) */
   ui.drawSide.addEventListener('pointerdown', function(e){
@@ -2600,42 +2669,106 @@ function cgRoadCenterline(nodes){
   });
   return out;
 }
+/* v2.8.2: 완성 영역에 포함된 타일(칸)들 전체의 바깥 둘레만 계산한다(칸 사이 맞닿은 내부 경계는 그리지 않음).
+   칸 좌표 'x,y' → 64px 격자. 결과는 SVG path 문자열(둘레마다 M…Z 한 바퀴). */
+function cgCellsBorderPath(cells){
+  var set = {}, edges = [];
+  cells.forEach(function(k){ set[k] = 1; });
+  cells.forEach(function(k){
+    var p = k.split(','), x = +p[0], y = +p[1];
+    if (!set[key(x, y - 1)]) edges.push([x, y, x + 1, y]);          /* 위 */
+    if (!set[key(x + 1, y)]) edges.push([x + 1, y, x + 1, y + 1]);  /* 오른쪽 */
+    if (!set[key(x, y + 1)]) edges.push([x + 1, y + 1, x, y + 1]);  /* 아래 */
+    if (!set[key(x - 1, y)]) edges.push([x, y + 1, x, y]);          /* 왼쪽 */
+  });
+  if (!edges.length) return '';
+  var adj = {}, coord = {}, used = [];
+  function vid(x, y){ return x + ',' + y; }
+  edges.forEach(function(e, i){
+    var a = vid(e[0], e[1]), b = vid(e[2], e[3]);
+    (adj[a] = adj[a] || []).push({ to:b, i:i });
+    (adj[b] = adj[b] || []).push({ to:a, i:i });
+    coord[a] = [e[0] * CELL, e[1] * CELL];
+    coord[b] = [e[2] * CELL, e[3] * CELL];
+    used[i] = 0;
+  });
+  var d = '';
+  for (var i = 0; i < edges.length; i++){
+    if (used[i]) continue;
+    used[i] = 1;
+    var e = edges[i], start = vid(e[0], e[1]), cur = vid(e[2], e[3]);
+    var pts = [start, cur], guard = 0;
+    while (cur !== start && guard++ < 4000){
+      var list = adj[cur] || [], nxt = null;
+      for (var j = 0; j < list.length; j++){ if (!used[list[j].i]){ nxt = list[j]; break; } }
+      if (!nxt) break;
+      used[nxt.i] = 1;
+      cur = nxt.to;
+      if (cur !== start) pts.push(cur);
+    }
+    d += 'M' + coord[start][0] + ' ' + coord[start][1];
+    for (var q = 1; q < pts.length; q++) d += 'L' + coord[pts[q]][0] + ' ' + coord[pts[q]][1];
+    d += 'Z';
+  }
+  return d;
+}
+function cgCellCenter(k){
+  var p = k.split(','); return [(+p[0] + 0.5) * CELL, (+p[1] + 0.5) * CELL];
+}
+/* 점수 배지를 얹을 대표 칸 — 새로 놓은 AI 타일(이 점수에 포함되면) → 수도원 타일 → 무게중심에 가까운 칸 순.
+   미플이 있는 칸(occupied)과 이미 배지를 올린 칸(used)은 피해서 배지가 미플·다른 배지와 겹치지 않게 한다. */
+function cgAnchorCell(ev, aiR, occupied, used){
+  var cells = ev.cells || [];
+  if (!cells.length) return null;
+  var set = {};
+  cells.forEach(function(k){ set[k] = 1; });
+  function ok(k){ return set[k] && !occupied[k] && !used[k]; }
+  if (aiR && aiR.x != null && aiR.y != null){
+    var nk = key(aiR.x, aiR.y);
+    if (ok(nk)) return nk;
+  }
+  if (ev.kind === 'cloister' && ev.root){
+    var m = String(ev.root).slice(1).split(',');
+    var rk = key(+m[0], +m[1]);
+    if (ok(rk)) return rk;
+  }
+  var sx = 0, sy = 0;
+  cells.forEach(function(k){ var p = k.split(','); sx += +p[0] + 0.5; sy += +p[1] + 0.5; });
+  sx /= cells.length; sy /= cells.length;
+  var ordered = cells.slice().sort(function(a, b){
+    var pa = a.split(','), pb = b.split(',');
+    var da = Math.pow((+pa[0] + 0.5) - sx, 2) + Math.pow((+pa[1] + 0.5) - sy, 2);
+    var db = Math.pow((+pb[0] + 0.5) - sx, 2) + Math.pow((+pb[1] + 0.5) - sy, 2);
+    return da - db;
+  });
+  for (var i = 0; i < ordered.length; i++) if (ok(ordered[i])) return ordered[i];
+  for (var j = 0; j < ordered.length; j++) if (set[ordered[j]] && !used[ordered[j]]) return ordered[j];
+  return ordered[0];
+}
 function cgAiFxHTML(aiR){
   if (!aiR || !aiR.events || !aiR.events.length) return '';
-  var paths = '', badges = '';
-  function badge(cx, cy, ev){
-    return '<g class="cg-ai-badge" transform="translate(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ')">' +
-      '<rect x="-23" y="-11" width="46" height="22" rx="11"/><text x="0" y="4.4" text-anchor="middle">+' + ev.pts + '점</text></g>';
-  }
+  var under = '', line = '', badges = '';
+  var occupied = {}, used = {};
+  (S.meeples || []).forEach(function(m){ occupied[key(m.x, m.y)] = 1; });
   aiR.events.forEach(function(ev){
-    if (ev.kind === 'city'){
-      var cp = fxCityShapePath(ev.nodes || []);
-      if (!cp.d) return;
-      paths += '<path class="cg-ai-cfill" d="' + cp.d + '" fill-rule="evenodd"/>' +
-               '<path class="cg-ai-cunder" d="' + cp.d + '" fill-rule="evenodd"/>' +
-               '<path class="cg-ai-cline" d="' + cp.d + '" fill-rule="evenodd"/>';
-      badges += badge(cp.cx, cp.cy, ev);
-    } else if (ev.kind === 'road'){
-      var pts = cgRoadCenterline(ev.nodes || []);
-      if (pts.length < 2) return;
-      var d = 'M' + pts.map(function(p){ return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L');
-      paths += '<path class="cg-ai-rfill" d="' + d + '"/>' +
-               '<path class="cg-ai-runder" d="' + d + '"/>' +
-               '<path class="cg-ai-rline" d="' + d + '"/>';
-      var mid = pts[Math.floor(pts.length / 2)];
-      badges += badge(mid[0], mid[1], ev);
-    } else if (ev.kind === 'cloister'){
-      var m = String(ev.root).slice(1).split(',');
-      var mx = +m[0], my = +m[1];
-      var bx = (mx - 1) * CELL, by = (my - 1) * CELL, bs = CELL * 3;
-      paths += '<rect class="cg-ai-mfill" x="' + bx + '" y="' + by + '" width="' + bs + '" height="' + bs + '" rx="14"/>' +
-               '<rect class="cg-ai-munder" x="' + bx + '" y="' + by + '" width="' + bs + '" height="' + bs + '" rx="14"/>' +
-               '<rect class="cg-ai-mline" x="' + bx + '" y="' + by + '" width="' + bs + '" height="' + bs + '" rx="14"/>';
-      badges += badge((mx + 0.5) * CELL, (my + 0.5) * CELL, ev);
-    }
+    var cells = [], seen = {};
+    (ev.cells || []).forEach(function(k){ if (!seen[k]){ seen[k] = 1; cells.push(k); } });
+    if (!cells.length) return;
+    var d = cgCellsBorderPath(cells);
+    if (!d) return;
+    under += '<path class="cg-ai-tunder" d="' + d + '"/>';
+    line  += '<path class="cg-ai-tline" d="' + d + '"/>';
+    var ak = cgAnchorCell(ev, aiR, occupied, used);
+    if (!ak) return;
+    used[ak] = 1;
+    var c = cgCellCenter(ak);
+    badges += '<g class="cg-ai-badge" transform="translate(' + c[0].toFixed(1) + ',' + c[1].toFixed(1) + ')">' +
+      '<rect x="-23" y="-11" width="46" height="22" rx="11"/><text x="0" y="4.4" text-anchor="middle">+' + ev.pts + '점</text></g>';
   });
-  if (!paths && !badges) return '';
-  return '<svg class="cg-fx cg-ai-fx" id="cgAiFx" xmlns="http://www.w3.org/2000/svg" width="1" height="1" aria-hidden="true">' + paths + badges + '</svg>';
+  if (!line) return '';
+  /* 테두리(칸 위)와 배지(미플·AI 태그 위, z-index 11)를 층을 나눠 그린다 */
+  return '<svg class="cg-fx cg-ai-fx" id="cgAiFx" xmlns="http://www.w3.org/2000/svg" width="1" height="1" aria-hidden="true">' + under + line + '</svg>' +
+    (badges ? '<svg class="cg-fx cg-ai-fx cg-ai-badges" id="cgAiFxBadges" xmlns="http://www.w3.org/2000/svg" width="1" height="1" aria-hidden="true">' + badges + '</svg>' : '');
 }
 function cgAiEventsHTML(evs){
   if (!evs || !evs.length) return '';
@@ -2668,7 +2801,15 @@ function updateBoard(){
     var p = k.split(','), x = +p[0], y = +p[1];
     var isLast = S.lastPlaced && S.lastPlaced.x === x && S.lastPlaced.y === y;
     var isAI = !!(aiR && aiR.x === x && aiR.y === y);   /* v2.8 — AI가 놓은 타일 강조 */
-    html += '<div class="cg-tile' + (isLast ? ' last' : '') + (isAI ? ' ai-hl' : '') + '" style="left:' + (x * CELL) + 'px;top:' + (y * CELL) + 'px">' + tileSVG(t.typeId, t.rot) + (isAI ? '<span class="cg-ai-tag">🤖 AI</span>' : '') + '</div>';
+    /* v2.8.2: 새로 놓은 AI 타일이 점수 영역 테두리 안에 있으면 별도 타일 테두리(.ai-hl)는 빼고 한 줄 테두리만 남긴다(🤖 AI 태그는 유지) */
+    var inScore = false;
+    if (isAI && aiR.events){
+      for (var ei = 0; ei < aiR.events.length && !inScore; ei++){
+        if ((aiR.events[ei].cells || []).indexOf(k) >= 0) inScore = true;
+      }
+    }
+    var aiHl = isAI && !inScore;
+    html += '<div class="cg-tile' + (isLast ? ' last' : '') + (aiHl ? ' ai-hl' : '') + '" style="left:' + (x * CELL) + 'px;top:' + (y * CELL) + 'px">' + tileSVG(t.typeId, t.rot) + (isAI ? '<span class="cg-ai-tag">🤖 AI</span>' : '') + '</div>';
   });
   if (S.step === 'place' && S.current){
     legal.forEach(function(k){
@@ -2708,12 +2849,15 @@ function updatePanel(){
 
   /* ③ 뽑은 타일 — 배치 전·후 모두 112px 고정. 배치 후(meeple)에는 타일 위에 고스트 마커 */
   var meepleStep = (S.step === 'meeple');
+  var stuckStep = !!(S.step === 'place' && S.current && S.current.noPlace);
   if (S.step === 'place' && S.current){
     ui.preview.classList.remove('dim');
     ui.preview.classList.remove('armed');
+    ui.preview.classList.toggle('stuck', stuckStep);
     ui.preview.innerHTML = tileSVG(S.current.typeId, S.rot);
     ui.drawSrc.textContent = S.current.fromRiver ? '강' : '';
   } else if (S.placed){
+    ui.preview.classList.remove('stuck');
     ui.preview.classList.add('dim');
     ui.preview.classList.remove('armed');
     var pv = tileSVG(S.placed.typeId, S.placed.rot);
@@ -2723,7 +2867,7 @@ function updatePanel(){
     ui.preview.innerHTML = pv;
     ui.drawSrc.textContent = '';
   }
-  ui.rotate.hidden = !(S.step === 'place' && S.current);
+  ui.rotate.hidden = !(S.step === 'place' && S.current && !S.current.noPlace);
 
   /* 배치 후 미플 드래그 영역 — 큼직한 미플 딱 1개(남은 미플 0이면 점선 실루엣 + '미플 없음') */
   var showSlot = !!(S.placed && (meepleStep || pl.meeples <= 0));
@@ -3241,7 +3385,12 @@ window.BG_GAMES.carcassonne = {
     renderGame: renderGame,
     updateAll: updateAll,
     autoFit: autoFit,
-    setCurrent: function(typeId, rot){ S.current = { typeId:typeId, fromRiver:false }; S.rot = rot || 0; S.step = 'place'; updateAll(); autoFit(); },
+    setCurrent: function(typeId, rot){ var noPlace = !cgTilePlaceableInAnyRot(typeId); S.current = noPlace ? { typeId:typeId, fromRiver:false, noPlace:true } : { typeId:typeId, fromRiver:false }; S.rot = rot || 0; S.step = 'place'; updateAll(); autoFit(); },
+    discardUnplaceable: discardUnplaceable,
+    drawNext: drawNext,
+    tilePlaceable: cgTilePlaceableInAnyRot,
+    cellsBorderPath: cgCellsBorderPath,
+    discardTile: cgDiscardTile,
     endGame: endGame,
     undo: undo,
     canUndo: canUndo,

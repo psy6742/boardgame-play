@@ -180,6 +180,7 @@
 
   var CFG = {
     numPlayers: 3,
+    aiLevel: 'normal',          // v2.8: 1인 vs AI 난이도 'easy' | 'normal' | 'hard'
     names: ['플레이어 1', '플레이어 2', '플레이어 3', '플레이어 4'],
     colors: [0, 1, 2, 3],
     startSeat: 0,
@@ -188,6 +189,17 @@
     boardMode: 'basic'
   };
 
+  /* v2.8 — 오프라인 AI 1인 모드 (사람 1 + AI 1 = 2인 규칙 그대로) */
+  var AI_NAME = 'AI 바리스타';
+  var AI_LEVELS = [
+    { id: 'easy',   name: '쉬움',   note: '합리적 수 중 상위 랜덤 · 가벼운 최적화' },
+    { id: 'normal', name: '보통',   note: '가장 급한 3·4번 칸 주문 완성 우선' },
+    { id: 'hard',   name: '어려움', note: '급한 주문 + 스페셜티(쿠키) + 업그레이드 시너지 + 다음 턴 위치 선점' }
+  ];
+  function aiLevelDef(id) { for (var i = 0; i < AI_LEVELS.length; i++) if (AI_LEVELS[i].id === id) return AI_LEVELS[i]; return AI_LEVELS[1]; }
+  function cfgIsAI() { return CFG.numPlayers === 1; }
+  function cfgCount() { return CFG.numPlayers === 1 ? 2 : CFG.numPlayers; }
+
   var S = null;                 // 진행 중인 게임 상태 (null = 설정 화면)
   var rootEl = null;            // 마운트된 컨테이너
   var opts = null;              // { onHome, openManual, onNewGame }
@@ -195,6 +207,8 @@
   var flashTimer = null;
   var ownManualOpen = false;
   var pickCup = null;           // 주문 카드 탭 시 일치하는 컵이 여러 개면 고르는 팝업 { slot, idx, cups }
+  var aiRunning = false;        // v2.8: AI 차례 실행 중 (개별 행동이 되돌리기 기록을 쌓지 않게)
+  var aiPlacing = false;        // v2.8: AI 초기 배치 자동 진행 중 (재진입 방지)
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -249,16 +263,19 @@
   }
 
   function startGame() {
-    var n = CFG.numPlayers;
-    var s = CFG.startSeat;
+    var vsAI = cfgIsAI();
+    var n = cfgCount();
+    var s = vsAI ? 0 : CFG.startSeat;
     if (s >= n) s = 0;
+    var gmNames = CFG.names.slice();
+    if (vsAI) gmNames[1] = AI_NAME;
     var players = [];
     for (var i = 0; i < n; i++) {
       var cups = [];
       for (var k = 0; k < CFG.cupCounts[i]; k++) cups.push([]);
       players.push({
         seat: i,
-        name: (CFG.names[i] || '').trim() || ('플레이어 ' + (i + 1)),
+        name: (gmNames[i] || '').trim() || ('플레이어 ' + (i + 1)),
         color: CFG.colors[i],
         cupCount: CFG.cupCounts[i],
         cups: cups,
@@ -311,10 +328,14 @@
       placement: { order: order, pos: 0, pending: null },
       turn: null,
       finalSeat: null,
+      ai: vsAI ? { seat: 1, level: CFG.aiLevel || 'normal' } : null,   // v2.8: AI 1인 모드 정보
+      aiPending: false,          // v2.8: AI 차례 — 「차례 넘기기 ➜」 대기
+      aiReport: null,            // v2.8: AI 차례 내역(요약·보드 강조) — 「내 차례 시작 ➜」 대기
+      aiPlaceHi: null,           // v2.8: AI 초기 배치 강조 { r, c, ing, cup }
       history: []
     };
     pickCup = null;
-    flash('재료판과 주문 카드 90장 중 ' + deck.length + '장을 준비했어요 · 초기 배치를 시작합니다 (쿠키 0개)');
+    flash('재료판과 주문 카드 90장 중 ' + deck.length + '장을 준비했어요 · 초기 배치를 시작합니다 (쿠키 0개)' + (vsAI ? ' · 1인 vs AI(' + aiLevelDef(CFG.aiLevel).name + ')' : ''));
     render();
   }
 
@@ -420,7 +441,7 @@
     return JSON.parse(JSON.stringify(out));
   }
   function pushUndo() {
-    if (!S) return;
+    if (!S || aiRunning) return;   // v2.8: AI 차례 한 번 = 되돌리기 1칸 (개별 행동은 쌓지 않음)
     S.history.push(cloneState(S));
     if (S.history.length > 120) S.history.shift();
   }
@@ -442,6 +463,11 @@
     S = prev;
     S.history = hist;
     flash('↩ 직전 상태로 되돌렸어요');
+    /* v2.8: AI 초기 배치로 돌아가면 AI가 그 칸을 다시 골라 놓는다 */
+    if (S.ai && S.phase === 'place' && S.placement.pos < S.placement.order.length && S.placement.order[S.placement.pos] === S.ai.seat && !S.placement.pending) {
+      aiPlaceAdvance();
+      return;
+    }
     render();
   }
 
@@ -484,6 +510,11 @@
       if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
     } else {
       flash(msg);
+      /* v2.8: 다음 차례가 AI 배치 순서면 AI가 바로 이어서 놓는다 */
+      if (S.ai && S.phase === 'place' && S.placement.pos < S.placement.order.length && S.placement.order[S.placement.pos] === S.ai.seat && !S.placement.pending) {
+        aiPlaceAdvance();
+        return;
+      }
     }
     render();
   }
@@ -640,7 +671,7 @@
     p.queue[slot].splice(idx, 1);
     p.likes++; t.processed++;
     var msg = '✅ ' + T.name + ' 완성! 👍 좋아요 +1';
-    if (T.sp) { p.cookies++; msg += ' · ★S 스페셜티 🍪 쿠키 +1'; S.cookieNotice = { name: T.name, by: S.current }; }
+    if (T.sp) { p.cookies++; msg += ' · ★S 스페셜티 🍪 쿠키 +1'; if (!(S.ai && S.current === S.ai.seat)) S.cookieNotice = { name: T.name, by: S.current }; }
     flash(msg + ' (이번 차례 처리 ' + t.processed + '장)');
     render();
   }
@@ -735,6 +766,11 @@
       S.current = (S.current + 1) % S.n;
       startTurn();
       msgs.unshift('🕒 시간의 흐름 — 이제 ' + S.players[S.current].name + ' 차례!');
+      /* v2.8: 다음 차례가 AI면 바로 진행하지 않고 「차례 넘기기 ➜」 버튼을 기다린다 */
+      if (S.ai && S.current === S.ai.seat) {
+        S.aiPending = true;
+        msgs.push('🤖 AI 차례 — 「차례 넘기기 ➜」를 누르면 AI가 진행해요');
+      }
       flash(msgs.join(' · '));
     }
     render();
@@ -759,6 +795,551 @@
     if (S.phase !== 'play' || S.turn.step !== 1) return;
     pushUndo();
     S.turn.step = 2;
+    render();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  4-B. 오프라인 AI 1인 모드 (v2.8 — 순수 JS 휴리스틱 · 외부 호출 0)
+   *   쉬움  : 합리적인 수 상위 랜덤 · 가벼운 주문 쇄도/업그레이드 고려
+   *   보통  : 가장 급한 3·4번 칸 주문을 먼저 완성
+   *   어려움: 급한 주문 + 스페셜티(쿠키) + 업그레이드 시너지 + 다음 턴 위치 선점
+   * ------------------------------------------------------------------ */
+
+  var AI_SLOT_W = {
+    easy:   [2.2, 2.8, 3.4, 4.4],
+    normal: [1.0, 2.2, 5.0, 10.0],
+    hard:   [1.0, 2.2, 5.0, 10.0]
+  };
+
+  /* ---- 재료 다중집합(ing → 개수) 도우미 ---- */
+  function msAdd(ms, ing, n) { ms[ing] = (ms[ing] || 0) + (n == null ? 1 : n); }
+  function msCopy(ms) { var o = {}; for (var k in ms) if (ms[k] > 0) o[k] = ms[k]; return o; }
+  function msCount(ms) { var n = 0; for (var k in ms) n += ms[k]; return n; }
+  function msSubset(a, b) { for (var k in a) if (a[k] > 0 && (b[k] || 0) < a[k]) return false; return true; }
+  function msSub(a, b) { var o = {}; for (var k in a) { var v = a[k] - (b[k] || 0); if (v > 0) o[k] = v; } return o; }
+  function msFromList(list) { var o = {}; for (var i = 0; i < list.length; i++) o[list[i]] = (o[list[i]] || 0) + 1; return o; }
+  function msKey(ms) { var s = ''; for (var i = 0; i < ING_ORDER.length; i++) { var k = ING_ORDER[i]; if (ms[k]) s += k + ms[k] + ','; } return s; }
+
+  function aiCupProgressValue(cup, queue, slotW, spBonus) {
+    if (!cup.length) return 0;
+    var has = msFromList(cup);
+    var best = -1;
+    for (var s = 0; s < 4; s++) for (var k = 0; k < queue[s].length; k++) {
+      var T = ORDER_TYPES[queue[s][k].tid];
+      if (!msSubset(has, msFromList(T.recipe))) continue;
+      var v = (cup.length / T.recipe.length) * (slotW[s] + (T.sp ? spBonus : 0)) * 0.4;
+      if (v > best) best = v;
+    }
+    return best >= 0 ? best : -0.7 * cup.length;
+  }
+
+  /* 이번 차례 모은 재료를 어떻게 컵에 담고 어떤 주문을 완성할지 — 상태를 바꾸지 않는 순수 계산 */
+  function aiCupPlan(cupsIn, collected, queueIn, slotW, spBonus, opts) {
+    opts = opts || {};
+    var cups = cupsIn.map(function (c) { return c.slice(); });
+    var locked = cupsIn.map(function () { return false; });   // 완성돼 처리 대기 중인 컵 (이번 차례엔 다시 못 씀)
+    var col = msCopy(collected);
+    var queue = queueIn.map(function (slot) { return slot.slice(); });
+    var assignments = [];
+    var completed = [];
+    var guard = 0;
+    while (guard++ < 80) {
+      /* A) 완성된 컵 → 가장 급한 주문부터 */
+      var bestC = null;
+      for (var ci = 0; ci < cups.length; ci++) {
+        if (locked[ci] || !cups[ci].length) continue;
+        var sig = cups[ci].slice().sort().join(',');
+        for (var s = 0; s < 4; s++) for (var k = 0; k < queue[s].length; k++) {
+          var T = ORDER_TYPES[queue[s][k].tid];
+          if (T.sorted !== sig) continue;
+          var val = slotW[s] * 1000 + (T.sp ? spBonus * 1000 : 0) + 2;
+          if (!bestC || val > bestC.val) bestC = { val: val, ci: ci, s: s, k: k };
+        }
+      }
+      if (bestC) {
+        var card = queue[bestC.s].splice(bestC.k, 1)[0];
+        var TT = ORDER_TYPES[card.tid];
+        completed.push({ slot: bestC.s, uid: card.uid, tid: card.tid, name: TT.name, sp: !!TT.sp, cupIdx: bestC.ci });
+        locked[bestC.ci] = true;
+        continue;
+      }
+      /* B) 남은 재료 → 주문 레시피에 맞는 컵 자리로 */
+      var bestA = null;
+      for (var ing in col) {
+        if (!(col[ing] > 0)) continue;
+        for (var s2 = 0; s2 < 4; s2++) for (var k2 = 0; k2 < queue[s2].length; k2++) {
+          var T2 = ORDER_TYPES[queue[s2][k2].tid];
+          var recMs = msFromList(T2.recipe);
+          if ((recMs[ing] || 0) <= 0) continue;
+          for (var c2 = 0; c2 < cups.length; c2++) {
+            if (locked[c2] || cups[c2].length >= T2.recipe.length || cups[c2].length >= 4) continue;
+            var hasMs = msFromList(cups[c2]);
+            if (!msSubset(hasMs, recMs)) continue;
+            var afterMs = msCopy(hasMs); msAdd(afterMs, ing, 1);
+            if (!msSubset(afterMs, recMs)) continue;
+            var needAfter = msCount(msSub(recMs, afterMs));
+            var base2 = slotW[s2] + (T2.sp ? spBonus : 0);
+            var val2 = base2 * (cups[c2].length + 1) / T2.recipe.length + (cups[c2].length ? 0.25 : 0) - needAfter * 0.04;
+            for (var c3 = 0; c3 < cups.length; c3++) {
+              if (c3 === c2 || locked[c3] || !cups[c3].length) continue;
+              if (msSubset(msFromList(cups[c3]), recMs) && cups[c3].length > cups[c2].length + 1) val2 -= base2 * 0.3;
+            }
+            if (!bestA || val2 > bestA.val2) bestA = { val2: val2, ing: ing, c2: c2 };
+          }
+        }
+      }
+      if (bestA) {
+        cups[bestA.c2].push(bestA.ing);
+        assignments.push({ ing: bestA.ing, cup: bestA.c2 });
+        col[bestA.ing]--; if (col[bestA.ing] <= 0) delete col[bestA.ing];
+        continue;
+      }
+      /* C) 맞는 주문이 없어도 남는 재료는 컵에 거둠 (다 모아야 4단계 주문 처리가 열림) */
+      var wastePick = null;
+      for (var ingW in col) {
+        if (!(col[ingW] > 0)) continue;
+        for (var cw = 0; cw < cups.length; cw++) {
+          if (locked[cw] || cups[cw].length >= 4) continue;
+          var loss = Math.max(0, aiCupProgressValue(cups[cw], queue, slotW, spBonus));
+          var put = msFromList(cups[cw]); msAdd(put, ingW, 1);
+          var stillOk = -1;
+          for (var s4 = 0; s4 < 4; s4++) for (var k4 = 0; k4 < queue[s4].length; k4++) {
+            var T4 = ORDER_TYPES[queue[s4][k4].tid];
+            if (!msSubset(put, msFromList(T4.recipe))) continue;
+            var b4 = (slotW[s4] + (T4.sp ? spBonus : 0)) * (cups[cw].length + 1) / T4.recipe.length;
+            if (b4 > stillOk) stillOk = b4;
+          }
+          var wv = (stillOk >= 0 ? stillOk * 0.5 : 0) - loss - (cups[cw].length ? 0.15 : 0);
+          if (!wastePick || wv > wastePick.wv) wastePick = { wv: wv, ing: ingW, cw: cw };
+        }
+      }
+      if (wastePick) {
+        cups[wastePick.cw].push(wastePick.ing);
+        assignments.push({ ing: wastePick.ing, cup: wastePick.cw, waste: true });
+        col[wastePick.ing]--; if (col[wastePick.ing] <= 0) delete col[wastePick.ing];
+        continue;
+      }
+      break;   // 컵 자리가 없어 남는 재료는 공급처로 돌아간다
+    }
+
+    var leftover = msCount(col);
+    var score = 0;
+    for (var i = 0; i < completed.length; i++) {
+      var cc = completed[i];
+      score += 2 + slotW[cc.slot] + (cc.sp ? spBonus : 0) + (opts.likeBonus || 0.5);
+    }
+    var prog = 0;
+    for (var p2 = 0; p2 < cups.length; p2++) {
+      if (locked[p2] || !cups[p2].length) continue;
+      prog += aiCupProgressValue(cups[p2], queue, slotW, spBonus);
+    }
+    score += prog;
+    if (opts.rushCost && completed.length > 1) score -= opts.rushCost * (completed.length - 1);
+    if (leftover > 0) {
+      /* 담지 못한 재료가 있으면 4단계(주문 처리)로 넘어가지 못한다 — 이번 턴 완성은 무를 수 없다 */
+      var compVal = 0;
+      for (var j = 0; j < completed.length; j++) compVal += 2 + slotW[completed[j].slot] + (completed[j].sp ? spBonus : 0);
+      score -= compVal + 1.5 * leftover;
+    }
+    return { assignments: assignments, completed: completed, leftover: leftover, score: score };
+  }
+
+  function aiCellMult(p, pawnIdx, up, r, c) {
+    var ing = S.board[r][c];
+    var mult = 1;
+    var others = occAt(r, c).filter(function (o) { return !(o.seat === p.seat && o.idx === pawnIdx); });
+    if (up.pawn2 && others.length > 0) mult *= 2;
+    if (up.corner2 && isCorner(r, c)) mult *= 2;
+    if (up.spec2 && ING[ing].spec) mult *= 2;
+    return mult;
+  }
+
+  /* 4×4 보글 이동 경우의 수 탐색 (3칸 + 🍪 쿠키 +1칸 + 🦘 첫 점프 +1칸 고려) */
+  function aiEnumerateMoves(p, pawnIdx, up, opts) {
+    opts = opts || {};
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    if (up.diag) dirs = dirs.concat([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+    var pawn = p.pawns[pawnIdx];
+    var cookieBudget = opts.cookieBudget || 0;
+    var canJump = !!up.jump1 && !!opts.useJump;
+    var outcomes = [];
+    var seen = {};
+    var memo = {};
+    var occOther = function (r, c) {
+      var o = occAt(r, c);
+      for (var i = 0; i < o.length; i++) if (!(o[i].seat === p.seat && o[i].idx === pawnIdx)) return true;
+      return false;
+    };
+    var walk = function (r, c, stepsLeft, stepsTaken, usedCookie, jumpUsed, path, col, lastGain) {
+      /* 같은 칸·남은 칸·모은 재료 상태는 한 번만 탐색한다 (경로 경우의 수 폭발 방지) */
+      var stKey = r + '-' + c + '|' + stepsLeft + '|' + usedCookie + '|' + (jumpUsed ? 1 : 0) + '|' + msKey(col);
+      if (memo[stKey]) return;
+      memo[stKey] = 1;
+      if (stepsTaken >= 1 && !occOther(r, c)) {
+        var fin = msCopy(col);
+        if (up.dest2 && lastGain && !lastGain.skipped) fin[lastGain.ing] = (fin[lastGain.ing] || 0) + lastGain.n;
+        var key = r + '-' + c + '|' + msKey(fin) + '|' + stepsLeft + '|' + usedCookie + '|' + (jumpUsed ? 1 : 0);
+        if (!seen[key]) {
+          seen[key] = 1;
+          outcomes.push({ path: path.slice(), end: [r, c], collected: fin, cookie: usedCookie, jump: jumpUsed, steps: stepsTaken });
+        }
+      }
+      if (stepsTaken >= 4 + cookieBudget) return;
+      var expand = function (useCookieNow) {
+        var sl = stepsLeft, uc = usedCookie;
+        if (useCookieNow) { sl = 1; uc++; }
+        for (var d = 0; d < dirs.length; d++) {
+          var nr = r + dirs[d][0], nc = c + dirs[d][1];
+          if (nr < 0 || nr > 3 || nc < 0 || nc > 3) continue;
+          var occupied = occOther(nr, nc);
+          if (occupied && !(sl - 1 > 0 || (p.cookies - uc) > 0)) continue;
+          var ing = S.board[nr][nc];
+          var n = aiCellMult(p, pawnIdx, up, nr, nc);
+          var jumpOpts = [false];
+          if (stepsTaken === 0 && canJump && !jumpUsed) jumpOpts.push(true);   // 첫 칸 재료를 포기하고 +1칸
+          for (var j = 0; j < jumpOpts.length; j++) {
+            var doJump = jumpOpts[j];
+            var gain = { ing: ing, n: n, skipped: doJump };
+            var nc2 = msCopy(col);
+            if (!doJump) nc2[ing] = (nc2[ing] || 0) + n;
+            var pth = path.concat([{ r: nr, c: nc, ing: ing, n: doJump ? 0 : n, skipped: doJump }]);
+            walk(nr, nc, doJump ? sl : sl - 1, stepsTaken + 1, uc, jumpUsed || doJump, pth, nc2, gain);
+          }
+        }
+      };
+      if (stepsLeft > 0) expand(false);
+      if (stepsLeft === 0 && usedCookie < cookieBudget) expand(true);
+    };
+    walk(pawn.r, pawn.c, 3, 0, 0, false, [], {}, null);
+    return outcomes;
+  }
+
+  /* 다음 턴 위치 선점 계산용: 지금 주문들이 재료별로 얼마나 급한지 */
+  function aiNeedWeights(p, slotW) {
+    var w = {}; ING_ORDER.forEach(function (i) { w[i] = 0; });
+    for (var s = 0; s < 4; s++) p.queue[s].forEach(function (card) {
+      var T = ORDER_TYPES[card.tid];
+      var rec = msFromList(T.recipe);
+      var bestCupMs = null;
+      p.cups.forEach(function (cup) {
+        if (!cup.length) return;
+        var cm = msFromList(cup);
+        if (!msSubset(cm, rec)) return;
+        if (!bestCupMs || cup.length > msCount(bestCupMs)) bestCupMs = cm;
+      });
+      for (var ing in rec) {
+        var have = bestCupMs ? (bestCupMs[ing] || 0) : 0;
+        var need = rec[ing] - have;
+        if (need > 0) w[ing] += (slotW[s] / T.recipe.length) * Math.min(need, 2) * 0.5;
+      }
+    });
+    return w;
+  }
+
+  function aiPosBonus(p, pawnIdx, up, r, c, needW) {
+    if (!needW) return 0;
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    if (up.diag) dirs = dirs.concat([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+    var total = 0, n = 0;
+    for (var i = 0; i < dirs.length; i++) {
+      var nr = r + dirs[i][0], nc = c + dirs[i][1];
+      if (nr < 0 || nr > 3 || nc < 0 || nc > 3) continue;
+      n++;
+      total += (needW[S.board[nr][nc]] || 0) * aiCellMult(p, pawnIdx, up, nr, nc);
+    }
+    return n ? total / n : 0;
+  }
+
+  function aiCtxFor(p, lv) {
+    var ctx = {
+      level: lv,
+      up: activeUpSet(p),
+      slotW: AI_SLOT_W[lv] || AI_SLOT_W.normal,
+      spBonus: lv === 'hard' ? 2.6 : lv === 'normal' ? 1.4 : 0.5,
+      posW: lv === 'hard' ? 0.6 : 0,
+      cookieCost: lv === 'hard' ? 1.2 : lv === 'normal' ? 1.8 : 3,
+      planOpts: { rushCost: lv === 'hard' ? 0.5 : 0, likeBonus: lv === 'hard' ? 0.7 : 0.4 }
+    };
+    ctx.needW = lv === 'hard' ? aiNeedWeights(p, ctx.slotW) : null;
+    return ctx;
+  }
+
+  /* 이번 차례 이동+담기+주문 처리 계획 */
+  function aiPlanTurn(p) {
+    var lv = (S.ai && S.ai.level) || 'normal';
+    var up = activeUpSet(p);
+    var ctx = aiCtxFor(p, lv);
+    var cookieBudget = lv === 'easy' ? 0 : Math.min(p.cookies, lv === 'hard' ? 2 : 1);
+    var cands = [];
+    for (var pi = 0; pi < p.pawns.length; pi++) {
+      var outs = aiEnumerateMoves(p, pi, up, { cookieBudget: cookieBudget, useJump: true });
+      for (var k = 0; k < outs.length; k++) {
+        var o = outs[k];
+        var plan = aiCupPlan(p.cups, o.collected, p.queue, ctx.slotW, ctx.spBonus, ctx.planOpts);
+        var sc = plan.score;
+        if (ctx.posW) sc += aiPosBonus(p, pi, up, o.end[0], o.end[1], ctx.needW) * ctx.posW;
+        if (o.cookie) sc -= ctx.cookieCost * o.cookie;
+        if (o.jump) sc -= 0.15;
+        cands.push({ pawnIdx: pi, out: o, plan: plan, score: sc });
+      }
+    }
+    if (!cands.length) return null;
+    cands.sort(function (a, b) { return b.score - a.score; });
+    if (lv === 'easy') {
+      /* 합리적인 수 상위 4개 중에서 점수 가중 무작위 */
+      var pool = cands.slice(0, Math.min(4, cands.length));
+      var total = 0;
+      pool.forEach(function (c) { total += Math.max(0.5, c.score + 4); });
+      var r = Math.random() * total;
+      for (var i = 0; i < pool.length; i++) {
+        r -= Math.max(0.5, pool[i].score + 4);
+        if (r <= 0) return pool[i];
+      }
+      return pool[0];
+    }
+    return cands[0];
+  }
+
+  /* 1단계 — 업그레이드 활성화 판단 */
+  function aiChooseUpgrade(p, lv) {
+    if (!canActivate(p)) return null;
+    var inact = p.upgrades.filter(function (u) { return !u.active; });
+    if (!inact.length) return null;
+    if (lv === 'easy') {
+      if (p.likes < 5) return null;
+      if (Math.random() < 0.35) return null;
+      return inact[Math.floor(Math.random() * inact.length)].id;
+    }
+    var turnsLeft = Math.max(0, Math.floor(S.deck.length / 2.4));
+    var queueSp = 0, queueTotal = 0;
+    p.queue.forEach(function (slot) { slot.forEach(function (c) { queueTotal++; if (ORDER_TYPES[c.tid].sp) queueSp++; }); });
+    var spFrac = queueTotal ? queueSp / queueTotal : 0.4;
+    var rates = { dest2: 0.9, spec2: 0.55 + spFrac * 1.1, corner2: 0.45, diag: 0.5, pawn2: p.pawns.length > 1 ? 0.5 : 0.2, jump1: 0.5 };
+    var best = null, bestV = -1;
+    inact.forEach(function (u) {
+      var v = (rates[u.id] || 0.4) * turnsLeft;
+      if (lv === 'hard') {
+        if (u.id === 'spec2') v *= 0.8 + spFrac * 1.4;
+        if (u.id === 'dest2') v *= 1.1;
+        if (u.id === 'diag') v *= 1.05;
+      }
+      if (v > bestV) { bestV = v; best = u.id; }
+    });
+    var threshold = lv === 'hard' ? 1.1 : 1.6;
+    return (best && bestV >= threshold) ? best : null;
+  }
+
+  /* 초기 말 배치 — AI가 놓을 칸과 담을 컵 고르기 */
+  function aiPlacementScore(p, r, c) {
+    var ing = S.board[r][c];
+    var lv = (S.ai && S.ai.level) || 'normal';
+    var val = 0;
+    var cupCounts = {};
+    p.cups.forEach(function (cup) { cup.forEach(function (i) { cupCounts[i] = (cupCounts[i] || 0) + 1; }); });
+    p.queue.forEach(function (slot, s) {
+      slot.forEach(function (card) {
+        var T = ORDER_TYPES[card.tid];
+        var need = 0;
+        for (var k = 0; k < T.recipe.length; k++) if (T.recipe[k] === ing) need++;
+        need -= (cupCounts[ing] || 0);
+        if (need > 0) val += (s === 0 ? 1.5 : 1.0) + (T.sp ? 0.35 : 0);
+      });
+    });
+    p.cups.forEach(function (cup) {
+      if (!cup.length) return;
+      var cm = msFromList(cup); msAdd(cm, ing, 1);
+      p.queue.forEach(function (slot, s) {
+        slot.forEach(function (card) {
+          var T = ORDER_TYPES[card.tid];
+          if (cup.length + 1 <= T.recipe.length && msSubset(cm, msFromList(T.recipe))) val += (s === 0 ? 0.7 : 0.5) * (cup.length / T.recipe.length);
+        });
+      });
+    });
+    if (ING[ing].spec) val += lv === 'hard' ? 0.25 : 0.05;
+    val += 0.12 * (3 - (Math.abs(r - 1.5) + Math.abs(c - 1.5)));   // 가운데일수록 다음 이동 선택지가 많다
+    return val;
+  }
+
+  function aiPickPlaceCell(p) {
+    var lv = (S.ai && S.ai.level) || 'normal';
+    var list = [];
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+      if (occAt(r, c).length > 0) continue;
+      list.push({ r: r, c: c, v: aiPlacementScore(p, r, c) });
+    }
+    if (!list.length) return null;
+    list.sort(function (a, b) { return b.v - a.v; });
+    if (lv === 'easy') return list[Math.floor(Math.random() * Math.min(4, list.length))];
+    return list[0];
+  }
+
+  function aiPickPlaceCup(p, ing) {
+    var best = null;
+    for (var ci = 0; ci < p.cups.length; ci++) {
+      var cup = p.cups[ci];
+      if (cup.length >= 4) continue;
+      var after = msFromList(cup); msAdd(after, ing, 1);
+      var v = -1;
+      for (var s = 0; s < 4; s++) for (var k = 0; k < p.queue[s].length; k++) {
+        var T = ORDER_TYPES[p.queue[s][k].tid];
+        if (!msSubset(after, msFromList(T.recipe))) continue;
+        var sc = (s === 0 ? 1.5 : 1.0) * (cup.length + 1) / T.recipe.length + (T.sp ? 0.3 : 0);
+        if (sc > v) v = sc;
+      }
+      if (v < 0) v = cup.length ? -0.5 - cup.length * 0.1 : 0.05;
+      if (!best || v > best.v) best = { ci: ci, v: v };
+    }
+    return best ? best.ci : 0;
+  }
+
+  function aiPlaceOne() {
+    var seat = S.placement.order[S.placement.pos];
+    var p = S.players[seat];
+    var cell = aiPickPlaceCell(p);
+    if (!cell) return false;
+    var ing = S.board[cell.r][cell.c];
+    var cupIdx = aiPickPlaceCup(p, ing);
+    placePawn(cell.r, cell.c);
+    S.aiPlaceHi = { r: cell.r, c: cell.c, ing: ing, cup: cupIdx };
+    placePawnToCup(cupIdx);
+    return true;
+  }
+
+  function aiPlaceAdvance() {
+    if (!S || !S.ai || S.phase !== 'place') return;
+    if (aiPlacing) return;
+    aiPlacing = true;
+    try {
+      var guard = 0;
+      while (S.phase === 'place' && S.placement.pos < S.placement.order.length &&
+             S.placement.order[S.placement.pos] === S.ai.seat && !S.placement.pending && guard++ < 8) {
+        if (!aiPlaceOne()) break;
+      }
+    } finally { aiPlacing = false; }
+    if (S.phase === 'place' && S.aiPlaceHi) {
+      var nl = S.placement.order[Math.min(S.placement.pos, S.placement.order.length - 1)];
+      flash('🤖 ' + S.players[S.ai.seat].name + ': ' + ING[S.aiPlaceHi.ing].name + ' 칸에 말을 놓고 컵 ' + (S.aiPlaceHi.cup + 1) + '에 담았어요 · 이제 ' + S.players[nl].name + ' 차례');
+    }
+    render();
+  }
+
+  /* 이번에 모은 재료 1개를 컵에 담기 (사람 조작 없이) */
+  function aiPutTokenFor(ing, cupIdx) {
+    var t = S.turn;
+    if (!t) return;
+    if (t.step !== 2 && t.step !== 3) return;
+    if (!(t.collected[ing] > 0)) return;
+    t.selectedIng = ing;
+    addToCup(cupIdx);
+  }
+
+  /* AI 차례 실행 — 업그레이드 → 이동 → 담기 → 주문 처리 → 시간의 흐름, 그리고 보드 강조 + 한 줄 요약 */
+  function runAiTurn() {
+    if (!S || !S.ai || S.phase !== 'play') return;
+    if (S.current !== S.ai.seat || !S.aiPending) return;
+    if (S.endNotice || S.openReady || S.cookieNotice) return;
+    var p = S.players[S.ai.seat];
+    var human = S.players[(S.ai.seat + 1) % S.n];
+    var lv = S.ai.level || 'normal';
+
+    /* 되돌리기 1칸 = AI 차례 시작 직전(「차례 넘기기 ➜」 대기 상태) */
+    S.history.push(cloneState(S));
+    if (S.history.length > 120) S.history.shift();
+    S.aiPending = false;
+    S.aiReport = null;
+    S.aiPlaceHi = null;
+    pickCup = null;
+
+    var rep = { seat: S.ai.seat, level: lv, path: [], end: null, cookie: 0, jump: false, steps: 0, pawnNo: 1, moved: false, activated: null, completed: [], spCount: 0, cupLines: [], rush: 0, disDelta: 0, leftover: 0 };
+    var summary = [];
+    aiRunning = true;
+    try {
+      /* 1단계 — 업그레이드 */
+      if (S.turn.step === 1) {
+        var pick = aiChooseUpgrade(p, lv);
+        if (pick) { doActivate(pick); rep.activated = UP_BY_ID[pick].name; }
+        else skipStep1();
+      }
+      /* 2~4단계 — 이동 · 담기 · 주문 처리 */
+      var chosen = aiPlanTurn(p);
+      if (chosen) {
+        var t = S.turn;
+        var out = chosen.out;
+        var plan = chosen.plan;
+        t.pawnIdx = chosen.pawnIdx;
+        rep.pawnNo = chosen.pawnIdx + 1;
+        rep.moved = true;
+        rep.steps = out.steps;
+        rep.cookie = out.cookie;
+        rep.jump = out.jump;
+        for (var i = 0; i < out.path.length; i++) {
+          if (i > 0 && t.stepsLeft <= 0) useCookie();
+          moveOne(out.path[i].r, out.path[i].c);
+          if (i === 0 && out.jump) useJump();
+          rep.path.push([out.path[i].r, out.path[i].c]);
+        }
+        rep.end = out.end;
+        var cupMap = {};
+        for (var a = 0; a < plan.assignments.length; a++) {
+          var asg = plan.assignments[a];
+          aiPutTokenFor(asg.ing, asg.cup);
+          if (!cupMap[asg.cup]) cupMap[asg.cup] = [];
+          cupMap[asg.cup].push(ING[asg.ing].name);
+        }
+        for (var ck in cupMap) rep.cupLines.push({ cup: (+ck) + 1, ings: cupMap[ck] });
+        rep.leftover = plan.leftover;
+        if (t.step === 2) endMove();
+        if (plan.leftover === 0) {
+          for (var c = 0; c < plan.completed.length; c++) {
+            var comp = plan.completed[c];
+            if (S.turn.step < 4 || collectedCount() > 0) break;
+            var qslot = p.queue[comp.slot];
+            var idx = -1;
+            for (var q = 0; q < qslot.length; q++) if (qslot[q].uid === comp.uid) { idx = q; break; }
+            if (idx < 0) continue;
+            if (matchingCups(p, qslot[idx]).indexOf(comp.cupIdx) < 0) continue;
+            processOrder(comp.slot, idx, comp.cupIdx);
+            rep.completed.push({ name: comp.name, sp: comp.sp, slot: comp.slot });
+            if (comp.sp) rep.spCount++;
+          }
+        }
+      }
+      /* 5단계 — 시간의 흐름 (주문 쇄도·대기열 밀기·다음 차례) */
+      var humanQ0Before = human.queue[0].length;
+      var disBefore = p.dislikes;
+      doTimeFlow(true);
+      rep.rush = Math.max(0, human.queue[0].length - humanQ0Before);
+      rep.disDelta = Math.max(0, p.dislikes - disBefore);
+    } finally {
+      aiRunning = false;
+    }
+
+    if (rep.activated) summary.push('⚡ 「' + rep.activated + '」 활성화(좋아요 −3)');
+    if (rep.moved) {
+      var seq = rep.path.map(function (rc) { return ING[S.board[rc[0]][rc[1]]].name; }).join('→');
+      summary.push('이동 ' + (p.pawns.length > 1 ? rep.pawnNo + '번 말 ' : '') + seq + ' (' + rep.steps + '칸' + (rep.jump ? ' · 🦘점프' : '') + (rep.cookie ? ' · 🍪' + rep.cookie + '개' : '') + ')');
+    }
+    if (rep.cupLines.length) {
+      summary.push('담기 ' + rep.cupLines.map(function (cl) { return '컵' + cl.cup + '에 ' + cl.ings.join('·'); }).join(', '));
+    }
+    if (rep.completed.length) {
+      summary.push(rep.completed.map(function (cc) { return (cc.sp ? '★S ' : '') + '「' + cc.name + '」'; }).join(' + ') + ' 완성 👍+' + rep.completed.length + (rep.spCount ? ' 🍪+' + rep.spCount : ''));
+    }
+    if (rep.rush > 0) summary.push('주문 쇄도 → ' + human.name + ' 1번에 ' + rep.rush + '장');
+    if (rep.disDelta > 0) summary.push('👎 싫어요 +' + rep.disDelta);
+    if (rep.leftover > 0) summary.push('못 담은 재료 ' + rep.leftover + '개는 공급처로');
+    if (S.closed) summary.push('시작 토큰 CLOSED');
+
+    if (S.phase === 'play' && S.current !== S.ai.seat) {
+      S.aiReport = {
+        seat: rep.seat, level: lv, path: rep.path, end: rep.end,
+        summary: summary.join(' · ') || '차례를 마쳤어요',
+        completed: rep.completed, activated: rep.activated
+      };
+      flash('🤖 ' + p.name + ' 차례 완료 — 내역을 확인한 뒤 「내 차례 시작 ➜」를 누르면 내 차례가 시작돼요');
+    } else {
+      S.aiReport = null;
+    }
     render();
   }
 
@@ -841,13 +1422,18 @@
 
   function setupHTML() {
     var n = CFG.numPlayers;
-    var npBtns = [2, 3, 4].map(function (k) {
-      return '<button type="button" class="cr-seg' + (k === n ? ' on' : '') + '" data-act="np" data-n="' + k + '">' + k + '명</button>';
+    var vsAI = cfgIsAI();
+    var nEff = cfgCount();
+    var aiLv = aiLevelDef(CFG.aiLevel);
+    var npBtns = [[1, '1인 (vs AI)'], [2, '2명'], [3, '3명'], [4, '4명']].map(function (a) {
+      var k = a[0];
+      return '<button type="button" class="cr-seg' + (k === 1 ? ' ai' : '') + (k === n ? ' on' : '') + '" data-act="np" data-n="' + k + '">' + a[1] + '</button>';
     }).join('');
 
     var rows = '';
     for (var i = 0; i < 4; i++) {
-      var active = i < n;
+      var active = i < nEff;
+      var isAIPlayer = vsAI && i === 1;
       var col = active ? CFG.colors[i] : i;
       var sw = '';
       for (var ci = 0; ci < COLORS.length; ci++) {
@@ -858,14 +1444,25 @@
       var cups = [3, 4].map(function (v) {
         return '<button type="button" class="cr-seg sm' + (CFG.cupCounts[i] === v ? ' on' : '') + '" data-act="cup" data-i="' + i + '" data-v="' + v + '"' + (active ? '' : ' disabled') + '>' + v + '개</button>';
       }).join('');
-      var isStart = active && CFG.startSeat === i;
-      rows += '<div class="cr-prow pc' + col + (active ? '' : ' off') + '">' +
+      var isStart = active && !isAIPlayer && CFG.startSeat === i;
+      var nameVal = isAIPlayer ? AI_NAME : (CFG.names[i] || '');
+      rows += '<div class="cr-prow pc' + col + (active ? '' : ' off') + (isAIPlayer ? ' ai' : '') + '">' +
         '<div class="cr-swatches">' + sw + '</div>' +
-        '<input class="cr-namein" data-input="name" data-i="' + i + '" value="' + esc(CFG.names[i] || '') + '" maxlength="10"' + (active ? '' : ' disabled') + ' aria-label="플레이어 ' + (i + 1) + ' 이름">' +
+        '<input class="cr-namein" data-input="name" data-i="' + i + '" value="' + esc(nameVal) + '" maxlength="10"' + ((active && !isAIPlayer) ? '' : ' disabled') + ' aria-label="' + (isAIPlayer ? 'AI 플레이어' : ('플레이어 ' + (i + 1) + ' 이름')) + '">' +
         '<div class="cr-cupseg" title="사용할 컵 수 — 기본 3개 · 맞춤 4개">' + cups + '</div>' +
-        '<button type="button" class="cr-startbtn' + (isStart ? ' on' : '') + '" data-act="start" data-i="' + i + '"' + (active ? '' : ' disabled') + '>' + (isStart ? '▶ 시작 플레이어' : '시작으로') + '</button>' +
+        (isAIPlayer
+          ? '<span class="cr-aichip">🤖 AI</span>'
+          : '<button type="button" class="cr-startbtn' + (isStart ? ' on' : '') + '" data-act="start" data-i="' + i + '"' + (active ? '' : ' disabled') + '>' + (isStart ? '▶ 시작 플레이어' : '시작으로') + '</button>') +
         '</div>';
     }
+
+    var aiRow = vsAI
+      ? '<div class="cr-airow"><span class="cr-airow-lb">🤖 AI 난이도</span><div class="cr-cupseg">' +
+        AI_LEVELS.map(function (l) {
+          return '<button type="button" class="cr-seg sm' + (l.id === CFG.aiLevel ? ' aion' : '') + '" data-act="aidiff" data-v="' + l.id + '" aria-pressed="' + (l.id === CFG.aiLevel) + '">' + l.name + '</button>';
+        }).join('') +
+        '</div><span class="cr-airow-note">' + esc(aiLv.note) + '</span></div>'
+      : '';
 
     var upTiles = UPGRADES.map(upgradeOptHTML).join('');
     var upCount = CFG.upgrades.length;
@@ -877,7 +1474,8 @@
         '<div class="cr-spanel">' +
           '<div class="cr-sec-title">함께하는 바리스타 <span class="cr-sec-note">인원</span><span class="cr-sright">' + npBtns + '</span></div>' +
           '<div class="cr-plist">' + rows + '</div>' +
-          '<div class="cr-info-line">🎴 덱 장수 — <b>2인 70장</b> · <b>3인 80장</b> · <b>4인 90장</b> · <b>2인은 말 2개씩</b>, 상대만 주문 쇄도 · 시간의 흐름 때 카드 1장씩 받는 <b>2인 전용 규칙</b> 자동 적용</div>' +
+          aiRow +
+          '<div class="cr-info-line">🎴 덱 장수 — <b>2인 70장</b> · <b>3인 80장</b> · <b>4인 90장</b> · <b>2인은 말 2개씩</b>, 상대만 주문 쇄도 · 시간의 흐름 때 카드 1장씩 받는 <b>2인 전용 규칙</b> 자동 적용' + (vsAI ? ' · <b>1인 vs AI</b>는 사람 1명 + AI 1명으로 2인 규칙 그대로!' : '') + '</div>' +
           '<div class="cr-scorebox">' +
             '<div class="cr-scorelb">게임이 끝나면 평점 계산 (겨울 버전)</div>' +
             '<div class="cr-scorerow"><span>👍 좋아요 카드 1장</span><b>+2점</b></div>' +
@@ -949,7 +1547,14 @@
     var isPlace = S.phase === 'place';
     var t = S.turn;
     var cur = S.players[S.current];
-    var showMove = (!isPlace && S.phase === 'play' && t && t.step === 2);
+    var aiSeatNow = S.ai ? S.ai.seat : -1;
+    var showMove = (!isPlace && S.phase === 'play' && t && t.step === 2 && S.current !== aiSeatNow && !S.aiReport);
+    /* v2.8: AI 차례 내역 — 이동 경로·도착 칸 / 초기 배치 칸 강조 */
+    var aiPathMap = {};
+    var aiEndKey = null;
+    if (S.aiReport && S.aiReport.path) S.aiReport.path.forEach(function (pp) { aiPathMap[pp[0] + '-' + pp[1]] = true; });
+    if (S.aiReport && S.aiReport.end) aiEndKey = S.aiReport.end[0] + '-' + S.aiReport.end[1];
+    var aiPlaceKey = (S.aiPlaceHi && S.phase === 'place') ? (S.aiPlaceHi.r + '-' + S.aiPlaceHi.c) : null;
 
     var cells = '';
     for (var r = 0; r < 4; r++) {
@@ -974,6 +1579,10 @@
             if (t.stepsTaken === 0 && ownHere >= 0 && ownHere !== t.pawnIdx) { cls += ' cr-pick'; }
           }
         }
+
+        if (aiPathMap[r + '-' + c]) cls += ' cr-aipath';
+        if (aiEndKey === r + '-' + c) cls += ' cr-aiend';
+        if (aiPlaceKey === r + '-' + c) cls += ' cr-aiplace';
 
         var pawns = '';
         if (occ.length) {
@@ -1043,6 +1652,25 @@
         '</div>';
     }
 
+    /* v2.8: AI 차례 대기 — 「차례 넘기기 ➜」 */
+    if (S.ai && S.current === S.ai.seat && S.aiPending) {
+      var lvd = aiLevelDef(S.ai.level);
+      return '<div class="cr-panel cr-status ai">' +
+        '<div class="cr-status-line"><span class="cr-aibadge pc' + p.color + '"><i></i>🤖 ' + esc(p.name) + ' 차례</span>' +
+        '<span class="cr-hint"><b>AI 난이도 ' + lvd.name + '</b> — 「차례 넘기기 ➜」를 누르면 AI가 차례를 진행해요</span></div>' +
+        '<div class="cr-actions"><button type="button" class="cr-btn ai" data-act="aiGo">차례 넘기기 ➜</button>' + undoBtnHTML() + '</div>' +
+        '</div>';
+    }
+
+    /* v2.8: AI 차례 내역 — 보드 강조 + 한 줄 요약, 「내 차례 시작 ➜」 */
+    if (S.aiReport) {
+      return '<div class="cr-panel cr-status ai">' +
+        '<div class="cr-status-line"><span class="cr-aibadge">🤖 AI 차례 완료</span>' +
+        '<span class="cr-hint cr-aihint">' + esc(S.aiReport.summary) + '</span></div>' +
+        '<div class="cr-actions"><button type="button" class="cr-btn ai" data-act="aiNext">내 차례 시작 ➜</button>' + undoBtnHTML() + '</div>' +
+        '</div>';
+    }
+
     var standing = (t.pawnIdx !== null && t.stepsTaken > 0) ? pawnOnOther(p, t.pawnIdx) : false;
     var tfBtn = '<button type="button" class="cr-btn primary cr-tfbtn" data-act="timeflow">🕒 시간의 흐름</button>';
     var hint = '', acts = '';
@@ -1080,13 +1708,18 @@
     var h = '<div class="cr-players">';
     S.players.forEach(function (p, i) {
       var isCur = (i === curSeat);
+      var aiCls = '';
+      if (S.ai && i === S.ai.seat) {
+        if (S.aiPending && S.current === i) aiCls = ' ai-pend';
+        else if (S.aiReport && S.aiReport.seat === i) aiCls = ' ai-done';
+      }
       var ptag = '';
       if (isCur) {
         if (S.phase === 'place') ptag = '배치';
         else if (S.phase === 'play') ptag = '차례';
         else ptag = (S.finalSeat === null || S.finalSeat === undefined) ? '종료' : '보는 중';
       }
-      h += '<div class="cr-player pc' + p.color + (isCur ? ' cur' : '') + '">' +
+      h += '<div class="cr-player pc' + p.color + (isCur ? ' cur' : '') + aiCls + '">' +
         '<div class="cr-pl1"><span class="cr-pdot"></span>' +
         '<span class="cr-pname" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' +
         (ptag ? '<span class="cr-ptag">' + ptag + '</span>' : '') + '</div>' +
@@ -1231,7 +1864,7 @@
       var can = canAct && !u.active;
       tiles += '<button type="button" class="cr-up' + (u.active ? ' on' : '') + (can ? ' can' : '') + '"' + (can ? ' data-act="activate" data-id="' + u.id + '"' : '') +
         ' title="' + esc(def.name + ' — ' + def.short) + '">' +
-        '<span class="cr-up-ic">' + upgradeIcon(u.id, 22) + '</span>' +
+        '<span class="cr-up-ic">' + upgradeIcon(u.id, 30) + '</span>' +
         '<span class="cr-up-nm">' + def.name + '</span>' +
         '<span class="cr-up-tag">' + (u.active ? '+5' : '뒷면') + '</span>' +
         '</button>';
@@ -1285,6 +1918,7 @@
       '</div>' +
       '<div class="cr-prep-order-lb">게임말 놓는 순서</div>' +
       '<div class="cr-prep-order">' + order + '</div>' +
+      (S.ai ? '<div class="cr-prep-ai">🤖 <b>' + AI_NAME + '</b>는 「' + aiLevelDef(S.ai.level).name + '」 난이도로 저절로 말을 놓고 재료를 컵에 담아요 — 내 차례가 오면 빈 칸을 눌러 주세요</div>' : '') +
       '<button type="button" class="cr-prepbtn" data-act="prepOk">게임말 놓으러 가기 →</button>' +
       '</div></div>';
   }
@@ -1505,11 +2139,12 @@
 
     /* --- 설정 화면 --- */
     if (!S) {
-      if (act === 'np') { CFG.numPlayers = +el.getAttribute('data-n'); if (CFG.startSeat >= CFG.numPlayers) CFG.startSeat = 0; render(); return; }
+      if (act === 'np') { CFG.numPlayers = +el.getAttribute('data-n'); if (CFG.numPlayers === 1) CFG.startSeat = 0; if (CFG.startSeat >= cfgCount()) CFG.startSeat = 0; render(); return; }
+      if (act === 'aidiff') { CFG.aiLevel = el.getAttribute('data-v'); render(); return; }
       if (act === 'color') {
         var i = +el.getAttribute('data-i'), c = +el.getAttribute('data-c');
-        if (i >= CFG.numPlayers) return;
-        for (var k = 0; k < CFG.numPlayers; k++) if (k !== i && CFG.colors[k] === c) CFG.colors[k] = CFG.colors[i];
+        if (i >= cfgCount()) return;
+        for (var k = 0; k < cfgCount(); k++) if (k !== i && CFG.colors[k] === c) CFG.colors[k] = CFG.colors[i];
         CFG.colors[i] = c; render(); return;
       }
       if (act === 'cup') { CFG.cupCounts[+el.getAttribute('data-i')] = +el.getAttribute('data-v'); render(); return; }
@@ -1537,6 +2172,7 @@
       if (S.phase === 'place') {
         S.prepReady = true;
         var firstSeat = S.placement.order[0];
+        if (S.ai && firstSeat === S.ai.seat) { aiPlaceAdvance(); return; }
         flash('카페 준비 — ' + S.players[firstSeat].name + '부터 게임말을 놓아요 (빈 칸을 눌러 주세요)');
         render();
       }
@@ -1569,6 +2205,17 @@
     /* --- 되돌리기 (모든 상황) --- */
     if (act === 'undo') { undoLast(); return; }
 
+    /* --- v2.8: AI 차례 — 「차례 넘기기 ➜」 · 「내 차례 시작 ➜」 --- */
+    if (act === 'aiGo') { runAiTurn(); return; }
+    if (act === 'aiNext') {
+      if (S.aiReport) {
+        S.aiReport = null;
+        flash('☕ ' + S.players[S.current].name + ' 차례 — 시작해요!');
+        render();
+      }
+      return;
+    }
+
     /* --- 컵 선택 팝업 --- */
     if (act === 'pop-cancel') { pickCup = null; render(); return; }
     if (act === 'pop-bg') { if (e.target === el) { pickCup = null; render(); } return; }
@@ -1586,6 +2233,9 @@
       return;
     }
     if (S.phase !== 'play') return;
+    /* v2.8: AI 차례 대기 중이거나 AI 차례 내역을 보는 중에는 사람이 조작할 수 없다 */
+    if (S.ai && S.current === S.ai.seat) return;
+    if (S.aiReport) return;
 
     if (act === 'skip1') { skipStep1(); return; }
     if (act === 'activate') { doActivate(el.getAttribute('data-id')); return; }
@@ -1611,6 +2261,7 @@
     if (!S) return;
     if (S.phase === 'place') { placePawn(r, c); return; }
     if (S.phase !== 'play' || S.openReady) return;
+    if (S.ai && (S.current === S.ai.seat || S.aiReport)) return;   // v2.8: AI 차례·AI 내역 확인 중에는 사람 조작 불가
     var t = S.turn, p = S.players[S.current];
     if (t.step === 1) {
       /* v2.7: 업그레이드를 건너뛰고 바로 움직이려면 게임말을 누르면 된다 (「다음에 하기」와 같은 효과) */
@@ -1662,10 +2313,10 @@
 .cr-root :where(button){font-family:inherit; color:inherit; border:none; background:none; cursor:pointer; padding:0; margin:0;}
 .cr-root :where(button):disabled{cursor:default;}
 .cr-root b{font-weight:800;}
-.cr-root .pc0{--pc:#D8434E; --pcd:#9E2530; --pcl:#FBD9DC;}
-.cr-root .pc1{--pc:#E8A61E; --pcd:#A56F06; --pcl:#FCEFC8;}
-.cr-root .pc2{--pc:#3574C9; --pcd:#204E94; --pcl:#D7E6FA;}
-.cr-root .pc3{--pc:#3F9553; --pcd:#286A39; --pcl:#D8EFDD;}
+.cr-root .pc0{--pc:#D8434E; --pcd:#9E2530; --pcl:#FBD9DC; --pcsoft:rgba(216,67,78,.18);}
+.cr-root .pc1{--pc:#E8A61E; --pcd:#A56F06; --pcl:#FCEFC8; --pcsoft:rgba(232,166,30,.18);}
+.cr-root .pc2{--pc:#3574C9; --pcd:#204E94; --pcl:#D7E6FA; --pcsoft:rgba(53,116,201,.18);}
+.cr-root .pc3{--pc:#3F9553; --pcd:#286A39; --pcl:#D8EFDD; --pcsoft:rgba(63,149,83,.18);}
 
 /* ───── 통일 1줄 헤더 (v2.7 — 캐스캐디아와 동일한 버튼 3종) ───── */
 .cr-header{flex:0 0 48px; min-height:0; display:flex; align-items:center; gap:8px; padding:0 2px; min-width:0;}
@@ -1703,7 +2354,7 @@
 
 /* ───── 공용 재료 보드 ───── */
 .cr-boardwrap{flex:0 0 auto; background:linear-gradient(180deg,#CB9866,#A9744A); border:3px solid #8E5F3D; border-radius:18px; padding:0 10px 10px; box-shadow:0 4px 0 #7A4E30,0 8px 16px rgba(80,40,10,.18);}
-.cr-boardtitle{height:24px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; color:#FFF3DF; letter-spacing:.4px;}
+.cr-boardtitle{height:22px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; color:#FFF3DF; letter-spacing:.4px;}
 .cr-board{display:grid; grid-template-columns:repeat(4,1fr); gap:4px;}
 .cr-cell{position:relative; aspect-ratio:1/1; width:100%; border-radius:12px; border:2px solid #C9B294; background:#F9F0E1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; overflow:hidden; box-shadow:inset 0 -3px 0 rgba(0,0,0,.07); transition:transform .08s; cursor:default; padding:0;}
 .cr-cell.ing-bean{background:#F0DFCB; border-color:#7A4A26;}
@@ -2031,17 +2682,40 @@
 .cr-ownman-body .note{background:#fff7e0; border:1px solid #f0d998; border-radius:10px; padding:7px 9px; margin:6px 0;}
 .cr-ownman-body .tip{background:#eaf4ff; border:1px solid #b9d6fa; border-radius:10px; padding:7px 9px; margin:6px 0;}
 /* ═════════ v2.7 — 캐스캐디아 스타일 헤더 · 우측 패널 테두리 · 업그레이드 확대 · 버튼 우측 정렬 ═════════ */
-.cr-right{border:2.5px solid var(--pc,#D8434E); border-radius:16px; padding:3px; background:rgba(255,251,244,.72);}
-.cr-left{flex:0 0 420px; width:420px; max-width:420px; gap:10px;}
+.cr-right{border:2.5px solid var(--pc,#D8434E); border-radius:16px; padding:3px; background:rgba(255,251,244,.72); box-shadow:0 0 0 2px var(--pcsoft,rgba(216,67,78,.18));}
+.cr-left{flex:0 0 390px; width:390px; max-width:390px; gap:10px;}
 .cr-ups{padding:4px 6px; justify-content:center;}
 .cr-ups .cr-ph{min-height:18px; margin-bottom:2px; font-size:12px;}
 .cr-uprow{gap:5px;}
-.cr-up{height:53px; padding:2px 24px 2px 5px; gap:6px; border-radius:11px;}
-.cr-up-ic{width:27px; height:27px; border-radius:8px;}
-.cr-up-nm{font-size:13px;}
-.cr-up-tag{font-size:9.5px; right:3px; top:3px;}
+/* v2.8 — 업그레이드 타일 확대: 53px → 68px, 아이콘·글자도 시원하게 */
+.cr-up{height:68px; padding:3px 8px 3px 7px; gap:8px; border-radius:12px;}
+.cr-up-ic{width:38px; height:38px; border-radius:10px;}
+.cr-up-nm{font-size:15px;}
+.cr-up-tag{font-size:10.5px; right:4px; top:4px; padding:0 5px;}
 .cr-actions{justify-content:flex-end;}
 .cr-btn.cr-undo{margin-left:0;}
+
+/* ═════════ v2.8 — 1인 vs AI 모드 · AI 차례 연출 ═════════ */
+.cr-seg.ai.on{background:linear-gradient(180deg,#8E5FD0,#6B3FB0); border-color:#57308F;}
+.cr-seg.aion{background:linear-gradient(180deg,#8E5FD0,#6B3FB0); color:#fff; border-color:#57308F;}
+.cr-airow{flex:0 0 auto; display:flex; align-items:center; gap:8px; height:42px; padding:0 9px; border-radius:12px; background:#F4EEFC; border:1.5px solid #CDB6EE;}
+.cr-airow-lb{font-size:13px; font-weight:800; color:#4F2E86; white-space:nowrap; flex:0 0 auto;}
+.cr-airow-note{flex:1 1 auto; min-width:0; font-size:11px; font-weight:700; color:#6E5B8E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cr-prow.ai{background:#F6F1FD; border-color:#CDB6EE;}
+.cr-aichip{flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; height:34px; padding:0 12px; border-radius:9px; background:linear-gradient(180deg,#8E5FD0,#6B3FB0); color:#fff; font-size:12.5px; font-weight:800; white-space:nowrap; border:1.5px solid #57308F;}
+.cr-prep-ai{width:100%; font-size:12.5px; font-weight:700; color:#4F2E86; background:#F4EEFC; border:1.5px solid #CDB6EE; border-radius:10px; padding:5px 9px; line-height:1.35; text-align:left;}
+.cr-prep-ai b{font-weight:800;}
+.cr-aibadge{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; background:#EFE6FB; color:#4F2E86; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:800; border:1.5px solid #8E5FD0; white-space:nowrap;}
+.cr-aibadge i{width:8px; height:8px; border-radius:50%; background:#8E5FD0;}
+.cr-hint.cr-aihint{white-space:normal; line-height:1.28; font-size:12.3px; overflow:visible; text-overflow:clip;}
+.cr-status.ai .cr-status-line{align-items:flex-start;}
+.cr-status.ai .cr-hint{margin-top:2px;}
+.cr-btn.ai{background:linear-gradient(180deg,#8E5FD0,#6B3FB0); color:#fff; border-color:#57308F; box-shadow:0 3px 0 #57308F;}
+.cr-player.ai-pend{border-color:#8E5FD0; border-style:dashed; background:#F4EEFC;}
+.cr-player.ai-done{border-color:#7C4DBE; background:#EFE6FB; box-shadow:0 0 0 2px rgba(124,77,190,.25);}
+.cr-cell.cr-aipath{outline:3px dashed #7C4DBE; outline-offset:-3px; z-index:2;}
+.cr-cell.cr-aiend{box-shadow:0 0 0 4px #5B2EA6,0 0 0 7px rgba(124,77,190,.28),inset 0 -3px 0 rgba(0,0,0,.07); z-index:3;}
+.cr-cell.cr-aiplace{box-shadow:0 0 0 4px #7C4DBE,0 0 0 7px rgba(124,77,190,.28),inset 0 -3px 0 rgba(0,0,0,.07); z-index:3;}
 
 /* ───── v2.7 시작 구분 팝업(카페 준비 · 카페 오픈) · 스페셜티 쿠키 팝업 ───── */
 .cr-prep{z-index:62;}
@@ -2234,6 +2908,22 @@
       if (s.cookieNotice === undefined) s.cookieNotice = null;
       if (s.phase === 'place' && s.placement.pos > 0) s.prepReady = true;
       if (s.turn && s.turn.step > 4) s.turn.step = 4;
+      /* v2.8: AI 1인 모드 필드 — 예전 저장에는 없다 */
+      if (s.ai === undefined) s.ai = null;
+      if (s.aiPending === undefined) s.aiPending = false;
+      if (s.aiReport === undefined) s.aiReport = null;
+      if (s.aiPlaceHi === undefined) s.aiPlaceHi = null;
+      if (s.ai && (!s.ai.seat || s.ai.seat < 0 || s.ai.seat >= s.n)) s.ai = null;
+      /* v2.8: 저장된 AI 1인 모드를 설정값에도 되살림 — 새로고침 뒤 「한 번 더 영업!」·「설정 바꾸기」가 사람 수로 돌아가지 않게 */
+      if (s.ai) {
+        CFG.numPlayers = 1; CFG.aiLevel = s.ai.level || 'normal'; CFG.startSeat = 0;
+        for (var ci2 = 0; ci2 < 2; ci2++) {
+          if (s.players[ci2]) {
+            CFG.cupCounts[ci2] = s.players[ci2].cupCount || 3;
+            CFG.colors[ci2] = (s.players[ci2].color != null) ? s.players[ci2].color : ci2;
+          }
+        }
+      }
       return s;
     } catch (e) { return null; }
   }
@@ -2246,6 +2936,10 @@
 
   function render() {
     if (!rootEl) return;
+    /* v2.8: AI가 차례를 실행하는 동안 중간 render 는 건너뛰고 마지막에 한 번만 그린다 */
+    if (aiRunning) return;
+    /* v2.8: AI 차례인데 아무 표시도 없으면 「차례 넘기기 ➜」 대기로 되살린다 */
+    if (S && S.phase === 'play' && S.ai && S.current === S.ai.seat && !S.aiPending && !S.aiReport) S.aiPending = true;
     if (!S) rootEl.innerHTML = setupHTML();
     else if (S.phase === 'end') rootEl.innerHTML = (S.finalSeat !== null && S.finalSeat !== undefined) ? finalViewHTML() : (S.endNotice ? gameHTML() : endHTML());
     else rootEl.innerHTML = gameHTML();
@@ -2279,6 +2973,11 @@
       if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
       flashMsg = null;
       S = saved;
+      /* v2.8: AI 배치 차례이면 이어서 놓는다 */
+      if (S.ai && S.phase === 'place' && S.placement.pos < S.placement.order.length && S.placement.order[S.placement.pos] === S.ai.seat && !S.placement.pending) {
+        aiPlaceAdvance();
+        return;
+      }
     } else {
       S = null;
     }
@@ -2312,6 +3011,7 @@
       phase: S.phase, n: S.n, current: S.current, startSeat: S.startSeat, closed: S.closed, endReasons: S.endReasons, endNotice: S.endNotice ? { by: S.endNotice.by } : null,
       deck: S.deck.length, board: S.board, placement: S.placement, turn: S.turn, finalSeat: S.finalSeat,
       undo: S.history.length,
+      ai: S.ai || null, aiPending: !!S.aiPending, aiReport: S.aiReport || null, aiPlaceHi: S.aiPlaceHi || null,
       players: S.players.map(function (p) {
         return { name: p.name, color: p.color, cups: p.cups, cupCount: p.cupCount, likes: p.likes, dislikes: p.dislikes, cookies: p.cookies, pawns: p.pawns, upgrades: p.upgrades,
           queue: p.queue.map(function (q) { return q.map(function (c) { return { tid: c.tid, name: ORDER_TYPES[c.tid].name, sp: !!ORDER_TYPES[c.tid].sp, recipe: ORDER_TYPES[c.tid].recipe.slice() }; }); }) };
@@ -2320,13 +3020,39 @@
     }));
   }
 
+  /* 검증용 — AI 자가 대전 (사람 없이 양쪽 차례를 AI 로직으로 진행) */
+  function testSelfPlay(levelA, levelB, maxTurns) {
+    if (!S || !S.ai) return { err: 'no ai game' };
+    var guard = 0;
+    var log = [];
+    while (S.phase === 'play' && guard++ < (maxTurns || 600)) {
+      if (S.endNotice) S.endNotice = null;
+      if (S.cookieNotice) S.cookieNotice = null;
+      if (S.openReady) S.openReady = false;
+      if (S.aiReport) { S.aiReport = null; continue; }
+      if (!S.aiPending) { S.ai.seat = S.current; S.aiPending = true; }
+      S.ai.level = (S.ai.seat === 0 ? levelA : levelB);
+      var before = S.current;
+      try { runAiTurn(); } catch (err) { log.push('ERR turn ' + guard + ': ' + (err && err.message)); break; }
+      if (S.phase === 'play' && S.current === before && !S.closed) {
+        log.push('NOADV turn ' + guard + ' cur=' + S.current + ' step=' + (S.turn && S.turn.step) + ' left=' + (S.turn && S.turn.stepsLeft));
+        if (log.length > 4) break;
+      }
+    }
+    var rows = computeResults().map(function (r) {
+      return { seat: r.idx, name: r.p.name, score: r.score, likes: r.likes, dislikes: r.dislikes, ups: r.ups, cookies: r.cookies };
+    });
+    return { phase: S.phase, turnSteps: guard, deck: S.deck.length, reasons: S.endReasons.slice(), rows: rows, log: log };
+  }
+
   window.BG_GAMES['coffee-rush'] = {
     title: '커피 러시 : 겨울',
-    version: '2.1',
+    version: '2.8',
     manual: MANUAL,
     mount: mount,
     newGame: newGame,
     unmount: unmount,
-    _debug: debugState
+    _debug: debugState,
+    _test: { selfPlay: testSelfPlay, runAiTurn: runAiTurn, aiPlanTurn: aiPlanTurn, setCfg: function (o) { for (var k in o) CFG[k] = o[k]; } }
   };
 })();

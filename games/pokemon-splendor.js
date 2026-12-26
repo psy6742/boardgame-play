@@ -29,6 +29,10 @@
  *       플레이어판 B안 통합(토큰/카드 1줄 띠 삭제 → 5열 머리에 토큰 N·카드 N·합 N, 마스터볼 N·토큰 N/10은 헤더 줄 점수 왼쪽) ·
  *       잡은 카드 전설·환상(보라)·희귀(분홍) 알약 배지 · 진화 예정 이름 글씨를 현재 이름 이하로 축소 ·
  *       18점 첫 달성 알림 팝업(플레이어별 남은 차례 + 확인) · 되돌리기 시 팝업 플래그 초기화.
+ * v2.8: 진화 강조 #FF6B00 진한 주황(잡은 카드 ready · 진화 대상 evotgt 보드·예약) · 상단 ✨ 진화 도우미 버튼과 색 통일 ·
+ *       내 헤더 알약 순서 [볼 N/10] [마스터볼 N] [✨ 진화 N] [점수] · 상대 띠 [볼 · 카드 · ✨ 진화 N · 점수] ·
+ *       5열 머리 [볼아이콘 N] [카드 N] · 잡은 포켓몬 각 볼 열은 획득한 순서(idx 오름차순) 그대로 쌓음 ·
+ *       오프라인 AI 1인 모드(1인 vs AI · 쉬움/보통/어려움 · 순수 JS 휴리스틱 · 외부 호출 0 · AI 차례 요약 배너 + 내 차례 시작 ➜).
  * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  */
 (function () {
@@ -978,7 +982,7 @@
 .pk-opp1{position:relative; flex:0 0 28px; height:28px; min-width:0; display:flex; align-items:center; gap:4px; background:#FFFCF6; border:2px solid #E6D8C0; border-radius:10px; padding:0 6px 0 5px; box-shadow:0 1.5px 0 #DCC9A8; white-space:nowrap; overflow:hidden;}
 .pk-opp1 .pdot{flex:0 0 9px; width:9px; height:9px; border-radius:50%;}
 .pk-opp1 .o1-name{flex:0 1 auto; min-width:0; font-size:12.5px; font-weight:900; color:#3b2c1c; overflow:hidden; text-overflow:ellipsis;}
-.pk-opp1 .o1-ev{flex:none; font-size:10.5px; font-weight:900; color:#7a3b9c;}
+.pk-opp1 .o1-ev{flex:none; font-size:10.5px; font-weight:900; color:#3B2C1C;}
 .pk-opp1 .o1-lb{flex:none; font-size:9.5px; font-weight:800; color:#9a8466; margin-left:5px;}
 .pk-opp1 .opp-g{flex:none; display:inline-flex; align-items:center; font-size:11px; font-weight:900; color:#4a361e;}
 .pk-opp1 .opp-g .pk-svg{width:13px; height:13px; flex:none;}
@@ -1126,7 +1130,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 /* 1) 진화 가능 테두리 — #00B8A9 청록 (3px 상당 + 옅은 청록 외곽선) · 포획(초록)/마스터볼(보라)과 구분 */
-.acard.ready{border-color:#00B8A9;box-shadow:0 0 0 2px rgba(0,184,169,.80),0 0 0 4px rgba(0,184,169,.16),0 0 10px rgba(0,184,169,.42);z-index:2;}
+.acard.ready{border-color:#FF6B00;box-shadow:0 0 0 2px #FF6B00,0 0 0 4px rgba(255,107,0,.22),0 0 10px rgba(255,107,0,.42);z-index:2;}
 
 /* 2) 왼쪽 전설·환상 덱 뒷면 — '전설' / '환상' 두 줄 */
 .sp-back .sname.two{white-space:normal;line-height:1.14;font-size:11px;letter-spacing:-.2px;}
@@ -1168,9 +1172,9 @@
 .pk-stat.mas b{font-size:17px;line-height:1;}
 
 /* 4) 진화 대상 2장 이상 직접 선택 — 보드·예약 카드에 #00B8A9 청록 테두리 */
-.pk-card.evotgt{border:3px solid #00B8A9;box-shadow:0 0 0 2px rgba(0,184,169,.80),0 0 0 5px rgba(0,184,169,.16),0 0 14px rgba(0,184,169,.45),0 3px 0 rgba(20,30,60,.2);cursor:pointer;z-index:3;}
-.pk-card.evotgt .canbuy{background:#007d73;}
-.pk-resc.evotgt{border:2.5px solid #00B8A9;box-shadow:0 0 0 2px rgba(0,184,169,.80),0 0 0 4px rgba(0,184,169,.16),0 0 10px rgba(0,184,169,.42);cursor:pointer;z-index:3;}
+.pk-card.evotgt{border:3px solid #FF6B00;box-shadow:0 0 0 2px #FFD2AE,0 0 0 5px rgba(255,107,0,.22),0 0 14px rgba(255,107,0,.45),0 3px 0 rgba(20,30,60,.2);cursor:pointer;z-index:3;}
+.pk-card.evotgt .canbuy{background:#C24A00;}
+.pk-resc.evotgt{border:2.5px solid #FF6B00;box-shadow:0 0 0 2px #FFD2AE,0 0 0 4px rgba(255,107,0,.22),0 0 10px rgba(255,107,0,.42);cursor:pointer;z-index:3;}
 
 /* 6) 잡은 카드 전설·환상(보라)·희귀(분홍) 알약 배지 */
 .acard .ac-pill{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:0 8px;border-radius:999px;color:#fff;font-size:11px;font-weight:900;letter-spacing:-.3px;line-height:1;white-space:nowrap;}
@@ -1230,10 +1234,10 @@
 .pk-opp1 .pk-first .pf-ic,.pk-opp1 .pk-first .pf-ic svg{width:13px;height:13px;}
 
 /* 3) 내 상황판 헤더 — [✨ 진화 N] [볼 N/10] [마스터볼 N] [점수] 알약 통일 */
-.pk-stat.evo{background:#E6F8F5;border:1.5px solid #6BCFC4;color:#0B6E66;padding:0 8px 0 6px;gap:3px;}
+.pk-stat.evo{background:#FFF4E4;border:1.5px solid #EDBA82;color:#C25F00;padding:0 8px 0 6px;gap:3px;}
 .pk-stat.evo .evi{font-size:11px;line-height:1;}
-.pk-stat.evo .lb{font-size:10px;color:#1C8A80;}
-.pk-stat.evo b{font-size:17px;line-height:1;color:#0A4F49;}
+.pk-stat.evo .lb{font-size:10px;color:#C25F00;}
+.pk-stat.evo b{font-size:17px;line-height:1;color:#C25F00;}
 
 /* 4) 잡은 포켓몬 머리줄 — 내용이 있을 때만 얇게 */
 .pk-caught-h{flex:0 0 20px;}
@@ -1248,6 +1252,53 @@
 
 /* 7) ♀/♂ 인라인 SVG 기호 */
 .gsex{display:inline-block;width:.75em;height:1em;vertical-align:-.12em;margin-left:1px;flex:none;}
+
+/* ═══════════════════════════════════════════════════════════════════
+   v2.8 — 진화 #FF6B00 · 알약 순서/색 통일 · 5열 머리 볼 아이콘 ·
+          오프라인 AI 1인 모드(난이도 선택 · AI 차례 요약 배너 · 강조)
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* 1) 5열 머리 [볼그림 N] [카드 N] — '볼' 글자 대신 볼 아이콘 */
+.pk-me .tpill{padding:0 7px 0 5px;gap:3px;}
+.pk-me .tpill .pk-svg{width:17px;height:17px;flex:none;display:block;}
+.pk-me .bcol-h.w2 .tpill .pk-svg{width:15px;height:15px;}
+.pk-me .bcol-h.w2 .tpill{padding:0 5px 0 4px;gap:2px;}
+
+/* 2) 상대 띠 ✨ 진화(갈색) · AI 표식 */
+.pk-opp1 .o1-ev{color:#3B2C1C;}
+.pk-opp1 .o1-ai{flex:none;font-size:10px;font-weight:900;color:#fff;background:linear-gradient(180deg,#7C8DB5,#5B6B8C);border-radius:999px;padding:0 6px;line-height:1.55;white-space:nowrap;}
+
+/* 3) 설정 화면 — 1인 (vs AI) · AI 난이도(쉬움 · 보통 · 어려움) */
+.pk-cntbtn2.ai b{letter-spacing:-.3px;}
+.pk-cntbtn2.ai.on{border-color:#2a63e0;background:#EAF1FF;box-shadow:0 0 0 2px rgba(42,99,224,.18);}
+.pk-cntbtn2.ai.on b{color:#1B46B0;}
+.pk-ai-set{margin-left:auto;display:flex;align-items:center;gap:5px;white-space:nowrap;flex:none;}
+.pk-ai-set .ai-lab{font-size:12px;font-weight:900;color:#2B3F58;margin-right:2px;}
+.pk-ai-lv{height:32px;padding:0 12px;border-radius:10px;border:1.5px solid #D9D1BD;background:#FFFDF7;font-size:13px;font-weight:900;color:#6B5B44;box-shadow:0 1.5px 0 #E3DCC9;}
+.pk-ai-lv.on[data-v="easy"]{border-color:#3F9553;background:#EEF7E8;color:#1F6B3A;box-shadow:0 0 0 2px rgba(63,149,83,.2);}
+.pk-ai-lv.on[data-v="normal"]{border-color:#B98A2C;background:#FFF3D6;color:#7A5510;box-shadow:0 0 0 2px rgba(185,138,44,.22);}
+.pk-ai-lv.on[data-v="hard"]{border-color:#C0392B;background:#FFEAE6;color:#8E2418;box-shadow:0 0 0 2px rgba(192,57,43,.2);}
+.pk-ai-set small{font-size:11px;font-weight:800;color:#7C8674;margin-left:3px;}
+.pk-ai-note{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:#EEF4FF;border:1.5px dashed #A9C2F2;font-size:12.5px;font-weight:800;color:#2B3F58;line-height:1.45;}
+.pk-ai-note .ain{font-size:19px;line-height:1;flex:none;}
+.pk-ai-note b{color:#1B46B0;}
+
+/* 4) AI 차례 — 행동 요약 배너(하단 바 변형) + 보드·카드 강조(정적 · 애니메이션 0) */
+.bg-pk-bar.ai-ban{background:linear-gradient(90deg,#FFF1D2 0%,#FFF9EC 46%,#FFFCF6 100%);border-color:#D9A441;box-shadow:0 2px 0 #C98A2E;}
+.bg-pk-bar.ai-ban .ai-ban-ic{flex:none;width:28px;height:28px;border-radius:50%;background:#3B4B6B;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;}
+.bg-pk-bar.ai-ban .who{display:flex;align-items:center;gap:5px;font-size:12.5px;color:#6B4A1E;}
+.bg-pk-bar.ai-ban .who b{font-weight:900;color:#3B2C1C;}
+.bg-pk-bar.ai-ban .ai-lvtag{font-size:10px;font-weight:900;color:#fff;background:#8a7354;border-radius:999px;padding:1px 7px;line-height:1.45;}
+.bg-pk-bar.ai-ban .msg{font-size:13.5px;font-weight:900;color:#3B2C1C;}
+.pk-btn.ai-go{background:linear-gradient(180deg,#F2B640,#DD8F00);color:#3d2600;border-color:#b97800;box-shadow:0 2px 0 #9a6400;font-size:13.5px;height:32px;padding:0 14px;}
+.pk-btn.ai-go:active{transform:translateY(1px);box-shadow:none;}
+.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:1px;box-shadow:0 0 0 4px rgba(216,57,74,.16),0 2px 0 rgba(120,80,30,.16);}
+.pile-s.ai-hi{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--aihi,#d8394a),0 0 10px rgba(216,57,74,.35);background:#FFF4E0;}
+.pk-card.ai-hi{outline:3px dashed var(--aihi,#d8394a);outline-offset:1px;}
+.acard.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;z-index:4;}
+.pk-resc.ai-hi{outline:3px solid var(--aihi,#d8394a);outline-offset:-1px;z-index:4;}
+.pk-me .tpill.ai-hi{outline:2.5px solid var(--aihi,#d8394a);outline-offset:1px;}
+.pk-me .pk-stat.tok.ai-hi,.pk-me .pk-stat.evo.ai-hi{box-shadow:0 0 0 2px var(--aihi,#d8394a);}
 `;
 
   function injectCss() {
@@ -1281,7 +1332,8 @@
       rare: { deck: [], top: null }, legend: { deck: [], top: null }, cur: 0,
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
       evoOptions: null, evoPick: null, evoUsed: null, endTrigger: null, endNotice: false, rank: null, turn: 1, overDismissed: false, viewP: null, history: [],
-      first: 0   // v2.4 — 선 플레이어 index(항상 시작 인원 0) · 선 배지 표시·저장
+      first: 0,  // v2.4 — 선 플레이어 index(항상 시작 인원 0) · 선 배지 표시·저장
+      vsAI: null, aiLevel: 'normal', aiBanner: null, aiHi: null   // v2.8 — 오프라인 AI 1인 모드(vsAI: 'easy'|'normal'|'hard'|null)
     };
   }
 
@@ -1304,34 +1356,51 @@
     if (s.evoUsed === undefined) s.evoUsed = null;   // v2.5 — 차례당 진화 1회 기록
     if (s.evoPick === undefined) s.evoPick = null;   // v2.5 — 진화 대상 직접 선택 상태(팝업 아님 · v2.6에서 카드 테두리로 표시)
     if (s.endNotice === undefined) s.endNotice = false;   // v2.6 — 18점 첫 달성 알림 팝업 표시 플래그(1회성 · 되돌리기 시 자동 초기화)
+    if (s.vsAI === undefined) s.vsAI = null;   // v2.8 — 구 세이브 호환(일반 대전)
+    if (s.aiLevel !== 'easy' && s.aiLevel !== 'normal' && s.aiLevel !== 'hard') s.aiLevel = s.aiLevel || 'normal';
+    if (s.aiBanner === undefined) s.aiBanner = null;
+    if (s.aiHi === undefined) s.aiHi = null;
     if (s.stage === 'evo') { s.stage = 'end'; s.evoOptions = null; s.evoPick = null; }   // v2.5 — 자동 진화 팝업 단계 삭제(구 세이브 호환)
     return s;
   }
   function rulesOf(p) { return normRules(p && p.rules ? p.rules : (S && S.rules)); }
   function pColor(i) { return (S && S.colors && S.colors[i]) || PLAYER_HUES[((i % 4) + 4) % 4]; }
 
-  function startGame(n, names, trainers, seed) {
+  function startGame(n, names, trainers, seed, aiLevel) {
     POP_OPEN = false;
     var prev = S || blankState();
+    var vsAI = (n === 1) ? (aiLevel || prev.aiLevel || 'normal') : null;   // v2.8 — 1인 (vs AI)
+    if (vsAI !== 'easy' && vsAI !== 'normal' && vsAI !== 'hard') vsAI = vsAI ? 'normal' : null;
+    var realN = vsAI ? 2 : n;                                              // 플레이어 0 = 사람, 1 = AI
     var setupRules = [];
-    for (var ri = 0; ri < n; ri++) setupRules.push(normRules((prev.prules && prev.prules[ri]) || prev.rules));
+    for (var ri = 0; ri < realN; ri++) setupRules.push(normRules((prev.prules && prev.prules[ri]) || prev.rules));
     var rnd = makeRng(seed || (Date.now() % 2147483647));
     var decks = { 1: shuffle(BY_LVL[1].slice(), rnd), 2: shuffle(BY_LVL[2].slice(), rnd), 3: shuffle(BY_LVL[3].slice(), rnd) };
     var open = { 1: [], 2: [], 3: [] };
     [1, 2, 3].forEach(function (l) { for (var i = 0; i < 4; i++) open[l].push(decks[l].shift() || null); });
     var rare = shuffle(BY_LVL.rare.slice(), rnd);
     var legend = shuffle(BY_LVL.legend.slice(), rnd);
-    var per = n === 2 ? 4 : (n === 3 ? 5 : 7);
+    var per = realN <= 2 ? 4 : (realN === 3 ? 5 : 7);   // v2.8 — 1인 vs AI는 2인 세팅(볼 각 4개 · 마스터볼 5개)
     var bank = { monster: per, super: per, hyper: per, heal: per, quick: per, master: 5 };
     var players = [];
-    for (var i = 0; i < n; i++) {
-      players.push({
-        name: ((names && names[i]) || '').trim() || ('플레이어 ' + (i + 1)),
-        trainer: (trainers && trainers[i] != null) ? trainers[i] : i,
-        rules: normRules(setupRules[i] || setupRules[0]),
-        tokens: { monster: 0, super: 0, hyper: 0, heal: 0, quick: 0, master: 0 },
-        cards: [], evolved: [], reserved: []
-      });
+    var hTr = (trainers && trainers[0] != null) ? trainers[0] : 0;
+    var aTr = (hTr + 1) % TRAINERS.length;   // AI는 사람과 다른 트레이너 배지
+    for (var i = 0; i < realN; i++) {
+      if (vsAI && i === 1) {
+        players.push({
+          name: AI_NAME, ai: true, trainer: aTr, rules: defRules(),
+          tokens: { monster: 0, super: 0, hyper: 0, heal: 0, quick: 0, master: 0 },
+          cards: [], evolved: [], reserved: []
+        });
+      } else {
+        players.push({
+          name: ((names && names[i]) || '').trim() || ('플레이어 ' + (i + 1)),
+          trainer: (trainers && trainers[i] != null) ? trainers[i] : i,
+          rules: normRules(setupRules[i] || setupRules[0]),
+          tokens: { monster: 0, super: 0, hyper: 0, heal: 0, quick: 0, master: 0 },
+          cards: [], evolved: [], reserved: []
+        });
+      }
     }
     var keepNames = prev.names ? prev.names.slice() : null;
     var keepTr = prev.trainers ? prev.trainers.slice() : null;
@@ -1343,12 +1412,13 @@
     S.colors = keepColors;
     if (keepNames) S.names = keepNames.map(function (x, i) { return (names && names[i]) || x; });
     if (keepTr) S.trainers = keepTr.map(function (x, i) { return (trainers && trainers[i] != null) ? trainers[i] : x; });
-    S.screen = 'play'; S.n = n; S.seed = seed || 0; S.first = 0;   // v2.4 — 선 플레이어 = 시작 인원(0)
+    S.screen = 'play'; S.n = realN; S.seed = seed || 0; S.first = 0;   // v2.4 — 선 플레이어 = 시작 인원(0)
+    S.vsAI = vsAI; S.aiLevel = vsAI || prev.aiLevel || 'normal'; S.aiBanner = null; S.aiHi = null;   // v2.8
     S.players = players; S.bank = bank; S.decks = decks; S.open = open;
     S.rare = { deck: rare.slice(1), top: rare[0] || null };
     S.legend = { deck: legend.slice(1), top: legend[0] || null };
     S.cur = 0; S.stage = 'action'; S.turn = 1;
-    S.msg = '볼을 받거나 포켓몬을 예약/잡으세요';
+    S.msg = vsAI ? '행동을 선택하세요 — 볼 받기 · 포켓몬 예약 · 포켓몬 잡기' : '볼을 받거나 포켓몬을 예약/잡으세요';
     preloadSprites();
     save(); render();
   }
@@ -1361,6 +1431,7 @@
     S.history.push(copy); if (S.history.length > 40) S.history.shift();
   }
   function undo() {
+    if (aiTurnActive()) return;   // v2.8 — AI 차례 연출 중에는 되돌리지 않는다
     if (!S || !S.history || !S.history.length) { toast('되돌릴 수 있는 동작이 없어요'); return; }
     var prev = S.history.pop(), hist = S.history;
     S = normalizeState(prev); S.history = hist; S.toastMsg = null; save(); render();
@@ -1550,6 +1621,7 @@
   /* v2.5 — 직접 탭 진화: 진화 ON/OFF 공통 실행. 조건 미충족·대상 없음·이미 진화함이면 힌트가 새지 않는 짧은 토스트만. */
   function tapCaughtCard(cardIdx) {
     if (!S || S.screen !== 'play') return;
+    if (aiTurnActive()) return;   // v2.8 — AI 차례에는 사람이 진화를 대신 누르지 못한다
     if (S.stage !== 'action' && S.stage !== 'end') { toast('지금은 진화할 수 없어요'); return; }
     var p = curPlayer();
     if (evoUsedThisTurn()) { toast('이번 차례에는 이미 진화했어요'); return; }
@@ -1624,6 +1696,8 @@
     S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.evoOptions = null; S.evoPick = null; S.evoUsed = null; S.overDismissed = false; S.viewP = null;
     S.turn++;
     S.msg = '행동 하나를 선택하세요 — 볼 받기 / 포켓몬 예약 / 포켓몬 잡기';
+    S.aiBanner = null; S.aiHi = null;                 // v2.8 — 지난 AI 요약 배너 내림
+    if (S.vsAI && S.cur === aiIdx()) { runAITurn(); return; }   // v2.8 — AI 차례: AI가 행동하고 요약 배너를 띄운다
     save(); render();
   }
 
@@ -1640,6 +1714,696 @@
     var best = arr[0];
     arr.forEach(function (r) { r.win = (r.score === best.score && r.evolved === best.evolved && r.cards === best.cards); });
     S.rank = arr;
+  }
+
+  /* ================= v2.8 — 오프라인 AI 1인 모드 (순수 JS 휴리스틱 · 외부 호출 0) =================
+     - 1인 (vs AI)는 내부적으로 2인 세팅(플레이어 0 = 사람, 1 = AI)으로 진행한다.
+     - AI 두뇌는 상태(st)만 받는 순수 함수라 DOM 없이도 자가 대전 시뮬레이션(aiSimulate)이 돌아간다.
+     - 난이도: easy = 합리적 후보(볼 3개 받기·포획 가능 카드 잡기 등) 상위 3개 중 가중 랜덤 + 가벼운 평가 ·
+               normal = 1수 평가(할인 보너스·진화 연결·고점/희귀 포획·볼 효율) ·
+               hard = normal + 상대 핵심 카드 예약 견제 + 최소 턴 18점 계획 + 진화 타이브레이크 최적화. */
+  var AI_LEVEL_KO = { easy: '쉬움', normal: '보통', hard: '어려움' };
+  var AI_NAME = 'AI 트레이너';
+  /* 난이도별 휴리스틱 가중치 (검증 시뮬레이션으로 조정) */
+  var AI_TUNE = {
+    needA: 0.14, capHard: 18, capLight: 12, tvBase: 8, tvMaster: 22, colorBase: 62, fullPenalty: 45, fullSwapPen: 16,
+    resBase: 0.14, resBaseHard: 0.20, mastReward: 32, mastWant: 85, mastHaveWant: 38, mastHave: 10,
+    blockPay: 0.42, blockFar: 0, blockDeny: 150,
+    plan: 42, planTop: 8, planMode: 'tie', planWin: 25, fin: 22, finAt: 12, comboHelp: 10,
+    evoTieHard: 45, evoTie: 25, evoDeny: 85,
+    easyTop: 6, easyMinRatio: 0.5, easyW1: 0.2, easyW2: 0.18, easyW3: 0.18, easyW4: 0.16, easyW5: 0.14,
+    easyDiscRnd: 0.35, lightBonus: 25, easyPointOnly: 0
+  };
+  function aiTun(k, v) { if (v !== undefined) AI_TUNE[k] = v; return AI_TUNE[k]; }
+  var AI_BY_NAME = {};
+  (function () { Object.keys(CARDS).forEach(function (id) { var c = CARDS[id]; if (!AI_BY_NAME[c.name]) AI_BY_NAME[c.name] = c; }); })();
+
+  function aiIdx() { return 1; }
+  function aiTurnActive() { return !!(S && S.screen === 'play' && S.vsAI && S.cur === aiIdx()); }
+  function aiHiHasOpen(ahi, lvl, i) {
+    if (!ahi || !ahi.open) return false;
+    for (var k = 0; k < ahi.open.length; k++) { var o = ahi.open[k]; if (o && o.tier === lvl && o.idx === i) return true; }
+    return false;
+  }
+  function aiNextInfo(card) { return (card && card.evo) ? (AI_BY_NAME[card.evo.to] || null) : null; }
+
+  /* ---- st를 인자로 받는 순수 헬퍼 ---- */
+  function aiEvoTargets(st, p, c) {
+    var out = [], i;
+    if (!c || !c.evo || typeof c.lvl !== 'number') return out;
+    var tl = c.lvl + 1;
+    for (i = 0; i < 4; i++) {
+      var oid = st.open[tl] ? st.open[tl][i] : null;
+      if (oid && CARDS[oid].name === c.evo.to) out.push({ where: 'open', tier: tl, idx: i, toId: oid });
+    }
+    for (i = 0; i < p.reserved.length; i++) {
+      var rid = p.reserved[i];
+      if (CARDS[rid].name === c.evo.to) out.push({ where: 'reserved', idx: i, toId: rid });
+    }
+    return out;
+  }
+  function aiCostTotal(card) { var t = card.cost.master || 0; BALLS.forEach(function (c) { t += card.cost[c] || 0; }); return t; }
+  /* 목표 카드까지 남은 볼(할인·보유 볼 반영) */
+  function aiRemain(st, p, card) {
+    var b = bonusOf(p), rem = { monster: 0, super: 0, hyper: 0, heal: 0, quick: 0 }, total = 0;
+    BALLS.forEach(function (c) { var n = Math.max(0, (card.cost[c] || 0) - (b[c] || 0) - (p.tokens[c] || 0)); rem[c] = n; total += n; });
+    var m = Math.max(0, (card.cost.master || 0) - (p.tokens.master || 0));
+    return { rem: rem, total: total, master: m, all: total + m };
+  }
+  /* 지금 볼 수 있는 목표 카드: 보드 1~3단계 + 희귀·전설 top + 내 예약 */
+  function aiTargetList(st, p) {
+    var out = [];
+    [1, 2, 3].forEach(function (lvl) {
+      for (var i = 0; i < 4; i++) {
+        var id = st.open[lvl] ? st.open[lvl][i] : null;
+        if (id) out.push({ card: CARDS[id], id: id, where: 'open', tier: lvl, idx: i });
+      }
+    });
+    if (st.rare && st.rare.top) out.push({ card: CARDS[st.rare.top], id: st.rare.top, where: 'special', tier: 'rare', idx: 0 });
+    if (st.legend && st.legend.top) out.push({ card: CARDS[st.legend.top], id: st.legend.top, where: 'special', tier: 'legend', idx: 0 });
+    (p.reserved || []).forEach(function (id, i) { out.push({ card: CARDS[id], id: id, where: 'reserved', tier: 'reserved', idx: i }); });
+    return out;
+  }
+  /* 색 보너스 가치(100 = 1점) — 내 진화 조건에 쓰는 색이면 더 높게 */
+  function aiColorWeight(p, color) {
+    var base = AI_TUNE.colorBase, v = base, b = null;
+    (p.cards || []).forEach(function (id) {
+      var c = CARDS[id];
+      if (c.evo && c.evo.type === color) {
+        if (!b) b = bonusOf(p);
+        var frac = Math.max(0, c.evo.n - (b[color] || 0)) / c.evo.n;
+        if (frac > 0) v = Math.max(v, base + 36 * frac);
+      }
+    });
+    return v;
+  }
+  /* 카드를 얻는 가치(100 = 1점) — light(쉬움)는 즉시 점수·보너스 위주로 가볍게 */
+  function aiCardWorth(st, pi, card, light) {
+    var p = st.players[pi], b = bonusOf(p);
+    var w = card.pv * 100 + card.bonusN * (light ? AI_TUNE.lightBonus : aiColorWeight(p, card.bonus));
+    if (light) {   // 쉬움 — 진화 잠재력·마스터볼·전설 최적화는 가볍게(즉시 점수+평평한 보너스 가치만)
+      return w;
+    }
+    var nx = aiNextInfo(card);
+    if (card.evo && nx) {
+      var gain = Math.max(0, nx.pv - card.pv) * 100;
+      var prog = Math.min(1, (b[card.evo.type] || 0) / card.evo.n);
+      w += gain * (0.25 + 0.5 * prog) + 15;   // 진화 사슬 잠재력
+    }
+    (p.cards || []).forEach(function (id) {
+      var oc = CARDS[id];
+      if (!oc.evo) return;
+      if (oc.evo.to === card.name) {   // 이 카드가 내 진화 대상이면
+        if ((b[oc.evo.type] || 0) >= oc.evo.n) w += 70 + Math.max(0, card.pv - oc.pv) * 60;   // 지금 진화 가능한 대상
+        else w += 20 * ((b[oc.evo.type] || 0) / oc.evo.n);
+      }
+      if (oc.evo.type === card.bonus) {   // 이 카드의 보너스 색이 내 진화 조건에 도움
+        var left = Math.max(0, oc.evo.n - (b[oc.evo.type] || 0));
+        if (left > 0) w += 12 * Math.min(2, left);
+      }
+    });
+    w -= (card.cost.master || 0) * 18;   // 마스터볼 소모 부담
+    return w;
+  }
+
+  /* 판단 재료(색별 볼 수요·토큰 가치 등)를 한 번에 계산 */
+  function aiMakeCtx(st, pi, level) {
+    var p = st.players[pi];
+    var light = (level === 'easy');
+    var targets = aiTargetList(st, p);
+    var list = [];
+    targets.forEach(function (t) {
+      var rem = aiRemain(st, p, t.card);
+      var worth = aiCardWorth(st, pi, t.card, light);
+      list.push({ t: t, rem: rem, worth: worth });
+    });
+    var ctx = { st: st, pi: pi, p: p, level: level, light: light, targets: list, b: bonusOf(p), tt: totalTokens(p) };
+    ctx.need = {};
+    var cap = light ? AI_TUNE.capLight : AI_TUNE.capHard;
+    BALLS.forEach(function (c) {
+      var arr = [];
+      list.forEach(function (it) {
+        if (it.rem.total <= 0) return;
+        if (!it.rem.rem[c]) return;
+        arr.push(it.worth * AI_TUNE.needA / Math.max(1, it.rem.total));
+      });
+      arr.sort(function (a, b) { return b - a; });
+      var d = (arr[0] || 0) + 0.55 * (arr[1] || 0) + 0.3 * (arr[2] || 0);
+      ctx.need[c] = Math.min(cap, Math.round(d * 10) / 10);
+    });
+    ctx.tv = {};
+    BALLS.forEach(function (c) { ctx.tv[c] = AI_TUNE.tvBase + ctx.need[c]; });
+    ctx.tv.master = AI_TUNE.tvMaster;
+    /* 마스터볼이 아쉬운 상황인가 — 희귀·전설 top을 마스터볼만 더 있으면 살 수 있을 때 */
+    ctx.wantMaster = false;
+    ['rare', 'legend'].forEach(function (k) {
+      var id = st[k] && st[k].top; if (!id) return;
+      var c = CARDS[id];
+      if (canPay(p, c).ok) return;
+      var short = 0;
+      BALLS.forEach(function (cc) { short += Math.max(0, c.cost[cc] - (ctx.b[cc] || 0) - (p.tokens[cc] || 0)); });
+      var needM = (c.cost.master || 0) + short - (p.tokens.master || 0);
+      if (needM >= 1 && short <= 3) ctx.wantMaster = true;
+    });
+    return ctx;
+  }
+
+  function aiScoreBuy(ctx, card) {
+    var p = ctx.p, pay = canPay(p, card);
+    if (!pay.ok) return -1e9;
+    var cost = 0;
+    BALLS.forEach(function (c) { cost += pay[c] * ctx.tv[c]; });
+    cost += pay.master * ctx.tv.master;
+    var sc = aiCardWorth(ctx.st, ctx.pi, card, ctx.light) - cost;
+    if (ctx.level === 'hard') {
+      /* 엔진 보너스: 이 카드를 사면 할인 덕에 필요 볼이 줄어드는 다른 공개 카드 */
+      var b2 = bonusOf(p); b2[card.bonus] = (b2[card.bonus] || 0) + card.bonusN;
+      var help = 0;
+      ctx.targets.forEach(function (it) {
+        if (it.t.id === card.id) return;
+        var c2 = it.t.card;
+        var before = Math.max(0, (c2.cost[card.bonus] || 0) - (ctx.b[card.bonus] || 0));
+        var after = Math.max(0, (c2.cost[card.bonus] || 0) - b2[card.bonus]);
+        if (after < before) help++;
+      });
+      sc += Math.min(3, help) * AI_TUNE.comboHelp;
+      if (scoreOf(p) >= AI_TUNE.finAt) sc += card.pv * AI_TUNE.fin;   // 18점 마무리 구간 — 점수 카드 우선
+    }
+    return sc;
+  }
+
+  function aiCombos(arr, k) {
+    var out = [];
+    (function rec(start, cur) {
+      if (cur.length === k) { out.push(cur.slice()); return; }
+      for (var i = start; i < arr.length; i++) { cur.push(arr[i]); rec(i + 1, cur); cur.pop(); }
+    })(0, []);
+    return out;
+  }
+  function aiTakeCandidates(ctx) {
+    var st = ctx.st, out = [];
+    /* 볼 받기의 가치는 '손에 든 볼 유틸 합계의 순증가'. 10개를 넘으면 낮은 유틸부터 반납하므로 그만큼 빼고 계산한다 */
+    var handVals = [];
+    ALLB.forEach(function (c) { for (var i = 0; i < (ctx.p.tokens[c] || 0); i++) handVals.push(c === 'master' ? ctx.tv.master : ctx.tv[c]); });
+    var handSum = handVals.reduce(function (a, b) { return a + b; }, 0);
+    function takeDelta(addVals) {
+      var pool = handVals.concat(addVals).sort(function (a, b) { return b - a; });   // 내림차순 → 상위 10개만 남는다
+      var kept = pool.slice(0, 10).reduce(function (a, b) { return a + b; }, 0);
+      return kept - handSum;
+    }
+    var avail = BALLS.filter(function (c) { return st.bank[c] >= 1; });
+    var k = Math.min(3, avail.length);
+    var swapPen = ctx.tt >= 10 ? AI_TUNE.fullSwapPen : 0;   // 이미 10개 — 받으면 그대로 반납해야 하므로 '자리 바꾸기'는 조금 불리하게
+    if (k > 0) {
+      aiCombos(avail, k).forEach(function (cols) {
+        var vals = cols.map(function (c) { return AI_TUNE.tvBase + ctx.need[c]; });
+        out.push({ type: 'take3', colors: cols, score: takeDelta(vals) - swapPen });
+      });
+    }
+    BALLS.forEach(function (c) {
+      if (st.bank[c] < 4) return;
+      var v = AI_TUNE.tvBase + ctx.need[c];
+      out.push({ type: 'take2', colors: [c, c], color: c, score: takeDelta([v, v * 0.88]) - swapPen });
+    });
+    return out;
+  }
+
+  function aiReserveCandidates(ctx) {
+    var st = ctx.st, p = ctx.p, out = [];
+    if (p.reserved.length >= 3) return out;
+    var lvl = ctx.level;
+    var opens = [];
+    [1, 2, 3].forEach(function (tier) {
+      for (var i = 0; i < 4; i++) { var id = st.open[tier] ? st.open[tier][i] : null; if (id) opens.push({ tier: tier, idx: i, card: CARDS[id] }); }
+    });
+    var mReward = st.bank.master > 0 ? (p.tokens.master === 0 ? (ctx.wantMaster ? AI_TUNE.mastWant : AI_TUNE.mastReward) : (ctx.wantMaster ? AI_TUNE.mastHaveWant : AI_TUNE.mastHave)) : 0;
+    var clog = p.reserved.length >= 2 ? 0.6 : (p.reserved.length === 1 ? 0.8 : 1);
+    opens.forEach(function (o) {
+      var c = o.card;
+      if (canPay(p, c).ok) return;   // 지금 살 수 있는 카드는 예약보다 바로 포획이 낫다
+      var rem = aiRemain(st, p, c);
+      var worth = aiCardWorth(st, ctx.pi, c, ctx.light);
+      var prog = 1 - Math.min(1, rem.all / Math.max(1, aiCostTotal(c)));
+      var base = lvl === 'hard' ? AI_TUNE.resBaseHard : AI_TUNE.resBase;
+      var sc = worth * base * (0.55 + 0.45 * prog) * clog + mReward;
+      (p.cards || []).forEach(function (id) {   // 내 진화 대상 카드 확보
+        var oc = CARDS[id];
+        if (oc.evo && oc.evo.to === c.name) {
+          var ready = (ctx.b[oc.evo.type] || 0) >= oc.evo.n;
+          sc += ready ? (lvl === 'hard' ? 130 : 90) : 28;
+        }
+      });
+      if (lvl === 'hard' && st.players.length === 2) {
+        var oppI = 1 - ctx.pi, opp = st.players[oppI];
+        var ow = aiCardWorth(st, oppI, c, false);
+        sc += ow * (canPay(opp, c).ok ? AI_TUNE.blockPay : AI_TUNE.blockFar);   // 상대 핵심 카드 견제
+        var ob = bonusOf(opp);
+        (opp.cards || []).forEach(function (id) {   // 상대가 진화하려는 대상 카드면 크게 견제
+          var oc = CARDS[id];
+          if (oc.evo && oc.evo.to === c.name && (ob[oc.evo.type] || 0) >= oc.evo.n) sc += AI_TUNE.blockDeny;
+        });
+      }
+      out.push({ type: 'reserve', where: 'open', tier: o.tier, idx: o.idx, cardId: c.id, score: sc });
+    });
+    [1, 2, 3].forEach(function (tier) {   // 덱 맨 위 예약 — 마스터볼 확보용
+      if (!st.decks[tier] || !st.decks[tier].length) return;
+      var exp = tier === 1 ? 110 : tier === 2 ? 160 : 220;
+      var sc2 = exp * 0.09 + mReward * 0.9 + (ctx.wantMaster && st.bank.master > 0 ? 32 : 0);
+      out.push({ type: 'reserveDeck', tier: tier, score: sc2 });
+    });
+    return out;
+  }
+
+  function aiBuildActs(st, pi, level) {
+    var ctx = aiMakeCtx(st, pi, level);
+    var p = ctx.p, acts = [];
+    aiTargetList(st, p).forEach(function (t) {
+      if (!canPay(p, t.card).ok) return;
+      acts.push({ type: 'buy', where: t.where, tier: t.tier, idx: t.idx, cardId: t.id, score: aiScoreBuy(ctx, t.card) });
+    });
+    aiTakeCandidates(ctx).forEach(function (a) { acts.push(a); });
+    if (level !== 'easy') aiReserveCandidates(ctx).forEach(function (a) { acts.push(a); });
+    return { ctx: ctx, acts: acts };
+  }
+  function aiActKey(a) {
+    if (!a) return '';
+    if (a.type === 'buy') return 'buy:' + a.where + ':' + a.tier + ':' + a.idx + ':' + a.cardId;
+    if (a.type === 'take3') return 'take3:' + a.colors.slice().sort().join(',');
+    if (a.type === 'take2') return 'take2:' + a.color;
+    if (a.type === 'reserve') return 'reserve:' + a.tier + ':' + a.idx;
+    if (a.type === 'reserveDeck') return 'reserveDeck:' + a.tier;
+    return a.type;
+  }
+
+  function aiDecide(st, pi, level, rnd) {
+    var b = aiBuildActs(st, pi, level);
+    var acts = b.acts;
+    if (level === 'easy') {
+      if (AI_TUNE.easyPointOnly) {   // 쉬움 — 점수 카드부터(0점 보너스 카드는 점수 카드가 없을 때만)
+        var ptBuys = acts.filter(function (a) { return a.type === 'buy' && CARDS[a.cardId].pv > 0; });
+        var nonPt = acts.filter(function (a) { return !(a.type === 'buy' && CARDS[a.cardId].pv === 0); });
+        if (ptBuys.length && nonPt.length) acts = nonPt;
+      }
+      if (b.ctx.tt >= 10) {   // 볼이 10개로 꽉 차면: 살 수 있는 카드를 먼저 사고, 없으면 예약(마스터볼 확보)으로 빠져나온다 — 자리 바꾸기만 반복하지 않게
+        var buysOnly = acts.filter(function (a) { return a.type === 'buy'; });
+        if (buysOnly.length) acts = buysOnly;
+        else {
+          var resvOnly = aiReserveCandidates(aiMakeCtx(st, pi, 'normal'));
+          if (resvOnly.length) acts = resvOnly;
+        }
+      }
+      if (!acts.length) acts = aiReserveCandidates(aiMakeCtx(st, pi, 'normal'));   // 살 것도 받을 것도 없을 때만 예약
+      if (!acts.length) return null;
+      acts.sort(function (x, y) { return y.score - x.score; });
+      var top = acts.slice(0, AI_TUNE.easyTop);
+      var best = top[0].score;
+      var pool = top.filter(function (a) { return best > 0 ? (a.score >= best * AI_TUNE.easyMinRatio) : (a.score >= best - 5); });
+      var r = rnd ? rnd() : Math.random();
+      var wts = pool.map(function (a, i) { return [AI_TUNE.easyW1, AI_TUNE.easyW2, AI_TUNE.easyW3, AI_TUNE.easyW4, AI_TUNE.easyW5][i] || 0.05; });
+      var sum = wts.reduce(function (a, c) { return a + c; }, 0), acc = 0, pick = r * sum;
+      for (var i = 0; i < pool.length; i++) { acc += wts[i]; if (pick <= acc) return pool[i]; }
+      return pool[0];
+    }
+    /* 어려움 — 최소 턴 18점 계획: 상위 후보를 한 수 두어 보고 '18점까지 남은 턴'이 줄어드는 수를 고른다 */
+    if (level === 'hard' && acts.length) {
+      var baseT = aiTurnEstimate(st, pi);
+      var sortedA = acts.slice().sort(function (x, y) { return y.score - x.score; });
+      var cands = sortedA.slice(0, AI_TUNE.planTop);
+      cands.forEach(function (a) {
+        var cl = aiCloneState(st);
+        aiApply(cl, pi, a);
+        a._t = baseT - aiTurnEstimate(cl, pi);   // 클수록 18점이 빨라진다
+      });
+      if (AI_TUNE.planMode === 'add') {
+        cands.forEach(function (a) { a.score += a._t * AI_TUNE.plan; });
+      } else if (AI_TUNE.planMode === 'tie') {
+        /* 점수가 사실상 같은(planWin 이내) 수들 중에서 '18점까지 남은 턴'이 가장 짧아지는 수를 고른다 */
+        var topS = sortedA[0].score;
+        var near = cands.filter(function (a) { return a.score >= topS - AI_TUNE.planWin; });
+        if (near.length > 1) {
+          var bn = near[0];
+          for (var ni = 1; ni < near.length; ni++) {
+            if (near[ni]._t > bn._t + 1e-9 || (Math.abs(near[ni]._t - bn._t) <= 1e-9 && near[ni].score > bn.score)) bn = near[ni];
+          }
+          bn.score += 100000;   // 플래너가 고른 수를 최우선으로
+        }
+      }
+    }
+    var bestA = null;
+    acts.forEach(function (a) {
+      var s = a.score + (rnd ? rnd() * 0.4 : 0);
+      if (!bestA || s > bestA._s) { a._s = s; bestA = a; }
+    });
+    return bestA;
+  }
+
+  /* ---- 상태 변경(순수) ---- */
+  function aiApply(st, pi, act) {
+    var p = st.players[pi];
+    var info = { hi: { bank: [], open: [], reserved: [], caught: [], tok: false, evo: false, discard: [] }, text: '' };
+    if (act.type === 'buy') {
+      var id = null;
+      if (act.where === 'open') id = st.open[act.tier][act.idx];
+      else if (act.where === 'special') id = st[act.tier] ? st[act.tier].top : null;
+      else id = p.reserved[act.idx];
+      var card = CARDS[id], pay = canPay(p, card);
+      BALLS.forEach(function (c) { p.tokens[c] -= pay[c]; st.bank[c] += pay[c]; });
+      p.tokens.master -= pay.master; st.bank.master += pay.master;
+      if (act.where === 'open') st.open[act.tier][act.idx] = st.decks[act.tier].length ? st.decks[act.tier].shift() : null;
+      else if (act.where === 'special') { var pile = st[act.tier]; pile.top = pile.deck.length ? pile.deck.shift() : null; }
+      else p.reserved.splice(act.idx, 1);
+      p.cards.push(id);
+      info.hi.caught.push(p.cards.length - 1);
+      if (act.where === 'open') info.hi.open.push({ tier: act.tier, idx: act.idx, kind: 'buy' });
+      info.text = '포획: ' + card.name + ' (+' + card.pv + '점' + (pay.master ? ' · 마스터볼 ' + pay.master + '개 사용' : '') + ')';
+    } else if (act.type === 'take3' || act.type === 'take2') {
+      var got = {};
+      act.colors.forEach(function (c) { st.bank[c]--; p.tokens[c]++; got[c] = (got[c] || 0) + 1; });
+      info.hi.bank = Object.keys(got);
+      info.hi.tok = true;
+      var names = Object.keys(got).map(function (c) { return BALL_KO[c] + (got[c] > 1 ? ' ' + got[c] + '개' : ''); });
+      info.text = (act.type === 'take2' ? '같은 색 2개 획득: ' : '서로 다른 볼 ' + act.colors.length + '개 획득: ') + names.join(' · ');
+    } else if (act.type === 'reserve') {
+      var id2 = st.open[act.tier][act.idx];
+      st.open[act.tier][act.idx] = st.decks[act.tier].length ? st.decks[act.tier].shift() : null;
+      p.reserved.push(id2);
+      var gotM = false;
+      if (st.bank.master > 0) { st.bank.master--; p.tokens.master++; gotM = true; }
+      info.hi.open.push({ tier: act.tier, idx: act.idx, kind: 'reserve' });
+      info.hi.reserved.push(p.reserved.length - 1);
+      if (gotM) info.hi.tok = true;
+      info.text = '예약: ' + CARDS[id2].name + (gotM ? ' (+ 마스터볼 1개)' : '');
+    } else if (act.type === 'reserveDeck') {
+      var id3 = st.decks[act.tier].shift();
+      p.reserved.push(id3);
+      var gotM2 = false;
+      if (st.bank.master > 0) { st.bank.master--; p.tokens.master++; gotM2 = true; }
+      info.hi.reserved.push(p.reserved.length - 1);
+      if (gotM2) info.hi.tok = true;
+      info.text = act.tier + '단계 덱 맨 위 예약' + (gotM2 ? ' (+ 마스터볼 1개)' : '');
+    }
+    return info;
+  }
+  function aiValidAction(st, pi, act) {
+    if (!act) return false;
+    var p = st.players[pi];
+    if (act.type === 'buy') {
+      var id = null;
+      if (act.where === 'open') id = st.open[act.tier] ? st.open[act.tier][act.idx] : null;
+      else if (act.where === 'special') id = st[act.tier] ? st[act.tier].top : null;
+      else if (act.where === 'reserved') id = p.reserved[act.idx];
+      if (!id) return false;
+      return canPay(p, CARDS[id]).ok;
+    }
+    if (act.type === 'take3') {
+      if (!act.colors || !act.colors.length) return false;
+      var uniq = {}; act.colors.forEach(function (c) { uniq[c] = (uniq[c] || 0) + 1; });
+      var avail = BALLS.filter(function (c) { return st.bank[c] >= 1; }).length;
+      if (act.colors.length !== Math.min(3, avail)) return false;
+      for (var k in uniq) { if (uniq[k] !== 1) return false; if (st.bank[k] < 1) return false; }
+      return true;
+    }
+    if (act.type === 'take2') return !!act.color && st.bank[act.color] >= 4;
+    if (act.type === 'reserve') return p.reserved.length < 3 && !!(st.open[act.tier] && st.open[act.tier][act.idx]);
+    if (act.type === 'reserveDeck') return p.reserved.length < 3 && !!(st.decks[act.tier] && st.decks[act.tier].length);
+    return false;
+  }
+
+  /* ---- 10개 초과 반납(자동) ---- */
+  function aiDiscardTo(st, pi, level, rnd, keepCols) {
+    var returned = [], guard = 0;
+    while (totalTokens(st.players[pi]) > 10 && guard++ < 24) {
+      var p = st.players[pi];
+      var ctx = aiMakeCtx(st, pi, level === 'hard' ? 'normal' : level);
+      var cols = ALLB.filter(function (c) { return p.tokens[c] > 0; });
+      if (!cols.length) break;
+      var kv = function (c) { return (c === 'master' ? ctx.tv.master : ctx.tv[c]) + (keepCols && keepCols.indexOf(c) >= 0 ? 7 : 0); };   // 방금 받은 볼은 덜 반납
+      cols.sort(function (a, b) { return kv(a) - kv(b); });
+      var pick = cols[0];
+      if (level === 'easy' && rnd && rnd() < AI_TUNE.easyDiscRnd) {   // 쉬움 — 가끔 차선 반납(방금 받은 볼은 피해)
+        var alts = cols.filter(function (c) { return !(keepCols && keepCols.indexOf(c) >= 0); });
+        if (alts.length) pick = alts[Math.min(alts.length - 1, Math.floor(rnd() * alts.length))];
+      }
+      p.tokens[pick]--; st.bank[pick]++;
+      returned.push(pick);
+    }
+    return returned;
+  }
+
+  /* ---- 진화(차례 끝 1회 · 자동) ---- */
+  function aiEvolveOptions(st, pi) {
+    var p = st.players[pi], b = bonusOf(p), out = [];
+    (p.cards || []).forEach(function (id, ci) {
+      var c = CARDS[id];
+      if (!c.evo || (b[c.evo.type] || 0) < c.evo.n) return;
+      var tg = aiEvoTargets(st, p, c);
+      if (tg.length) out.push({ ci: ci, card: c, targets: tg });
+    });
+    return out;
+  }
+  function aiPickEvolve(st, pi, level, rnd) {
+    var opts = aiEvolveOptions(st, pi);
+    if (!opts.length) return null;
+    if (level === 'easy') {   // 쉬움 — 조건 맞는 것 중 아무거나(가벼운 최적화)
+      var o = opts[Math.floor((rnd ? rnd() : Math.random()) * opts.length)];
+      return { ci: o.ci, target: o.targets[0] };
+    }
+    var p = st.players[pi], b = bonusOf(p), best = null;
+    opts.forEach(function (o) {
+      o.targets.forEach(function (tg) {
+        var nc = CARDS[tg.toId];
+        var sc = (nc.pv - o.card.pv) * 100 + (nc.bonusN * aiColorWeight(p, nc.bonus) - o.card.bonusN * aiColorWeight(p, o.card.bonus));
+        if (nc.evo && aiNextInfo(nc)) sc += 20;
+        sc += level === 'hard' ? AI_TUNE.evoTieHard : AI_TUNE.evoTie;   // 동점 타이브레이크(진화 횟수) 가치
+        if (tg.where === 'reserved') sc += 12;   // 내 예약에서 가져오면 중앙을 비우지 않음
+        if (level === 'hard' && tg.where === 'open') {   // 상대가 이 카드로 진화할 수 있었으면 견제 효과
+          st.players.forEach(function (q, qi) {
+            if (qi === pi) return;
+            var qb = bonusOf(q);
+            (q.cards || []).forEach(function (id) {
+              var qc = CARDS[id];
+              if (qc.evo && qc.evo.to === nc.name && (qb[qc.evo.type] || 0) >= qc.evo.n) sc += AI_TUNE.evoDeny;
+            });
+          });
+        }
+        if (!best || sc > best.sc) best = { ci: o.ci, target: tg, sc: sc };
+      });
+    });
+    return best;
+  }
+  function aiApplyEvolve(st, pi, choice) {
+    var p = st.players[pi];
+    var oldId = p.cards[choice.ci], oldC = CARDS[oldId], tg = choice.target, newId;
+    if (tg.where === 'open') {
+      newId = st.open[tg.tier][tg.idx];
+      st.open[tg.tier][tg.idx] = st.decks[tg.tier].length ? st.decks[tg.tier].shift() : null;
+    } else { newId = p.reserved[tg.idx]; p.reserved.splice(tg.idx, 1); }
+    var nc = CARDS[newId];
+    p.cards.splice(choice.ci, 1);
+    p.evolved.push(oldId);
+    p.cards.push(newId);
+    st.evoUsed = st.turn;
+    return { old: oldC, neu: nc, ci: p.cards.length - 1 };
+  }
+
+  /* ---- 어려움 전용: 18점까지 예상 남은 턴(휴리스틱) + 상태 복제 ---- */
+  function aiCloneState(st) {
+    var c = { n: st.n, first: st.first || 0, cur: st.cur, turn: st.turn, evoUsed: st.evoUsed, endTrigger: st.endTrigger,
+      bank: {}, decks: {}, open: {}, rare: { deck: st.rare.deck.slice(), top: st.rare.top }, legend: { deck: st.legend.deck.slice(), top: st.legend.top }, players: [] };
+    ALLB.forEach(function (k) { c.bank[k] = st.bank[k]; });
+    [1, 2, 3].forEach(function (l) { c.decks[l] = st.decks[l].slice(); c.open[l] = st.open[l].slice(); });
+    st.players.forEach(function (p) {
+      c.players.push({ name: p.name, ai: p.ai, trainer: p.trainer, tokens: { monster: p.tokens.monster, super: p.tokens.super, hyper: p.tokens.hyper, heal: p.tokens.heal, quick: p.tokens.quick, master: p.tokens.master },
+        cards: p.cards.slice(), evolved: p.evolved.slice(), reserved: p.reserved.slice() });
+    });
+    return c;
+  }
+  function aiTurnEstimate(st, pi) {
+    var p = st.players[pi], sc = scoreOf(p);
+    if (sc >= 18) return 0;
+    var need = 18 - sc, b = bonusOf(p), pool = [];
+    aiTargetList(st, p).forEach(function (t) {
+      var c = t.card; if (!c.pv) return;
+      var rem = aiRemain(st, p, c);
+      var turns = rem.all <= 0 ? 0.6 : (Math.ceil(rem.all / 3) + 0.6);
+      pool.push({ pv: c.pv, turns: Math.max(0.6, turns) });
+    });
+    aiEvolveOptions(st, pi).forEach(function (o) {   // 바로 할 수 있는 진화는 이번 차례 끝 무료 점수
+      o.targets.forEach(function (tg) { var gain = CARDS[tg.toId].pv - o.card.pv; if (gain > 0) pool.push({ pv: gain, turns: 0.35 }); });
+      return;
+    });
+    pool.sort(function (a, b2) { return (b2.pv / b2.turns) - (a.pv / a.turns); });
+    var acc = 0, turnsSum = 0, k = 0;
+    while (acc < need && k < pool.length) {
+      var it = pool[k++];
+      acc += it.pv;
+      turnsSum += it.turns * (k === 1 ? 1 : 0.55);   // 후속 카드는 병행 수집으로 더 빠르게
+    }
+    if (acc < need) turnsSum += (need - acc) * 2.5;
+    var totB = 0; BALLS.forEach(function (c) { totB += b[c] || 0; });
+    turnsSum *= Math.max(0.55, 1 - 0.02 * totB);     // 보너스가 많을수록 가속
+    return turnsSum;
+  }
+
+  /* ---- 자가 대전 시뮬레이션(검증용 · DOM 없이 동작) ---- */
+  function aiSimState(seed) {
+    var rnd0 = makeRng(seed || 1);
+    var decks = { 1: shuffle(BY_LVL[1].slice(), rnd0), 2: shuffle(BY_LVL[2].slice(), rnd0), 3: shuffle(BY_LVL[3].slice(), rnd0) };
+    var open = { 1: [], 2: [], 3: [] };
+    [1, 2, 3].forEach(function (l) { for (var i = 0; i < 4; i++) open[l].push(decks[l].shift() || null); });
+    var rare = shuffle(BY_LVL.rare.slice(), rnd0), legend = shuffle(BY_LVL.legend.slice(), rnd0);
+    var per = 4;
+    var bank = { monster: per, super: per, hyper: per, heal: per, quick: per, master: 5 };
+    var players = [0, 1].map(function (i) {
+      return { name: i ? AI_NAME : '플레이어 1', ai: i === 1, trainer: i, rules: defRules(),
+        tokens: { monster: 0, super: 0, hyper: 0, heal: 0, quick: 0, master: 0 }, cards: [], evolved: [], reserved: [] };
+    });
+    return { screen: 'play', n: 2, vsAI: 'normal', first: 0, seed: seed || 0, players: players, bank: bank, decks: decks, open: open,
+      rare: { deck: rare.slice(1), top: rare[0] || null }, legend: { deck: legend.slice(1), top: legend[0] || null },
+      cur: 0, turn: 1, stage: 'action', evoUsed: null, endTrigger: null };
+  }
+  /* 강한 평가자(보통 기준) 대비 후회값(0=최선, 1=최선의 가치가 0인 수준) */
+  function aiStrongRegret(st, pi, act, level) {
+    var pool = aiBuildActs(st, pi, 'normal').acts;
+    if (level === 'easy') pool = pool.filter(function (a) { return a.type === 'buy' || a.type === 'take3' || a.type === 'take2'; });   // 쉬움의 합리적 후보 = 구매·볼 받기
+    if (!pool.length) return null;
+    var best = -1e18; pool.forEach(function (a) { if (a.score > best) best = a.score; });
+    var key = aiActKey(act), got = null;
+    pool.forEach(function (a) { if (aiActKey(a) === key) got = a.score; });
+    if (got == null) return null;
+    var denom = Math.max(70, Math.abs(best));
+    return (best - got) / denom;
+  }
+  function aiSimTurn(st, pi, level, rnd, stats) {
+    var p = st.players[pi];
+    var beforeTok = JSON.stringify(p.tokens);
+    var ttBefore = totalTokens(p);
+    var act = aiDecide(st, pi, level, rnd);
+    if (!act) { stats.stuck = (stats.stuck || 0) + 1; return 'stuck'; }   // 할 수 있는 행동이 없음(둘 다 볼 10개·공급처 볼 0) → 차례 넘김
+    if (!aiValidAction(st, pi, act)) { stats.invalid = (stats.invalid || 0) + 1; return null; }
+    var regret = aiStrongRegret(st, pi, act, level);
+    var info = aiApply(st, pi, act);
+    if (totalTokens(p) > 10) aiDiscardTo(st, pi, level, rnd, info.hi.bank);
+    var wasted = (act.type === 'take2' || act.type === 'take3') && JSON.stringify(p.tokens) === beforeTok;
+    if (wasted) stats.wastedTake = (stats.wastedTake || 0) + 1;
+    var takeFull = (act.type === 'take2' || act.type === 'take3') && ttBefore >= 10;   // 볼 10개에서 받고 반납(자리 바꾸기)
+    if (takeFull) stats.takeFull = (stats.takeFull || 0) + 1;
+    if (wasted || takeFull) { stats.stall = (stats.stall || 0) + 1; stats.stallRun = (stats.stallRun || 0) + 1; stats.maxStall = Math.max(stats.maxStall || 0, stats.stallRun); }
+    else stats.stallRun = 0;
+    var evoC = aiPickEvolve(st, pi, level, rnd);
+    var evo = evoC ? aiApplyEvolve(st, pi, evoC) : null;
+    if (st.endTrigger === null && scoreOf(p) >= 18) st.endTrigger = pi;
+    stats.acts = stats.acts || {};
+    stats.acts[act.type] = (stats.acts[act.type] || 0) + 1;
+    stats.hist = stats.hist || { lt20: 0, lt45: 0, ge45: 0 };
+    if (regret == null) stats.hist.na = (stats.hist.na || 0) + 1;
+    else if (regret < 0.2) stats.hist.lt20++;
+    else if (regret < 0.45) stats.hist.lt45++;
+    else stats.hist.ge45++;
+    /* 헛짓 = 구매·볼 받기에서 강한 평가 최선 대비 45% 넘게 손해(또는 무효·빈 수). 견제용 예약은 전략이라 제외 */
+    var blunder = (regret != null && regret > 0.45 && act.type !== 'reserve');
+    if (blunder) { stats.blunders = (stats.blunders || 0) + 1; stats.consec = (stats.consec || 0) + 1; stats.maxConsec = Math.max(stats.maxConsec || 0, stats.consec); }
+    else stats.consec = 0;
+    return { act: act, info: info, evo: evo, regret: regret, blunder: blunder };
+  }
+  function aiSimulate(gamesPerPair, seedBase) {
+    gamesPerPair = gamesPerPair || 100;
+    seedBase = seedBase || 20261226;
+    var levels = ['easy', 'normal', 'hard'];
+    var pairs = [['easy', 'normal'], ['easy', 'hard'], ['normal', 'hard']];
+    var out = { gamesPerPair: gamesPerPair, seedBase: seedBase, pairs: {}, overall: {}, stats: {}, illegal: 0 };
+    levels.forEach(function (L) { out.stats[L] = { decisions: 0, blunders: 0, consec: 0, maxConsec: 0, wastedTake: 0, invalid: 0, acts: {}, games: 0, wins: 0, losses: 0, scoreSum: 0, longestGame: 0, sumTurns: 0 }; });
+    pairs.forEach(function (pr, pIdx) {
+      var rec = { a: pr[0], b: pr[1], aWins: 0, bWins: 0, games: 0, turnsSum: 0, aScoreSum: 0, bScoreSum: 0, aTurnsSum: 0, bTurnsSum: 0 };
+      for (var g = 0; g < gamesPerPair; g++) {
+        var seed = (seedBase + pIdx * 100003 + g * 7919) >>> 0;
+        var st = aiSimState(seed);
+        var seatLv = (g % 2 === 0) ? [pr[0], pr[1]] : [pr[1], pr[0]];   // 짝수 판은 a가 선(좌석 0)
+        var rnd = makeRng((seed ^ 0x9e3779b9) >>> 0);
+        var guard = 0, stuckRun = 0;
+        while (guard++ < 300) {
+          var pi = st.cur, lv = seatLv[pi];
+          var r = aiSimTurn(st, pi, lv, rnd, out.stats[lv]);
+          if (r === 'stuck') { stuckRun++; if (stuckRun >= 4) { out.stuckGames = (out.stuckGames || 0) + 1; break; } st.cur = (st.cur + 1) % st.n; st.turn++; continue; }
+          stuckRun = 0;
+          if (!r) { out.illegal++; break; }   // 규칙 위반
+          out.stats[lv].decisions++;
+          if (st.endTrigger !== null) {
+            var roundLast = ((st.first || 0) + st.n - 1) % st.n;
+            var nxt = (st.cur + 1) % st.n;
+            if (st.cur === roundLast || nxt === st.endTrigger) break;
+          }
+          st.cur = (st.cur + 1) % st.n; st.turn++;
+        }
+        var sc0 = scoreOf(st.players[0]), sc1 = scoreOf(st.players[1]);
+        var ev0 = st.players[0].evolved.length, ev1 = st.players[1].evolved.length;
+        var cd0 = st.players[0].cards.length, cd1 = st.players[1].cards.length;
+        var w;
+        if (sc1 !== sc0) w = sc1 > sc0 ? 1 : 0;
+        else if (ev1 !== ev0) w = ev1 > ev0 ? 1 : 0;
+        else if (cd1 !== cd0) w = cd1 > cd0 ? 1 : 0;
+        else w = 0;
+        var winLv = seatLv[w];
+        var aWin = (winLv === pr[0]);
+        if (aWin) rec.aWins++; else rec.bWins++;
+        rec.games++; rec.turnsSum += st.turn;
+        rec.aScoreSum += (seatLv[0] === pr[0] ? sc0 : sc1); rec.bScoreSum += (seatLv[0] === pr[0] ? sc1 : sc0);
+        [0, 1].forEach(function (seat) {
+          var L = seatLv[seat], stt = out.stats[L], sc = seat ? sc1 : sc0;
+          stt.games++; stt.sumTurns += st.turn; stt.scoreSum += sc; stt.longestGame = Math.max(stt.longestGame, st.turn);
+          if (L === winLv) stt.wins++; else stt.losses++;
+        });
+      }
+      rec.winRateA = rec.games ? rec.aWins / rec.games : 0;
+      rec.avgTurns = rec.games ? rec.turnsSum / rec.games : 0;
+      rec.avgScoreA = rec.games ? rec.aScoreSum / rec.games : 0;
+      rec.avgScoreB = rec.games ? rec.bScoreSum / rec.games : 0;
+      out.pairs[pr[0] + '_vs_' + pr[1]] = rec;
+    });
+    levels.forEach(function (L) {
+      var s = out.stats[L];
+      out.overall[L] = { winRate: s.games ? s.wins / s.games : 0, wins: s.wins, losses: s.losses, games: s.games,
+        avgScore: s.games ? s.scoreSum / s.games : 0, avgTurns: s.games ? s.sumTurns / s.games : 0 };
+    });
+    return out;
+  }
+
+  /* ---- 실제 대전: AI 한 차례 실행 → 요약 배너 + 보드 강조 ---- */
+  function runAITurn() {
+    if (!S || S.screen !== 'play' || !S.vsAI || S.cur !== aiIdx()) return;
+    var lv = S.vsAI, pi = aiIdx();
+    var rnd = makeRng(((Date.now() & 0x7fffffff) ^ (S.turn * 2654435761)) >>> 0);
+    var act = aiDecide(S, pi, lv, rnd);
+    if (!act) { S.stage = 'end'; S.aiBanner = { text: '할 수 있는 행동이 없어 차례를 넘겼어요' }; S.aiHi = {}; save(); render(); return; }
+    var info = aiApply(S, pi, act);
+    var parts = [info.text];
+    var p = S.players[pi], hi = info.hi;
+    if (totalTokens(p) > 10) {
+      var ret = aiDiscardTo(S, pi, lv, rnd, info.hi.bank);
+      hi.discard = ret;
+      if (ret.length) {
+        var cnt = {}; ret.forEach(function (c) { cnt[c] = (cnt[c] || 0) + 1; });
+        parts.push('10개 초과 → ' + Object.keys(cnt).map(function (c) { return BALL_KO[c] + ' ' + cnt[c] + '개'; }).join('·') + ' 반납');
+        hi.tok = true;
+      }
+    }
+    var evoC = aiPickEvolve(S, pi, lv, rnd);
+    if (evoC) {
+      var ev = aiApplyEvolve(S, pi, evoC);
+      hi.caught.push(ev.ci); hi.evo = true;
+      parts.push('✨ ' + ev.old.name + ' → ' + ev.neu.name + ' 진화 (+' + (ev.neu.pv - ev.old.pv) + '점)');
+    }
+    if (S.endTrigger === null && scoreOf(p) >= 18) {
+      S.endTrigger = pi;
+      S.endNotice = true;
+      parts.push('18점 달성!');
+    }
+    S.pending = null; S.sel = null; S.evoPick = null;
+    S.stage = 'end';
+    S.aiBanner = { text: parts.join(' · '), lv: lv };
+    S.aiHi = hi;
+    S.msg = 'AI가 행동을 마쳤어요 — [내 차례 시작 ➜]를 누르세요';
+    save(); render();
   }
 
   /* ================= 렌더 ================= */
@@ -1673,6 +2437,7 @@
     if (!S) S = blankState();
     root.classList.toggle('is-setup', S.screen === 'setup');
     root.classList.toggle('has-hdr', !!(window.BG_APP && typeof window.BG_APP.headerHTML === 'function'));
+    try { root.style.setProperty('--aihi', (S.vsAI && S.colors && S.colors[1]) || '#d8394a'); } catch (e) { }   // v2.8 — AI 강조색
     if (S.screen === 'setup') { root.innerHTML = renderSetup(); return; }
     if (S.stage === 'over' && !S.rank) computeRank();
     root.innerHTML = renderPlay();
@@ -1765,7 +2530,7 @@
     { k: 'showMaster', label: '마스터볼', full: '마스터볼', accent: '#7A3FA8', soft: '#F3E8FF', ob: '#C3A4E4', dark: '#52276F', demo: '마스터볼 1개 사용', w: 122,
       on: '카드 선택 시 <b>잡기 버튼 보라 강조</b> + <b>마스터볼 N개 사용</b> 표시', off: '보라 강조 없음 — 직접 계산해요' },
     { k: 'showEvo', label: '진화', full: '진화 알림', accent: '#C25F00', soft: '#FFF4E4', ob: '#EDBA82', dark: '#8F4500', demo: '✨ 진화 가능 2장', w: 98,
-      on: '진화 가능한 카드에 <b>청록색 강조 테두리</b>가 보여요', off: '강조 테두리 숨김 — 자기 차례에 <b>카드를 직접 눌러 진화</b>' }
+      on: '진화 가능한 카드에 <b>주황(#FF6B00) 강조 테두리</b>가 보여요', off: '강조 테두리 숨김 — 자기 차례에 <b>카드를 직접 눌러 진화</b>' }
   ];
   function setupCountOn(k, n) { var c = 0; for (var i = 0; i < n; i++) if ((S.prules[i] || {})[k] !== false) c++; return c; }
 
@@ -1824,11 +2589,26 @@
       '<div class="pk-trs">' + trs + '</div><div class="pk-chips">' + chips + '</div></div>';
   }
 
+  /* v2.8 — 설정 화면: 1인 (vs AI)일 때 보여 주는 AI 난이도 선택 버튼 */
+  function aiLevelHtml() {
+    var lv = S.aiLevel || 'normal';
+    var opts = [['easy', '쉬움', '아이가 이기기 쉬워요'], ['normal', '보통', '할인·진화를 충실히 써요'], ['hard', '어려움', '상대 카드를 견제하고 18점을 최적화해요']];
+    var cur = opts.filter(function (o) { return o[0] === lv; })[0] || opts[1];
+    return '<div class="pk-ai-set" role="group" aria-label="AI 난이도">' +
+      '<span class="ai-lab">🤖 AI 난이도</span>' +
+      opts.map(function (o) {
+        return '<button type="button" class="pk-ai-lv' + (o[0] === lv ? ' on' : '') + '" data-act="setAI" data-v="' + o[0] + '" aria-pressed="' + (o[0] === lv) + '" title="' + o[2] + '">' + o[1] + '</button>';
+      }).join('') +
+      '<small>' + cur[2] + '</small></div>';
+  }
+
   function renderSetup() {
     var saved = loadSaved(); var n = S.n;
-    var cntBtns = [2, 3, 4].map(function (k) {
-      return '<button class="pk-cntbtn2' + (n === k ? ' on' : '') + '" data-act="setN" data-n="' + k + '"><b>' + k + '명</b><small>볼 각 ' +
-        (k === 2 ? 4 : k === 3 ? 5 : 7) + '개 · 마스터볼 5개</small></button>';
+    /* v2.8 — 인원수에 1인 (vs AI) 추가 (2·3·4인 그대로 유지) */
+    var cntBtns = [1, 2, 3, 4].map(function (k) {
+      var main = k === 1 ? '1인 (vs AI)' : k + '명';
+      var sub = k === 1 ? 'AI 대결 · 볼 각 4개' : ('볼 각 ' + (k === 2 ? 4 : k === 3 ? 5 : 7) + '개 · 마스터볼 5개');
+      return '<button class="pk-cntbtn2' + (k === 1 ? ' ai' : '') + (n === k ? ' on' : '') + '" data-act="setN" data-n="' + k + '"><b>' + main + '</b><small>' + sub + '</small></button>';
     }).join('');
     var rows = '';
     for (var i = 0; i < n; i++) rows += setupRowHtml(i);
@@ -1843,13 +2623,15 @@
       '<div class="pk-setup"><div class="pk-sbody">' +
         '<div class="pk-topcard">' +
           '<span class="pk-cntlab"><i>1</i>인원</span><div class="pk-cntbtns">' + cntBtns + '</div>' +
-          '<div class="pk-set-sub">' + ballSvg('monster', 22) + '<small>Splendor Pokémon · 2~4명 · 18점 · 약 30분</small></div>' +
+          (n === 1 ? aiLevelHtml()
+                   : '<div class="pk-set-sub">' + ballSvg('monster', 22) + '<small>Splendor Pokémon · 2~4명 · 18점 · 약 30분</small></div>') +
         '</div>' +
         '<div class="pk-mainrow">' +
           '<section class="pk-maincard">' +
             '<div class="pk-cardhd"><span class="num">2</span> 플레이어 이름 · 트레이너 · 도우미 표시 <small>이름은 눌러서 바꾸고, 배지로 트레이너를 고르고, 칩으로 표시를 켜고 꺼요</small></div>' +
             setupGbarHtml() +
             '<div class="pk-rows">' + rows + '</div>' +
+            (n === 1 ? '<div class="pk-ai-note"><span class="ain">🤖</span><span><b>1인 vs AI</b> — AI 트레이너가 맞수로 나와요.<br>AI가 한 차례를 마치면 <b>보드·카드 강조 + 행동 요약 배너</b>가 뜨고, <b>내 차례 시작 ➜</b>를 누르면 내 차례로 넘어가요. (난이도는 위에서 고르세요)</span></div>' : '') +
             '<div class="pk-footnote2">💡 <span>색 점=플레이어 색 · 칩=그 플레이어만 · 전체 적용 버튼=모든 플레이어를 한 번에 바꿔요.</span></div>' +
           '</section>' +
           '<aside class="pk-side2">' +
@@ -1873,7 +2655,7 @@
         '<div class="pk-bottomrow">' +
           '<div class="pk-ruleline"><span class="gic">🎲</span><span>차례마다 <b>행동 1가지</b> — 볼 3개 받기 · 같은 색 2개 · 예약+마스터볼 · 포켓몬 잡기<span class="sep">|</span>차례 끝 볼 <b>10개까지</b> · 진화 조건을 채우면 <b>진화</b> · <b>18점</b> 달성 후 라운드 종료</span></div>' +
           '<button class="pk-startbtn2" data-act="start">게임 시작 →</button>' +
-          (saved ? '<button class="pk-resumebtn2" data-act="resume">↩ 이어하기 (' + saved.n + '명 · ' + saved.turn + '턴)</button>' : '') +
+          (saved ? '<button class="pk-resumebtn2" data-act="resume">↩ 이어하기 (' + (saved.vsAI ? '1인 vs AI · ' + (AI_LEVEL_KO[saved.vsAI] || '') : (saved.n + '명')) + ' · ' + saved.turn + '턴)</button>' : '') +
         '</div>' +
       '</div></div>';
   }
@@ -1968,13 +2750,13 @@
      · '1부족/2부족' 등 부족 힌트 없음 — 필요 볼 조건만.
      · 진화 ON: 조건 충족 + 진화 대상 있음(ready) 카드에만 볼 색 테두리 강조(✓·진화! 배지 삭제).
      · 진화 OFF: 강조 테두리까지 숨김(무힌트) — 실행은 ON/OFF 공통으로 카드를 직접 탭. */
-  function caughtCardHtml(c, ready, canTap, cardIdx) {
+  function caughtCardHtml(c, ready, canTap, cardIdx, aiHi) {
     var th = BALL_THEME[c.bonus];
     var toLen = (c.evo && c.evo.to) ? c.evo.to.length : 0;
     var lt = toLen >= 4;
     var lt5 = toLen >= 5;
     var lt6 = toLen >= 6;
-    var cls = 'acard' + (ready ? ' ready' : '') + (lt ? ' lt' : '') + (lt5 ? ' lt5' : '') + (lt6 ? ' lt6' : '') + (canTap ? ' tap' : '');
+    var cls = 'acard' + (ready ? ' ready' : '') + (lt ? ' lt' : '') + (lt5 ? ' lt5' : '') + (lt6 ? ' lt6' : '') + (canTap ? ' tap' : '') + (aiHi ? ' ai-hi' : '');
     var pvBg = th.ink === '#fff' ? 'rgba(0,0,0,.30)' : 'rgba(255,255,255,.68)';
     var sh = th.shadow ? ';--btsh:' + th.shadow : '';
     var h = '<div class="' + cls + '" data-card="' + c.id + '"' + (canTap ? ' data-act="evoCard" data-ci="' + cardIdx + '"' : '') +
@@ -1997,13 +2779,13 @@
   }
 
   /* v2.4 2안 — 예약 카드: 잡은 카드와 같은 상단 볼 색 띠 스타일 */
-  function reservedCardHtml(cd, ri, viewIdx, isSel, canBuy, showCatch, evoTi) {
+  function reservedCardHtml(cd, ri, viewIdx, isSel, canBuy, showCatch, evoTi, aiHi) {
     if (!cd) return '<div class="pk-resc empty">빈 자리</div>';
     var th = BALL_THEME[cd.bonus];
     var lt = !!(cd.evo && cd.evo.to.length >= 4);
     var pvBg = th.ink === '#fff' ? 'rgba(0,0,0,.30)' : 'rgba(255,255,255,.68)';
     var isTgt = evoTi != null && evoTi >= 0;   // v2.6 — 진화 대상 직접 선택 중 이 예약 카드가 진화 대상
-    var cls = 'pk-resc' + (isSel ? ' sel' : '') + (canBuy && showCatch ? ' aff' : '') + (lt ? ' lt' : '') + (isTgt ? ' evotgt' : '');
+    var cls = 'pk-resc' + (isSel ? ' sel' : '') + (canBuy && showCatch ? ' aff' : '') + (lt ? ' lt' : '') + (isTgt ? ' evotgt' : '') + (aiHi ? ' ai-hi' : '');
     var actAttr = isTgt ? 'data-act="evoPickTgt" data-ti="' + evoTi + '"' : 'data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '"';
     var h = '<button type="button" class="' + cls + '" ' + actAttr + ' style="--btop:' + th.top + ';--bdark:' + th.dark + ';--bb1:' + th.body1 + ';--bb2:' + th.body2 + ';--bink:' + th.ink + (th.shadow ? ';--btsh:' + th.shadow : '') + '" title="' + esc(cd.name) + ' 예약 카드">' +
       '<div class="rc-top"><span class="rc-spr">' + spriteImg(cd.dex, '', cd.name) + '</span><b class="rc-name">' + nameHtml(cd.name) + '</b>' +
@@ -2029,6 +2811,8 @@
     var viewIdx = (isOver && S.viewP != null) ? S.viewP : S.cur;
     /* v2.6 — 진화 대상이 2장 이상일 때 직접 선택 중인 상태(보드·예약 카드에 #00B8A9 테두리) */
     var ep = (S.evoPick && viewIdx === S.cur && (S.stage === 'action' || S.stage === 'end')) ? S.evoPick : null;
+    /* v2.8 — AI 차례 연출: 요약 배너가 떠 있는 동안 AI가 건드린 보드·카드를 강조 */
+    var ahi = (aiTurnActive() && S.stage === 'end' && S.aiBanner) ? (S.aiHi || {}) : null;
     var h = headerHtml(true) + '<div class="bg-pk-main">';
 
     /* ---- 왼쪽 A안: 4줄 덱 — 맨 위 줄 전설·환상 / 희귀 트레이(뒷면+1장), 아래 3·2·1단계 ---- */
@@ -2054,7 +2838,8 @@
           if (bpay.ok && bpay.master === 0 && showCatch) cls += ' affordable';
         }
         var eti = card && ep ? evoPickIdx(ep, 'open', lvl, i) : -1;
-        if (eti >= 0) cls += ' evotgt';   // v2.6 — 진화 대상 직접 선택: 청록 테두리 + 이 카드를 탭하면 진화
+        if (eti >= 0) cls += ' evotgt';   // v2.8 — 진화 대상 직접 선택: #FF6B00 주황 테두리 + 이 카드를 탭하면 진화
+        if (ahi && ahi.open && aiHiHasOpen(ahi, lvl, i)) cls += ' ai-hi';   // v2.8 — AI가 가져간(예약/포획) 자리 강조
         var attr = 'disabled';
         if (card) attr = eti >= 0 ? ('data-act="evoPickTgt" data-ti="' + eti + '"') : ('data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"');
         h += cardHtml(card, cls, attr, 0);
@@ -2068,7 +2853,7 @@
     ALLB.forEach(function (c) {
       var pk = S.pending && S.pending.picks[c] ? S.pending.picks[c] : 0;
       var dis = (S.stage !== 'action') || S.bank[c] <= 0;
-      h += '<button class="pile-s' + (pk ? ' on' : '') + (c === 'master' ? ' master' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + ' title="' + BALL_KO[c] + ' ' + S.bank[c] + '개">' +
+      h += '<button class="pile-s' + (pk ? ' on' : '') + (c === 'master' ? ' master' : '') + (ahi && ahi.bank && ahi.bank.indexOf(c) >= 0 ? ' ai-hi' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + ' title="' + BALL_KO[c] + ' ' + S.bank[c] + '개">' +
         (pk ? '<span class="pick">' + pk + '</span>' : '') +
         ballSvg(c, 23) + '<span class="ps-tx"><span class="ps-nm">' + BALL_KO[c] + '</span><b class="ps-ct">' + S.bank[c] + '</b></span></button>';
     });
@@ -2095,9 +2880,10 @@
         '<span class="pdot" style="background:' + pColor(pi) + '"></span>' +
         '<span class="o1-name">' + esc(pl.name) + '</span>' +
         ((S.first || 0) === pi ? firstBadgeHtml(true) : '') +
-        '<span class="o1-ev">✨진화 ' + pl.evolved.length + '</span>' +
+        (pl.ai ? '<span class="o1-ai">🤖 ' + (AI_LEVEL_KO[S.vsAI] || 'AI') + '</span>' : '') +
         '<span class="o1-lb">볼</span>' + tokRow +
         '<span class="o1-lb">카드</span>' + bonRow +
+        '<span class="o1-ev">✨ 진화 ' + pl.evolved.length + '</span>' +
         '<span class="o1-score" data-oscore="' + pi + '" style="' + (osc >= 18 ? 'background:#d18100;' : '') + '">' + osc + '점</span></div>';
     });
     h += '</div>';
@@ -2128,9 +2914,10 @@
       '<span class="pk-trpill" data-trainer-box="' + (vp.trainer || 0) + '" style="--tsoft:' + tsoft + ';--tline:' + tline + '">' + trainerBadge(vp.trainer || 0, 20, true) + '<b>' + esc(vtr.name) + '</b></span>' +
       /* v2.6 — B안: 토큰 N/10 · 마스터볼 N 배지를 플레이어 헤더 줄 오른쪽(점수 왼쪽)으로 */
       '<span class="pk-mstats">' +
-        '<span class="pk-stat evo" title="진화한 횟수(진화 전 뒤집어 보관한 카드)"><span class="evi">✨</span><span class="lb">진화</span><b>' + vp.evolved.length + '</b></span>' +
-        '<span class="pk-stat tok" title="내 볼 합계(마스터볼 포함) ' + vtt + '/10"><span class="lb">볼</span><b>' + vtt + '</b><i>/10</i></span>' +
+        /* v2.8 — 알약 순서 통일: [볼 N/10] [마스터볼 N] [✨ 진화 N] [점수] */
+        '<span class="pk-stat tok' + (ahi && ahi.tok ? ' ai-hi' : '') + '" title="내 볼 합계(마스터볼 포함) ' + vtt + '/10"><span class="lb">볼</span><b>' + vtt + '</b><i>/10</i></span>' +
         '<span class="pk-stat mas" title="마스터볼 ' + (vp.tokens.master || 0) + '개">' + ballSvg('master', 17) + '<span class="lb">마스터볼</span><b>' + (vp.tokens.master || 0) + '</b></span>' +
+        '<span class="pk-stat evo' + (ahi && ahi.evo ? ' ai-hi' : '') + '" title="진화한 횟수(진화 전 뒤집어 보관한 카드)"><span class="evi">✨</span><span class="lb">진화</span><b>' + vp.evolved.length + '</b></span>' +
       '</span>' +
       '<span class="mscore' + (vsc >= 18 ? ' win' : '') + '" data-score="' + viewIdx + '">' + vsc + '점</span></div>';
 
@@ -2149,13 +2936,8 @@
       var bth = BALL_THEME[bc];
       var list = [];
       vp.cards.forEach(function (id, idx) { if (CARDS[id].bonus === bc) list.push({ id: id, idx: idx }); });
-      list.sort(function (a, c2) {
-        var ca = CARDS[a.id], cb = CARDS[c2.id];
-        var ra = vReady[a.idx] ? 0 : 1, rb = vReady[c2.idx] ? 0 : 1;
-        if (showEvo && ra !== rb) return ra - rb;
-        if (!!ca.evo !== !!cb.evo) return ca.evo ? -1 : 1;
-        return ca.lvl - cb.lvl;
-      });
+      /* v2.8 — 정렬 없음: vp.cards에 push된 획득 순서(idx 오름차순) 그대로 — 먼저 획득한 카드가 맨 위, 새 카드가 아래로 쌓임.
+         진화 가능 카드의 #FF6B00 강조 테두리(vReady)는 자기 자리에서 그대로 표시된다. */
       var bonusSum = 0; list.forEach(function (it) { bonusSum += CARDS[it.id].bonusN; });
       /* v2.6 B안 — 열 머리글: 볼 이름(‘N장’ 삭제) + 합 N 칩 / 토큰 N · 카드 N 알약. 두 자리 숫자는 .w2로 조여 넘침 0 */
       var tokCol = vp.tokens[bc] || 0;
@@ -2167,14 +2949,15 @@
           '<div class="bh1">' + ballSvg(bc, 16) + '<span class="bhname">' + BALL_KO[bc] + '</span>' +
             '<span class="bhsum" title="볼 ' + tokCol + ' + 카드 ' + bonusSum + ' = 합 ' + colSum + '"><span class="lb">합</span><b>' + colSum + '</b></span></div>' +
           '<div class="bh2">' +
-            '<span class="tpill' + (tokCol ? '' : ' zero') + (canRetCol ? ' ret' : '') + '"' + (canRetCol ? ' data-act="ret" data-color="' + bc + '"' : '') + ' title="' + BALL_KO[bc] + ' 볼 ' + tokCol + '개' + (canRetCol ? ' — 눌러서 1개 반납' : '') + '"><span class="lb">볼</span><b>' + tokCol + '</b></span>' +
+            /* v2.8 — [볼 0] 글자 빼고 [볼그림 0] [카드 3] */
+            '<span class="tpill' + (tokCol ? '' : ' zero') + (canRetCol ? ' ret' : '') + (ahi && ahi.bank && ahi.bank.indexOf(bc) >= 0 ? ' ai-hi' : '') + '"' + (canRetCol ? ' data-act="ret" data-color="' + bc + '"' : '') + ' title="' + BALL_KO[bc] + ' 볼 ' + tokCol + '개' + (canRetCol ? ' — 눌러서 1개 반납' : '') + '">' + ballSvg(bc, 17) + '<b>' + tokCol + '</b></span>' +
             '<span class="bpill" title="' + BALL_KO[bc] + ' 카드 보너스 합계 ' + bonusSum + '"><span class="lb">카드</span><b>' + bonusSum + '</b></span>' +
           '</div>' +
         '</div>' +
         '<div class="bcol-cards">';
       if (!list.length) h += '<div class="bcol-empty">없음</div>';
       list.forEach(function (it) {
-        h += caughtCardHtml(CARDS[it.id], showEvo && !!vReady[it.idx], canTapCaught, it.idx);
+        h += caughtCardHtml(CARDS[it.id], showEvo && !!vReady[it.idx], canTapCaught, it.idx, !!(ahi && ahi.caught && ahi.caught.indexOf(it.idx) >= 0));
       });
       h += '</div></div>';
     });
@@ -2189,7 +2972,8 @@
       /* 마스터볼 강조(보라) 없음 — 포획 표시(초록)만 */
       var rAff = !!(rpay && rpay.ok && rpay.master === 0 && vShowCatch);
       var reti = (rid && ep) ? evoPickIdx(ep, 'reserved', null, ri) : -1;
-      h += reservedCardHtml(rid ? CARDS[rid] : null, ri, viewIdx, isSel, rAff, vShowCatch, reti);
+      var rhi = !!(ahi && ahi.reserved && ahi.reserved.indexOf(ri) >= 0);
+      h += reservedCardHtml(rid ? CARDS[rid] : null, ri, viewIdx, isSel, rAff, vShowCatch, reti, rhi);
     }
     h += '</div></div></div>';
 
@@ -2206,8 +2990,14 @@
   function renderBar(p) {
     var bIdx = (S.stage === 'over' && S.viewP != null) ? S.viewP : S.cur;
     var bvp = S.players[bIdx];
-    var h = '<div class="bg-pk-bar">';
-    h += '<div class="who"><span class="wdot" style="background:' + pColor(bIdx) + '"></span>' + esc(bvp.name) + (S.stage === 'over' && S.viewP != null ? ' 상황 보기' : ' 차례') + '</div>';
+    var aiBan = !!(S.vsAI && S.cur === aiIdx() && S.stage === 'end' && S.aiBanner);   // v2.8 — AI 행동 요약 배너
+    var h = '<div class="bg-pk-bar' + (aiBan ? ' ai-ban' : '') + '">';
+    if (aiBan) {
+      h += '<div class="ai-ban-ic" aria-hidden="true">🤖</div>' +
+        '<div class="who"><b>AI 트레이너</b><span class="ai-lvtag">' + (AI_LEVEL_KO[S.vsAI] || '') + '</span></div>';
+    } else {
+      h += '<div class="who"><span class="wdot" style="background:' + pColor(bIdx) + '"></span>' + esc(bvp.name) + (S.stage === 'over' && S.viewP != null ? ' 상황 보기' : ' 차례') + '</div>';
+    }
     var msg = '', btns = '';
     var have = totalTokens(p);
     var picking = !!(S.evoPick && (S.stage === 'action' || S.stage === 'end'));
@@ -2264,13 +3054,19 @@
       var overN = have - 10;
       msg = '볼이 10개를 넘었어요 — 잡은 포켓몬 칸의 볼 숫자를 눌러 ' + overN + '개를 반납하세요 (지금 ' + have + '개)';
     } else if (S.stage === 'end') {
-      msg = S.msg || '차례를 마쳤어요';
-      btns += '<button class="pk-btn primary" data-act="endTurn">턴 종료 ➜</button>';
+      if (aiBan) {
+        /* v2.8 — AI가 행동을 마치면 한 줄 행동 요약 배너 + [내 차례 시작 ➜] */
+        msg = S.aiBanner.text;
+        btns += '<button class="pk-btn primary ai-go" data-act="endTurn">내 차례 시작 ➜</button>';
+      } else {
+        msg = S.msg || '차례를 마쳤어요';
+        btns += '<button class="pk-btn primary" data-act="endTurn">턴 종료 ➜</button>';
+      }
     } else if (S.stage === 'over') {
       msg = S.overDismissed ? '게임 종료! — 다른 플레이어를 누르면 그 플레이어의 상황을 볼 수 있어요' : '게임 종료! — 오른쪽 위 🔄 새 게임으로 다시 시작할 수 있어요';
       if (S.overDismissed) btns += '<button class="pk-btn" data-act="showOver">🏆 최종 순위 보기</button>';
     }
-    if (S.stage !== 'over') btns += '<button class="pk-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>';
+    if (S.stage !== 'over' && !aiTurnActive()) btns += '<button class="pk-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>';
     h += '<div class="msg">' + esc(msg) + '</div><div class="btns">' + btns + '</div></div>';
     return h;
   }
@@ -2423,6 +3219,7 @@
     if (act === 'manual') { if (els.opts && typeof els.opts.openManual === 'function') els.opts.openManual(); return; }
     if (act === 'newgame') { newGame(); return; }
     if (act === 'setN') { S.n = parseInt(el.getAttribute('data-n'), 10); S.paletteFor = null; render(); return; }
+    if (act === 'setAI') { var aiv = el.getAttribute('data-v'); if (aiv === 'easy' || aiv === 'normal' || aiv === 'hard') { S.aiLevel = aiv; render(); } return; }
     if (act === 'gall') {
       var kg = el.getAttribute('data-k');
       if (S.screen === 'setup' && RULE_KEYS.indexOf(kg) >= 0) {
@@ -2443,8 +3240,12 @@
       return;
     }
     if (act === 'trainer') { pickTrainer(parseInt(el.getAttribute('data-p'), 10), parseInt(el.getAttribute('data-t'), 10)); return; }
-    if (act === 'start') { clearSaved(); startGame(S.n, S.names.slice(0, S.n), S.trainers.slice(0, S.n), (Date.now() % 2147483647)); return; }
-    if (act === 'resume') { var sv = loadSaved(); if (sv) { S = normalizeState(sv); S.history = S.history || []; render(); } return; }
+    if (act === 'start') { clearSaved(); startGame(S.n, S.names.slice(0, S.n), S.trainers.slice(0, S.n), (Date.now() % 2147483647), S.aiLevel); return; }
+    if (act === 'resume') {
+      var sv = loadSaved();
+      if (sv) { S = normalizeState(sv); S.history = S.history || []; if (S.vsAI && S.cur === aiIdx() && S.stage === 'action') { runAITurn(); return; } render(); }
+      return;
+    }
     if (!S || S.screen !== 'play') return;
     /* v2.6 — 진화 대상 직접 선택 중에 다른 동작을 누르면 선택 상태만 해제하고 그 동작을 그대로 진행 */
     if (S.evoPick && act !== 'evoPickTgt' && act !== 'cancelEvoPick') S.evoPick = null;
@@ -2500,7 +3301,7 @@
   /* ================= 규칙 설명서 ================= */
   var MANUAL = '' +
     '<h2>⚡ 포켓몬 스플렌더 — 규칙 요약</h2>' +
-    '<p>포켓몬을 <b>잡아</b> 모으고, 잡은 포켓몬의 <b>보너스(볼 할인)</b>로 더 강한 포켓몬을 잡고, 조건을 채우면 <b>진화</b>시켜 <b>18점</b>을 먼저 노리는 게임입니다(2~4명, 약 30분).</p>' +
+    '<p>포켓몬을 <b>잡아</b> 모으고, 잡은 포켓몬의 <b>보너스(볼 할인)</b>로 더 강한 포켓몬을 잡고, 조건을 채우면 <b>진화</b>시켜 <b>18점</b>을 먼저 노리는 게임입니다(1인 vs AI · 2~4명, 약 30분).</p>' +
     '<h3>구성물</h3><ul>' +
     '<li>볼 40개: 몬스터볼(빨강)·슈퍼볼(파랑)·하이퍼볼(검정)·힐볼(분홍)·퀵볼(노랑) 각 7개 + 마스터볼(보라) 5개</li>' +
     '<li>포켓몬 카드 90장: 1단계 35장 · 2단계 30장 · 3단계 15장 · 희귀 5장 · 전설/환상 5장</li>' +
@@ -2519,12 +3320,13 @@
     '<h3>보너스</h3><p>잡은 포켓몬 카드 오른쪽 위의 볼이 <b>영구 보너스</b>가 되어, 앞으로 잡을 때 그 볼 1개만큼 아껴 줍니다. 일반 카드는 1개, <b>희귀·전설·환상 카드는 2개</b>의 보너스를 줍니다. 보너스는 쓰여도 없어지지 않습니다.</p>' +
     '<h3>볼 보유 한도</h3><p>차례가 끝날 때 가진 볼은 <b>마스터볼 포함 10개까지</b>. 넘으면 초과분을 공급처에 돌려놓습니다. 이 앱에서는 볼을 받을 때 10개를 넘으면 <b>‘여기까지 받기’</b>(한도까지)와 <b>‘넘치게 받고 반납’</b>(받은 뒤 반납) 중 골라서 할 수 있어요.</p>' +
     '<h3>진화 — 이 게임만의 규칙</h3><ul>' +
-    '<li>진화는 행동이 아닙니다. <b>차례 끝에(볼 한도 확인 후)</b> 조건을 만족한 포켓몬 <b>1마리</b>만 진화시킬 수 있습니다. 원하지 않으면 하지 않아도 됩니다. 이 앱에서는 <b>내 잡은 포켓몬 카드를 직접 눌러</b> 진화해요 — 진화 대상이 2장 이상이면 진화할 수 있는 같은 이름 카드(보드·예약)에 <b>청록 테두리</b>가 보이고, 그 카드를 누르면 돼요.</li>' +
+    '<li>진화는 행동이 아닙니다. <b>차례 끝에(볼 한도 확인 후)</b> 조건을 만족한 포켓몬 <b>1마리</b>만 진화시킬 수 있습니다. 원하지 않으면 하지 않아도 됩니다. 이 앱에서는 <b>내 잡은 포켓몬 카드를 직접 눌러</b> 진화해요 — 진화 대상이 2장 이상이면 진화할 수 있는 같은 이름 카드(보드·예약)에 <b>주황(#FF6B00) 테두리</b>가 보이고, 그 카드를 누르면 돼요.</li>' +
     '<li><b>1단계 → 2단계, 2단계 → 3단계</b>로만 진화합니다. 3단계·희귀·전설·환상은 진화하지 않습니다.</li>' +
     '<li>카드 윗부분에 적힌 <b>진화 조건</b>(볼 보너스의 종류와 개수)을 잡아 둔 카드들의 보너스로 채워야 합니다. <b>가진 볼은 세지 않으며 — 볼로는 절대 진화할 수 없습니다.</b> 희귀·전설·환상 카드의 보너스는 2개로 셉니다. 보너스는 잡을 때 쓴 뒤에도 진화 조건에 그대로 셉니다.</li>' +
     '<li>진화시킬 포켓몬의 <b>다음 단계 카드가 테이블 중앙이나 내 예약 카드</b>에 있어야 합니다.</li>' +
     '<li>진화하면 다음 단계 카드를 가져와 이전 카드를 대신 놓고, <b>이전 카드는 트레이너 타일 아래 뒤집어</b> 둡니다(그 카드의 보너스·점수는 이제 없음). 중앙에서 가져왔으면 빈칸을 덱에서 새로 채웁니다.</li></ul>' +
     '<h3>게임 종료·승리</h3><p>차례가 끝날 때 누군가 <b>18점 이상</b>이면 종료가 예고되고, 라운드를 모든 플레이어가 같은 횟수의 차례를 마칠 때까지 마친 뒤 게임이 끝납니다. 점수가 가장 높은 사람이 승리. 동점이면 <b>진화를 더 많이 한 사람</b>(트레이너 타일 아래 카드가 많은 사람) → <b>자기 앞에 둔 포켓몬이 더 많은 사람</b> 순으로 승리합니다.</p>' +
+    '<h3>1인 vs AI 모드</h3><p>설정 화면 인원수에서 <b>1인 (vs AI)</b>를 고르면 AI 트레이너와 둘이서 해요(2인 세팅 · 볼 각 4개). 난이도는 <b>쉬움 · 보통 · 어려움</b> 중에 골라요. AI는 인터넷 연결 없이 기기 안에서만 계산하는 규칙 기반 AI예요. AI가 한 차례(볼 획득 · 포획 · 예약 · 진화 · 10개 초과 반납 · 진화 대상 선택)를 마치면 <b>보드·카드 강조</b>와 <b>한 줄 행동 요약 배너</b>가 뜨고, <b>내 차례 시작 ➜</b>를 누르면 내 차례로 넘어갑니다.</p>' +
     '<div class="note">이 앱은 실물 사진으로 옮긴 카드 90장의 점수·보너스·비용·진화 조건을 그대로 반영했습니다. 카드를 누르면 잡기/예약, 볼 칸을 누르면 받을 볼을 고릅니다. 포켓몬 그림은 오프라인 스프라이트(assets/poke) 우선, 없으면 PokeAPI 스프라이트로 불러옵니다.</div>';
 
   /* ================= 마운트 ================= */
@@ -2546,7 +3348,8 @@
     S.history = S.history || [];
     normalizeState(S);
     preloadSprites();
-    render();
+    if (S.screen === 'play' && S.vsAI && S.cur === aiIdx() && S.stage === 'action') { runAITurn(); }
+    else render();
     return {
       getState: function () { return S; },
       setState: function (st) { S = normalizeState(st); S.history = S.history || []; render(); },
@@ -2565,7 +3368,13 @@
       CARDS: CARDS, BY_LVL: BY_LVL, TRAINERS: TRAINERS,
       getState: function () { return S; },
       setState: function (st) { S = normalizeState(st); S.history = S.history || []; S.toastMsg = null; if (els && els.root) render(); },
-      nameHtml: nameHtml
+      nameHtml: nameHtml,
+      ai: {   // v2.8 — 오프라인 AI 1인 모드 (검증·시뮬레이션용)
+        levels: AI_LEVEL_KO, decide: aiDecide, buildActs: aiBuildActs, valid: aiValidAction, apply: aiApply,
+        applyEvolve: aiApplyEvolve, pickEvolve: aiPickEvolve, discardTo: aiDiscardTo, simulate: aiSimulate,
+        simState: aiSimState, turnEstimate: aiTurnEstimate, runAITurn: runAITurn, startGame: startGame,
+        tune: function (k, v) { return aiTun(k, v); }, tuneAll: function () { return JSON.parse(JSON.stringify(AI_TUNE)); }
+      }
     }
   };
 })();

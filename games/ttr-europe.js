@@ -1,6 +1,8 @@
-/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.7 (Ticket to Ride: Europe) — 독립 게임 모듈
+/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.8 (Ticket to Ride: Europe) — 독립 게임 모듈
  * window.BG_GAMES['ttr-europe'] = { id, title, icon, manual, mount(container,{onHome,openManual,onNewGame}), newGame(), _debug }
  * 실물 게임판 사진(2026-12-25) 그대로: 47개 도시 · 101개 노선(도시 쌍 90 + 이중 노선 11쌍) · 목적지 46장(장거리 6 + 일반 40).
+ * v2.8: 지도 전수 정리(라벨 반경 16.5~34px 최적화 · 노선 trim/bow 조정 · 브레스트↔팜플로나 육지 경유 · 기차역 오프셋)
+ *       + 상황판 테두리 통일(2.5px + 2px 옅은 링) + 오프라인 AI 1인 모드(쉬움·보통·어려움)
  * 아이패드 가로 1180×690(자체 1줄 헤더 포함, 스크롤 0). 진행 자동 저장 키: ttr_europe_save_v1
  */
 (function () {
@@ -15,14 +17,14 @@
     {ko:'암스테르담', x:895, y:652, dx:-16, dy:-28, a:'end'},
     {ko:'앙카라', x:2535, y:1873, dx:18, dy:-16, a:'start'},
     {ko:'바르셀로나', x:571, y:1745, dx:0, dy:46, a:'middle'},
-    {ko:'베를린', x:1424, y:732, dx:-24, dy:-32, a:'middle'},
+    {ko:'베를린', x:1424, y:732, dx:-36, dy:-34, a:'middle'},
     {ko:'브레스트', x:317, y:983, dx:-28, dy:8, a:'end'},
     {ko:'브린디시', x:1574, y:1626, dx:0, dy:-40, a:'middle'},
     {ko:'브뤼셀', x:829, y:789, dx:-20, dy:-14, a:'end'},
-    {ko:'부쿠레슈티', x:2164, y:1353, dx:28, dy:-16, a:'start'},
-    {ko:'부다페스트', x:1728, y:1141, dx:-36, dy:28, a:'end'},
-    {ko:'이스탄불', x:2310, y:1710, dx:-36, dy:20, a:'end'},
-    {ko:'그단스크', x:1759, y:502, dx:28, dy:10, a:'start'},
+    {ko:'부쿠레슈티', x:2164, y:1353, dx:30, dy:-18, a:'start'},
+    {ko:'부다페스트', x:1728, y:1141, dx:18, dy:10, a:'start'},
+    {ko:'이스탄불', x:2310, y:1710, dx:-32, dy:22, a:'end'},
+    {ko:'그단스크', x:1759, y:502, dx:-26, dy:-8, a:'end'},
     {ko:'디에프', x:586, y:903, dx:-28, dy:-16, a:'end'},
     {ko:'에든버러', x:419, y:194, dx:0, dy:-34, a:'middle'},
     {ko:'에르주룸', x:2773, y:1807, dx:-22, dy:8, a:'end'},
@@ -30,35 +32,35 @@
     {ko:'프랑크푸르트', x:1084, y:881, dx:36, dy:36, a:'start'},
     {ko:'하르키우', x:2738, y:1018, dx:20, dy:-14, a:'start'},
     {ko:'코펜하겐', x:1349, y:379, dx:-18, dy:-16, a:'end'},
-    {ko:'키이우', x:2336, y:868, dx:24, dy:-32, a:'middle'},
+    {ko:'키이우', x:2336, y:868, dx:34, dy:-40, a:'middle'},
     {ko:'리스본', x:48, y:1782, dx:24, dy:-14, a:'start'},
-    {ko:'런던', x:617, y:639, dx:-28, dy:4, a:'end'},
-    {ko:'마드리드', x:247, y:1711, dx:-20, dy:20, a:'end'},
+    {ko:'런던', x:617, y:639, dx:14, dy:-28, a:'start'},
+    {ko:'마드리드', x:247, y:1711, dx:-26, dy:6, a:'end'},
     {ko:'마르세유', x:983, y:1468, dx:0, dy:54, a:'middle'},
-    {ko:'모스크바', x:2783, y:581, dx:-36, dy:-14, a:'end'},
+    {ko:'모스크바', x:2783, y:581, dx:-34, dy:-6, a:'end'},
     {ko:'팔레르모', x:1428, y:1939, dx:0, dy:48, a:'middle'},
     {ko:'팜플로나', x:537, y:1479, dx:-28, dy:-16, a:'end'},
-    {ko:'파리', x:723, y:1036, dx:-20, dy:36, a:'end'},
+    {ko:'파리', x:723, y:1036, dx:-24, dy:32, a:'end'},
     {ko:'상트페테르부르크', x:2504, y:229, dx:16, dy:-24, a:'start'},
     {ko:'리가', x:2001, y:238, dx:22, dy:-20, a:'start'},
     {ko:'로마', x:1327, y:1556, dx:-22, dy:24, a:'end'},
     {ko:'로스토프나도누', x:2857, y:1177, dx:-16, dy:-28, a:'end'},
-    {ko:'사라예보', x:1785, y:1503, dx:-20, dy:36, a:'end'},
-    {ko:'세바스토폴', x:2570, y:1393, dx:36, dy:-20, a:'start'},
+    {ko:'사라예보', x:1785, y:1503, dx:-22, dy:40, a:'end'},
+    {ko:'세바스토폴', x:2570, y:1393, dx:24, dy:-14, a:'start'},
     {ko:'스몰렌스크', x:2526, y:652, dx:18, dy:34, a:'start'},
     {ko:'이즈미르', x:2173, y:1935, dx:0, dy:48, a:'middle'},
     {ko:'소치', x:2830, y:1441, dx:-30, dy:36, a:'end'},
     {ko:'소피아', x:1984, y:1529, dx:-24, dy:20, a:'end'},
-    {ko:'스톡홀름', x:1653, y:150, dx:-28, dy:6, a:'end'},
+    {ko:'스톡홀름', x:1653, y:150, dx:14, dy:38, a:'start'},
     {ko:'베네치아', x:1305, y:1291, dx:16, dy:-20, a:'start'},
-    {ko:'바르샤바', x:1896, y:710, dx:-36, dy:-28, a:'end'},
+    {ko:'바르샤바', x:1896, y:710, dx:14, dy:-36, a:'start'},
     {ko:'빈', x:1587, y:1067, dx:-20, dy:36, a:'end'},
-    {ko:'빌뉴스', x:2226, y:639, dx:-36, dy:-14, a:'end'},
+    {ko:'빌뉴스', x:2226, y:639, dx:18, dy:26, a:'start'},
     {ko:'아테네', x:1926, y:1851, dx:0, dy:54, a:'middle'},
     {ko:'카디즈', x:242, y:1931, dx:0, dy:48, a:'middle'},
     {ko:'뮌헨', x:1256, y:1014, dx:0, dy:-40, a:'middle'},
-    {ko:'자그레브', x:1552, y:1331, dx:20, dy:12, a:'start'},
-    {ko:'취리히', x:1067, y:1199, dx:-36, dy:36, a:'end'}
+    {ko:'자그레브', x:1552, y:1331, dx:18, dy:14, a:'start'},
+    {ko:'취리히', x:1067, y:1199, dx:-26, dy:26, a:'end'}
   ];
   var CITY_IX = {};
   CITIES.forEach(function (c, i) { CITY_IX[c.ko] = i; });
@@ -70,77 +72,77 @@
     /* 스코틀랜드 · 잉글랜드 · 프랑스 */
     ['에든버러', '런던', 4, 'black', { dbl: 'orange' }],
     ['런던', '암스테르담', 2, 'grey', { ferry: 2, trim: 33 }],
-    ['런던', '디에프', 2, 'grey', { dbl: 'grey', ferry: 1 }],
-    ['디에프', '브레스트', 2, 'orange', { trim: 34 }],
-    ['디에프', '브뤼셀', 2, 'green'],
+    ['런던', '디에프', 2, 'grey', {dbl: 'grey', ferry: 1, trim: 40}],
+    ['디에프', '브레스트', 2, 'orange', {trim: 34, bow: 8}],
+    ['디에프', '브뤼셀', 2, 'green', {trim: 30, bow: -12}],
     ['디에프', '파리', 1, 'purple', { trim: 44 }],
-    ['브레스트', '파리', 3, 'black', { trim: 44 }],
-    ['브레스트', '팜플로나', 4, 'purple', { via: [[350,1040],[405,1160],[462,1280],[508,1380],[528,1440]], trim: 54 }],
+    ['브레스트', '파리', 3, 'black', {trim: 56}],
+    ['브레스트', '팜플로나', 4, 'purple', {via: [[497,1050], [529,1118], [552,1193], [566,1240], [565,1377], [531,1442]], trim: 103.8}],
     /* 저지대 · 독일 */
-    ['파리', '브뤼셀', 2, 'yellow', { dbl: 'red' }],
-    ['파리', '프랑크푸르트', 3, 'white', { dbl: 'orange', trim: 35.5 }],
+    ['파리', '브뤼셀', 2, 'yellow', {dbl: 'red', trim: 52, bow: -12}],
+    ['파리', '프랑크푸르트', 3, 'white', {dbl: 'orange', trim: 48, bow: 12}],
     ['파리', '팜플로나', 4, 'blue', { dbl: 'green', via: [[670,1180],[655,1290],[640,1370],[625,1420]], trim: 52 }],
-    ['파리', '마르세유', 4, 'grey', { trim: 37 }],
+    ['파리', '마르세유', 4, 'grey', {trim: 40}],
     ['파리', '취리히', 3, 'grey', { tunnel: 1 }],
     ['브뤼셀', '암스테르담', 1, 'black'],
     ['브뤼셀', '프랑크푸르트', 2, 'blue'],
     ['암스테르담', '에센', 3, 'yellow', { bow: -103 }],
-    ['암스테르담', '프랑크푸르트', 2, 'white', { trim: 42 }],
-    ['에센', '프랑크푸르트', 2, 'green', { bow: -49 }],
-    ['에센', '베를린', 2, 'blue', { trim: 41 }],
+    ['암스테르담', '프랑크푸르트', 2, 'white', {trim: 44}],
+    ['에센', '프랑크푸르트', 2, 'green', {trim: 24, bow: -29}],
+    ['에센', '베를린', 2, 'blue', {trim: 56}],
     ['에센', '코펜하겐', 3, 'grey', { dbl: 'grey', ferry: 1 }],
-    ['프랑크푸르트', '베를린', 3, 'black', { dbl: 'red' }],
-    ['프랑크푸르트', '뮌헨', 2, 'purple', { bow: 34 }],
+    ['프랑크푸르트', '베를린', 3, 'black', {dbl: 'red', trim: 52, bow: 12}],
+    ['프랑크푸르트', '뮌헨', 2, 'purple', {trim: 30, bow: 39}],
     /* 북해 · 스칸디나비아 · 발트 */
     ['코펜하겐', '스톡홀름', 3, 'yellow', { dbl: 'white' }],
     ['스톡홀름', '상트페테르부르크', 8, 'grey', { tunnel: 1, bow: -40, trim: 28.3 }],
-    ['베를린', '그단스크', 4, 'grey'],
-    ['그단스크', '바르샤바', 2, 'grey'],
+    ['베를린', '그단스크', 4, 'grey', {trim: 33, bow: -27}],
+    ['그단스크', '바르샤바', 2, 'grey', {trim: 30, bow: 12}],
     ['그단스크', '리가', 3, 'black'],
     /* 중부 유럽 */
-    ['베를린', '바르샤바', 4, 'purple', { dbl: 'yellow' }],
+    ['베를린', '바르샤바', 4, 'purple', {dbl: 'yellow', trim: 52}],
     ['베를린', '빈', 3, 'green'],
-    ['바르샤바', '빈', 4, 'blue'],
-    ['바르샤바', '빌뉴스', 3, 'red'],
-    ['바르샤바', '키이우', 4, 'grey'],
+    ['바르샤바', '빈', 4, 'blue', {trim: 30, bow: -12}],
+    ['바르샤바', '빌뉴스', 3, 'red', {trim: 40, bow: 16}],
+    ['바르샤바', '키이우', 4, 'grey', {trim: 30, bow: 12}],
     ['빈', '뮌헨', 3, 'orange'],
     ['빈', '부다페스트', 1, 'red', { dbl: 'white' }],
-    ['빈', '자그레브', 2, 'grey'],
+    ['빈', '자그레브', 2, 'grey', {trim: 40}],
     ['뮌헨', '취리히', 2, 'yellow', { tunnel: 1 }],
     ['뮌헨', '베네치아', 2, 'blue', { tunnel: 1, trim: 34.5 }],
     ['취리히', '베네치아', 2, 'green', { tunnel: 1 }],
     ['취리히', '마르세유', 2, 'purple', { tunnel: 1, trim: 34.5 }],
     /* 이베리아 */
     ['마르세유', '팜플로나', 4, 'red', { bow: 24, trim: 25.3 }],
-    ['마르세유', '바르셀로나', 4, 'grey', { bow: 75, trim: 47.4 }],
+    ['마르세유', '바르셀로나', 4, 'grey', { bow: 75, trim: 55 }],
     ['마르세유', '로마', 4, 'grey', { tunnel: 1, via: [[1025,1425],[1080,1370],[1135,1320],[1195,1325],[1235,1365],[1255,1415],[1250,1465],[1270,1510]], trim: 56 }],
-    ['팜플로나', '바르셀로나', 2, 'grey', { tunnel: 1 }],
+    ['팜플로나', '바르셀로나', 2, 'grey', {tunnel: 1, trim: 30, bow: -8}],
     ['팜플로나', '마드리드', 3, 'black', { dbl: 'white', tunnel: 1 }],
-    ['바르셀로나', '마드리드', 2, 'yellow', { trim: 52 }],
-    ['마드리드', '리스본', 3, 'purple', { bow: 130 }],
+    ['바르셀로나', '마드리드', 2, 'yellow', {trim: 56}],
+    ['마드리드', '리스본', 3, 'purple', {trim: 48, bow: 130}],
     ['마드리드', '카디즈', 3, 'orange', { bow: -121 }],
     ['리스본', '카디즈', 2, 'blue'],
     /* 이탈리아 */
     ['베네치아', '로마', 2, 'black'],
     ['베네치아', '자그레브', 2, 'grey'],
     ['로마', '브린디시', 2, 'white'],
-    ['로마', '팔레르모', 4, 'grey', { ferry: 1 }],
+    ['로마', '팔레르모', 4, 'grey', {ferry: 1, trim: 30, bow: 8}],
     ['브린디시', '팔레르모', 3, 'grey', { ferry: 1 }],
-    ['브린디시', '아테네', 4, 'grey', { ferry: 1 }],
-    ['팔레르모', '이즈미르', 6, 'grey', { ferry: 2, trim: 46 }],
+    ['브린디시', '아테네', 4, 'grey', {ferry: 1, bow: 48}],
+    ['팔레르모', '이즈미르', 6, 'grey', {ferry: 2, trim: 52}],
     /* 발칸 */
     ['자그레브', '부다페스트', 2, 'orange'],
     ['자그레브', '사라예보', 3, 'red', { bow: 59 }],
     ['부다페스트', '사라예보', 3, 'purple'],
-    ['부다페스트', '부쿠레슈티', 4, 'grey', { tunnel: 1 }],
-    ['부다페스트', '키이우', 6, 'grey', { tunnel: 1 }],
+    ['부다페스트', '부쿠레슈티', 4, 'grey', {tunnel: 1, trim: 50, bow: 20}],
+    ['부다페스트', '키이우', 6, 'grey', {tunnel: 1, trim: 60, bow: -12}],
     ['사라예보', '소피아', 2, 'grey', { tunnel: 1, bow: -52 }],
-    ['사라예보', '아테네', 4, 'green', { bow: 66 }],
+    ['사라예보', '아테네', 4, 'green', {trim: 24, bow: 24}],
     ['소피아', '부쿠레슈티', 2, 'grey', { tunnel: 1 }],
-    ['소피아', '이스탄불', 3, 'blue'],
+    ['소피아', '이스탄불', 3, 'blue', {trim: 36}],
     ['소피아', '아테네', 3, 'purple'],
     /* 튀르키예 · 흑해 */
-    ['아테네', '이즈미르', 2, 'grey', { ferry: 1 }],
+    ['아테네', '이즈미르', 2, 'grey', {ferry: 1, trim: 30, bow: -12}],
     ['이스탄불', '앙카라', 2, 'grey', { tunnel: 1, trim: 32.5 }],
     ['이스탄불', '이즈미르', 2, 'grey', { tunnel: 1 }],
     ['이스탄불', '세바스토폴', 4, 'grey', { ferry: 2 }],
@@ -152,19 +154,19 @@
     ['세바스토폴', '에르주룸', 4, 'grey', { ferry: 2 }],
     ['로스토프나도누', '하르키우', 2, 'green', { bow: 54 }],
     ['로스토프나도누', '소치', 2, 'grey'],
-    ['소치', '에르주룸', 3, 'red', { tunnel: 1 }],
+    ['소치', '에르주룸', 3, 'red', {tunnel: 1, trim: 40}],
     ['앙카라', '이즈미르', 3, 'orange', { tunnel: 1 }],
     ['앙카라', '에르주룸', 3, 'black', { bow: 97 }],
     /* 우크라이나 · 러시아 */
-    ['키이우', '하르키우', 4, 'grey'],
-    ['키이우', '스몰렌스크', 3, 'red', { bow: 61 }],
-    ['키이우', '빌뉴스', 2, 'grey'],
+    ['키이우', '하르키우', 4, 'grey', {trim: 48}],
+    ['키이우', '스몰렌스크', 3, 'red', {trim: 27, bow: 73}],
+    ['키이우', '빌뉴스', 2, 'grey', {trim: 40, bow: -16}],
     ['하르키우', '모스크바', 4, 'grey'],
-    ['모스크바', '스몰렌스크', 2, 'orange'],
-    ['모스크바', '상트페테르부르크', 4, 'white'],
+    ['모스크바', '스몰렌스크', 2, 'orange', {trim: 40, bow: -8}],
+    ['모스크바', '상트페테르부르크', 4, 'white', {trim: 27, bow: 17}],
     ['스몰렌스크', '빌뉴스', 3, 'yellow', { bow: 45 }],
     ['빌뉴스', '리가', 4, 'green'],
-    ['빌뉴스', '상트페테르부르크', 4, 'blue', { trim: 32.5 }],
+    ['빌뉴스', '상트페테르부르크', 4, 'blue', {trim: 44}],
     ['리가', '상트페테르부르크', 4, 'grey', { bow: 75, trim: 50 }]
   ];
 
@@ -328,6 +330,15 @@
     '.tt-count-btn small{font-size:10.5px; font-weight:800; color:#9C8562;}',
     '.tt-count-btn.on{border-color:#C98643; background:linear-gradient(180deg,#FFF4DA,#FBE6BC); box-shadow:0 2px 0 #C08A4C, inset 0 0 0 1.5px #E9C88E;}',
     '.tt-count-btn.on b{color:#8A4E1C;}',
+    /* v2.8 — 1인 vs AI 난이도 선택 */
+    '.tt-ai-bar{display:flex; align-items:center; gap:8px; height:36px; padding:0 10px; border-radius:11px; border:1.5px solid #E4D5BC; background:#FFF9EC;}',
+    '.tt-ai-bar>span{font-size:12.5px; font-weight:900; color:#6B4A1E; white-space:nowrap;}',
+    '.tt-ai-bar small{font-size:11px; font-weight:800; color:#9B8463;}',
+    '.tt-ai-seg{margin-left:auto; display:flex; gap:4px;}',
+    '.tt-ai-btn{height:26px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:900; border:1.5px solid #E0CDB0; background:#FFFDF7; color:#7A6446; white-space:nowrap;}',
+    '.tt-ai-btn.on{background:linear-gradient(180deg,#E8A84C,#D0812E); color:#fff; border-color:#B36A20; box-shadow:0 2px 0 #9C5A19;}',
+    '.tt-ai-name{flex:1 1 auto; font-size:14px; font-weight:900; color:#4A331C; white-space:nowrap;}',
+    '.tt-prow.tt-ai-row{background:linear-gradient(180deg,#FFF9EC,#FBF1DC); border-color:#E2C892;}',
     '.tt-dash{height:1.5px; background:repeating-linear-gradient(90deg,#E2D2B6 0 7px,transparent 7px 13px); margin:2px 0;}',
     '.tt-sub-title{font-size:14.5px; font-weight:900; color:#5B4326; display:flex; align-items:baseline; gap:6px;}',
     '.tt-sub-title small{font-size:11px; font-weight:700; color:#9B8463;}',
@@ -418,7 +429,8 @@
     '.tt-map-svg .map-compass-lbl{font-size:30px; font-weight:900; fill:#8B6A42;}',
 
     /* 오른쪽 패널 */
-    '.tt-side{flex:0 0 406px; width:406px; display:flex; flex-direction:column; gap:6px; min-height:0; position:relative; padding:5px 6px 6px; border:2.5px solid var(--pcol,#C9A36B); border-radius:18px; box-shadow:0 3px 12px rgba(90,60,20,.12); background:rgba(255,253,247,.5);}',
+    /* v2.8 — 카르카손·스플렌더·포켓몬과 같은 픽셀 두께: 2.5px 테두리 + 2px 옅은 링 */
+    '.tt-side{flex:0 0 406px; width:406px; display:flex; flex-direction:column; gap:6px; min-height:0; position:relative; padding:5px 6px 6px; border:2.5px solid var(--pcol,#C9A36B); border-radius:18px; box-shadow:0 0 0 2px var(--pcolsoft,rgba(201,163,107,.16)), 0 3px 12px rgba(90,60,20,.12); background:rgba(255,253,247,.5);}',
     '.tt-pub{padding:7px 9px 6px; display:flex; flex-direction:column; gap:4px;}',
     '.tt-pub-hd{display:flex; align-items:center; gap:6px; min-height:28px; font-size:12.5px; font-weight:900; color:#5B4326;}',
     '.tt-pub-hd .tt-discard-chip{margin-left:2px;}',
@@ -517,6 +529,8 @@
     '.tt-bbtn.on{background:linear-gradient(180deg,#FFF0C9,#F8DD9E); border-color:#D9AE5C;}',
     '.tt-bbtn[disabled]{opacity:.42; pointer-events:none;}',
     '.tt-bbtn.pri{background:linear-gradient(180deg,#D0703F,#AC4B23); color:#FFF8EC; border-color:#8C3D1C; box-shadow:0 2px 0 #7E3517;}',
+    /* v2.8 — AI 차례 상태 바 */
+    '.tt-bar.tt-ai-turn{box-shadow:inset 0 0 0 1.5px #E7C27A, 0 2px 0 rgba(90,60,20,.06);}',
 
     /* 지도 위 팝업 (오른쪽 상황판은 가리지 않는다) */
     '.tt-pop{position:absolute; z-index:20; left:50%; top:50%; transform:translate(-50%,-50%); width:452px; max-width:94%; background:#FFFDF7; border:2px solid #C98643; border-radius:16px; box-shadow:0 14px 34px rgba(70,40,10,.34); padding:12px 14px 12px; display:flex; flex-direction:column; gap:8px;}',
@@ -773,6 +787,13 @@
     });
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function hexToRgba(hex, a) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return 'rgba(201,163,107,' + a + ')';
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
@@ -1017,7 +1038,7 @@
   }
 
   function blankState() {
-    return { v: 1, screen: 'setup', n: 4, first: 0, seats: clone(DEFAULT_SEATS), ui: {} };
+    return { v: 1, screen: 'setup', n: 4, first: 0, seats: clone(DEFAULT_SEATS), aiLevel: 'normal', ui: {} };
   }
   function save() {
     try { if (S) localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
@@ -1074,14 +1095,18 @@
   /* ================= 10. 게임 시작 · 초기 목적지 분배 ================= */
   function startGame() {
     resetMapZoom(); hideReveal();
-    var n = S.n;
+    var aiMode = S.n === 1;
+    var lv = S.aiLevel || 'normal';
+    var n = aiMode ? 2 : S.n;
     var players = [];
     for (var i = 0; i < n; i++) {
+      var nm = (S.seats[i].name || '').trim() || ('플레이어 ' + (i + 1));
+      if (aiMode && i === 1) nm = 'AI (' + AI_LEVELS[lv] + ')';
       players.push({
-        name: (S.seats[i].name || '').trim() || ('플레이어 ' + (i + 1)),
+        name: nm,
         colorIdx: S.seats[i].colorIdx,
         hand: zeroHand(), trains: TRAINS_PER_PLAYER, stationsLeft: STATIONS_PER_PLAYER,
-        tickets: []
+        tickets: [], ai: aiMode && i === 1
       });
     }
     var deck = buildTrainDeck();
@@ -1105,11 +1130,12 @@
 
     S = {
       v: 1, screen: 'play', phase: 'init', n: n, first: S.first, seats: S.seats,
+      ai: aiMode ? { seat: 1, level: lv } : null, aiLevel: lv,
       players: players, turn: S.first,
       trainDeck: deck, trainDiscard: [], open: open, destDeck: normals,
       owners: owners, stations: {},
       init: { idx: 0, order: order, tickets: initTickets, sel: [false, false, false, false] },
-      play: { drawCount: 0, endRound: null },
+      play: { drawCount: 0, endRound: null, lastAi: null },
       ui: {}, history: []
     };
     fixOpen();
@@ -1127,10 +1153,9 @@
     }
     render();
   }
-  function initConfirm() {
-    var sel = S.init.sel, cnt = 0;
-    sel.forEach(function (v) { if (v) cnt++; });
-    if (cnt < 2) { toast('목적지 카드는 최소 2장을 골라야 해요'); return; }
+  /* 선택한 목적지를 반영하고 다음 사람으로 넘김 (렌더 없이 상태만) */
+  function applyInitConfirm() {
+    var sel = S.init.sel;
     var pi = initPlayerIdx();
     var tix = S.init.tickets[pi];
     var kept = [];
@@ -1148,7 +1173,14 @@
       var np = initPlayerIdx();
       toast(S.players[np].name + ' 님, 목적지 카드를 고르세요');
     }
-    save(); render(); rerenderToast();
+    save();
+  }
+  function initConfirm() {
+    var sel = S.init.sel, cnt = 0;
+    sel.forEach(function (v) { if (v) cnt++; });
+    if (cnt < 2) { toast('목적지 카드는 최소 2장을 골라야 해요'); return; }
+    applyInitConfirm();
+    render(); rerenderToast();
   }
 
   /* ================= 11. 기차 카드 뽑기 ================= */
@@ -1516,6 +1548,7 @@
     var p = cur();
     S.ui = {};
     S.play.pendingEnd = { by: S.turn };
+    if (!p.ai) S.play.lastAi = null;   /* 사람 행동이면 AI 강조 해제 */
     if (!S.play.endRound && p.trains <= 2) {
       /* fresh: 아직 달성자가 차례를 넘기지 않은 상태 (이번 넘김은 카운트에서 제외) · acked: 확인 팝업을 누른 적 있음 */
       S.play.endRound = { left: S.n, by: S.turn, fresh: true, acked: false };
@@ -1535,6 +1568,7 @@
     pushHist();
     S.play.pendingEnd = null;
     S.play.drawCount = 0;
+    S.play.lastAi = null;
     S.ui = {};
     if (S.play.endRound) {
       if (S.play.endRound.fresh) {
@@ -1961,10 +1995,13 @@
     return out;
   }
 
+  /* v2.8 — 기차역 아이콘 도시별 오프셋 [dx, dy, scale] : 도시 이름(라벨)을 가리지 않는 빈 방향으로 자동 배치 */
+  var ST_POS = [[22,5,1.28],[-21,17,1.28],[-33,-18,1.28],[-14,29,1.28],[11,1,1.28],[25,21,1.28],[21,17,1.28],[-12,-4,1.28],[-22,-13,1.28],[11,24,1.28],[12,-4,1.28],[11,24,1.28],[-31,27,1.28],[28,7,1.28],[21,17,1.28],[-5,7,1.28],[-21,17,1.28],[31,27,1.28],[0,26,1.28],[-11,1,1.18],[-28,7,1.28],[14,29,1.28],[8,-12,1.28],[24,-4,1.28],[-33,-18,1.28],[11,1,1.28],[11,1,1.18],[-22,-13,1.28],[-17,-11,1.28],[41,-21,1.28],[-17,37,1.28],[18,-4,1.28],[-18,-4,1.28],[0,-34,1.28],[-13,-17,1.28],[8,4,1.28],[0,-48,1.28],[-25,21,1.28],[-22,5,1.28],[0,26,1.28],[0,-28,1.28],[-21,17,1.28],[17,-11,1.28],[0,-16,1.28],[11,24,1.28],[-22,5,1.28],[0,-40,1.28]];
   function stationSVG(ci, pi) {
     var c = CITIES[ci];
     var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
-    return '<g class="station" data-owner="' + pi + '" data-ci="' + ci + '" transform="translate(' + c.x.toFixed(1) + ',' + (c.y - 4).toFixed(1) + ') scale(1.28)">' +
+    var o = ST_POS[ci] || [0, -4, 1.28];
+    return '<g class="station" data-owner="' + pi + '" data-ci="' + ci + '" transform="translate(' + (c.x + o[0]).toFixed(1) + ',' + (c.y + o[1]).toFixed(1) + ') scale(' + o[2] + ')">' +
       '<ellipse cx="0" cy="16" rx="26" ry="9" fill="#3A2812" opacity=".2"/>' +
       '<path d="M-24,-2 L0,-25 L24,-2 Z" fill="' + p.d + '" stroke="#FFF9EC" stroke-width="4" stroke-linejoin="round"/>' +
       '<rect x="-19" y="-3" width="38" height="25" rx="4.5" fill="' + p.c + '" stroke="#FFF9EC" stroke-width="4"/>' +
@@ -2037,12 +2074,13 @@
     /* 놓인 기차 */
     s += '<g class="routes-claimed">';
     var assist = opt.assist || [];
+    var aidx = [];
+    for (i = 0; i < assist.length; i++) aidx.push(+assist[i]);
     for (i = 0; i < N_ROUTES; i++) {
       if (S.owners[i] < 0) continue;
-      var dim = false, isAssist = false;
+      var dim = false, isAssist = aidx.indexOf(i) >= 0;
       if (opt.scorePi !== undefined && opt.scorePi !== null) {
-        dim = (S.owners[i] !== opt.scorePi) && assist.indexOf(i) < 0;
-        isAssist = assist.indexOf(i) >= 0;
+        dim = (S.owners[i] !== opt.scorePi) && !isAssist;
       }
       s += claimedRouteSVG(i, dim, isAssist);
     }
@@ -2077,16 +2115,16 @@
       s += '</g>';
     }
 
+    /* 기차역 — v2.8: 라벨보다 먼저 그려 도시 이름이 항상 위에 보이게 (오프셋도 라벨을 피해 배치) */
+    s += '<g class="stations">';
+    Object.keys(S.stations).forEach(function (k) { s += stationSVG(+k, S.stations[k]); });
+    s += '</g>';
+
     /* 도시 이름 */
     s += '<g class="city-labels">';
     CITIES.forEach(function (c, ci) {
       s += '<text class="map-city-lbl' + (hlSet[ci] ? ' hl' : '') + '" x="' + (c.x + c.dx).toFixed(1) + '" y="' + (c.y + c.dy).toFixed(1) + '" text-anchor="' + c.a + '">' + esc(c.ko) + '</text>';
     });
-    s += '</g>';
-
-    /* 기차역 */
-    s += '<g class="stations">';
-    Object.keys(S.stations).forEach(function (k) { s += stationSVG(+k, S.stations[k]); });
     s += '</g>';
 
     /* 목적지 핀 — 글씨 위에 또렷하게 */
@@ -2149,16 +2187,34 @@
   }
 
   function renderSetup() {
-    var counts = [2, 3, 4, 5].map(function (n) {
+    var aiMode = S.n === 1;
+    var counts = [1, 2, 3, 4, 5].map(function (n) {
+      if (n === 1) return '<button type="button" class="tt-count-btn' + (S.n === 1 ? ' on' : '') + '" data-act="count" data-n="1"><b>1인</b><small>vs AI</small></button>';
       var sub = n === 2 ? '가장 빠른 확장' : n === 5 ? '꽉 찬 유럽' : '표준 규칙';
       return '<button type="button" class="tt-count-btn' + (S.n === n ? ' on' : '') + '" data-act="count" data-n="' + n + '"><b>' + n + '명</b><small>' + sub + '</small></button>';
     }).join('');
+    var lvNow = S.aiLevel || 'normal';
+    var aiBar = aiMode ? ('<div class="tt-ai-bar"><span>🤖 AI 난이도</span>' +
+      ['easy', 'normal', 'hard'].map(function (lv) {
+        return '<button type="button" class="tt-ai-btn' + (lvNow === lv ? ' on' : '') + '" data-act="aiLevel" data-lv="' + lv + '">' + AI_LEVELS[lv] + '</button>';
+      }).join('') + '</div>') : '';
+    var seatRows = aiMode ? 2 : S.n;
 
     var rows = S.seats.map(function (seat, i) {
-      var off = i >= S.n;
+      var off = i >= seatRows;
       var pal = PLAYER_COLORS.map(function (pc0, ci) {
         return '<button type="button" class="tt-sw' + (seat.colorIdx === ci ? ' on' : '') + '" data-act="swatch" data-p="' + i + '" data-c="' + ci + '" style="background:' + pc0.c + '" aria-label="' + pc0.ko + '"' + (off ? ' disabled' : '') + '></button>';
       }).join('');
+      if (aiMode && i === 1) {
+        return '<div class="tt-prow tt-ai-row" data-seat="1">' +
+          '<span class="tt-phue" style="--pc:' + PLAYER_COLORS[seat.colorIdx].c + '"></span>' +
+          '<span class="tt-ai-name">🤖 AI (' + AI_LEVELS[lvNow] + ')</span>' +
+          '<span class="tt-palette">' + pal + '</span>' +
+          '<span class="tt-pright">' +
+            '<button type="button" class="tt-seat-btn' + (S.first === i ? ' on' : '') + '" data-act="first" data-p="' + i + '">' + (S.first === i ? '🚩 선 플레이어' : '선 플레이어로') + '</button>' +
+          '</span>' +
+        '</div>';
+      }
       return '<div class="tt-prow' + (off ? ' off' : '') + '" data-seat="' + i + '">' +
         '<span class="tt-phue" style="--pc:' + PLAYER_COLORS[seat.colorIdx].c + '"></span>' +
         '<input class="tt-pname-in" data-act="name" data-p="' + i + '" value="' + esc(seat.name) + '" maxlength="10" aria-label="플레이어 ' + (i + 1) + ' 이름"' + (off ? ' disabled' : '') + '>' +
@@ -2172,8 +2228,9 @@
     return '<div class="tt-setup">' +
       '<div class="tt-setup-main">' +
         '<div class="tt-setup-left tt-card">' +
-          '<div class="tt-sc-head"><span class="tt-step">1</span><span class="tt-sc-title">함께할 인원</span><span class="tt-sc-hint">2~5명 · 선 플레이어부터 차례가 돌아가요</span></div>' +
+          '<div class="tt-sc-head"><span class="tt-step">1</span><span class="tt-sc-title">함께할 인원</span><span class="tt-sc-hint">1인(AI)~5명 · 선 플레이어부터 차례가 돌아가요</span></div>' +
           '<div class="tt-count-row">' + counts + '</div>' +
+          aiBar +
           '<div class="tt-dash"></div>' +
           '<div class="tt-sub-title"><span class="tt-step" style="width:22px;height:22px;font-size:12px;">2</span>플레이어 · 기차 색<small>이름을 누르면 바꿀 수 있어요</small></div>' +
           '<div class="tt-plist">' + rows + '</div>' +
@@ -2187,7 +2244,7 @@
               '<div class="tt-hero-line"><i>🚂</i></div>' +
               '<div class="tt-hero-city r"><b>이스탄불</b><small>İSTANBUL</small></div>' +
             '</div>' +
-            '<div class="tt-hero-meta"><span class="tt-hero-chip">👥 2~5명</span><span class="tt-hero-chip">⏱ 40~60분</span><span class="tt-hero-chip">🧩 8세 이상</span></div>' +
+            '<div class="tt-hero-meta"><span class="tt-hero-chip">👥 1~5명</span><span class="tt-hero-chip">⏱ 40~60분</span><span class="tt-hero-chip">🧩 8세 이상</span></div>' +
           '</div>' +
           '<div class="tt-rules tt-card">' +
             '<div class="tt-sc-head"><span class="tt-sc-title" style="font-size:16px;">🎫 게임 한눈에</span><span class="tt-sc-hint">표준 규칙</span></div>' +
@@ -2381,6 +2438,11 @@
   function hintText() {
     if (S.ui.endPopup) return '종료 조건 달성 — 확인을 눌러 주세요';
     if (S.play.pendingEnd) {
+      if (S.play.lastAi && S.play.pendingEnd.by === aiSeat()) {
+        var aiTxt = S.play.lastAi.text || '행동을 마쳤어요';
+        if (S.play.endRound) return '🤖 ' + aiTxt + ' — 마지막 라운드! 차례 넘기기 ➜ (남은 차례 ' + S.play.endRound.left + '번)';
+        return '🤖 ' + aiTxt + ' — 차례 넘기기 ➜ 를 누르면 내 차례';
+      }
       if (S.play.endRound) return '마지막 라운드 — 차례 넘기기 ➜ (남은 차례 ' + S.play.endRound.left + '번)';
       return '행동을 마쳤어요 — 차례 넘기기 ➜ 를 눌러 주세요';
     }
@@ -2388,19 +2450,22 @@
     if (S.play.drawCount === 1) return '기차 카드 1장 더 뽑기 (1/2)';
     if (S.play.endRound) return '마지막 라운드! 남은 차례 ' + S.play.endRound.left + '번';
     if (openReplaceNeeded()) return '기관차 3장↑ — 5장 교체를 먼저 눌러요';
+    if (S.phase === 'play' && S.turn === aiSeat()) return 'AI 차례 — 잠시만요';
     return '기차 2장 · 노선 · 목적지 덱 · 기차역 중 하나';
   }
 
   function barHTML() {
     var p = cur(), c = pc(S.turn);
     var pending = !!S.play.pendingEnd;
-    var canBtn = S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick && !S.ui.claim && !pending;
-    return '<div class="tt-bar">' +
+    var aiTurn = S.phase === 'play' && S.turn === aiSeat() && !pending;
+    var canBtn = S.phase === 'play' && !S.ui.tunnel && !S.ui.ticketPick && !S.ui.claim && !pending && !aiTurn;
+    var mainCls = aiTurn ? 'bmain tt-ai-bmain' : 'bmain';
+    return '<div class="tt-bar' + (aiTurn ? ' tt-ai-turn' : '') + '">' +
       '<i class="bdot" style="background:' + c.c + '"></i>' +
-      '<span class="bmain">' + esc(p.name) + ' 차례<span class="bhint">— ' + hintText() + '</span></span>' +
+      '<span class="' + mainCls + '">' + (aiTurn ? '🤖 ' : '') + esc(p.name) + ' 차례<span class="bhint">— ' + hintText() + '</span></span>' +
       '<span class="tt-bar-right">' +
         '<button type="button" class="tt-bbtn' + (S.ui.stationMode ? ' on' : '') + '" data-act="station"' + (canBtn ? '' : ' disabled') + '>🏛️ 기차역 건설</button>' +
-        '<button type="button" class="tt-bbtn" data-act="undo"' + (S.history && S.history.length && !S.ui.tunnel ? '' : ' disabled') + '>↩ 되돌리기</button>' +
+        '<button type="button" class="tt-bbtn" data-act="undo"' + (S.history && S.history.length && !S.ui.tunnel && !(pending && S.play.pendingEnd.by === aiSeat()) ? '' : ' disabled') + '>↩ 되돌리기</button>' +
         (pending ? '<button type="button" class="tt-bbtn pri tt-pass" data-act="passTurn">차례 넘기기 ➜</button>' : '') +
       '</span>' +
     '</div>';
@@ -2599,13 +2664,14 @@
     var hiId = (S.ui && S.ui.tixHi !== undefined && S.ui.tixHi !== null) ? S.ui.tixHi : null;
     var hl = hiId !== null ? TICKETS[hiId] : null;
     var curCol = pc(S.turn);
+    var aiHl = (S.play && S.play.lastAi && S.play.lastAi.ri >= 0) ? [S.play.lastAi.ri] : [];
     return '<div class="tt-play">' +
       '<div class="tt-main">' +
         '<div class="tt-mapwrap">' +
-          '<div class="tt-mapbox">' + buildMapSVG({ interactive: true, stationMode: !!S.ui.stationMode, hl: hl }) + pops + zoomCtlHTML() + '</div>' +
+          '<div class="tt-mapbox">' + buildMapSVG({ interactive: true, stationMode: !!S.ui.stationMode, hl: hl, assist: aiHl }) + pops + zoomCtlHTML() + '</div>' +
           '<div class="tt-legend">' + legendHTML() + '</div>' +
         '</div>' +
-        '<aside class="tt-side" style="--pcol:' + curCol.c + '">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + (S.ui.ticketPick ? ticketPickPopHTML() : '') + '</aside>' +
+        '<aside class="tt-side" style="--pcol:' + curCol.c + ';--pcolsoft:' + hexToRgba(curCol.c, .18) + '">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + (S.ui.ticketPick ? ticketPickPopHTML() : '') + '</aside>' +
       '</div>' +
       barHTML() + endPopupHTML() +
     '</div>';
@@ -2721,6 +2787,7 @@
     if (S.screen === 'play' && S.phase === 'play' && S.play && S.play.pendingEnd && S.play.endRound && S.play.endRound.fresh && !S.play.endRound.acked && S.ui && S.ui.endPopup === undefined) {
       S.ui.endPopup = { by: S.play.endRound.by };
     }
+    aiAuto();   /* v2.8 — AI 차례면 여기서 한 번 행동한다 */
     var html;
     if (S.screen === 'setup') html = renderSetup();
     else if (S.ui && S.ui.scorePreview) html = renderScore(true);
@@ -2741,20 +2808,25 @@
       /* ---- 설정 ---- */
       case 'count':
         S.n = +(el.getAttribute('data-n') || 4);
-        if (S.first >= S.n) S.first = 0;
+        S.aiLevel = S.aiLevel || 'normal';
+        if (S.first >= (S.n === 1 ? 2 : S.n)) S.first = 0;
+        save(); render(); break;
+      case 'aiLevel':
+        S.aiLevel = el.getAttribute('data-lv') || 'normal';
         save(); render(); break;
       case 'swatch': {
         var pi = +(el.getAttribute('data-p') || 0), ci = +(el.getAttribute('data-c') || 0);
-        if (pi >= S.n) break;
+        var lim = S.n === 1 ? 2 : S.n;
+        if (pi >= lim) break;
         var old = S.seats[pi].colorIdx, other = -1;
-        for (var j = 0; j < S.n; j++) if (j !== pi && S.seats[j].colorIdx === ci) other = j;
+        for (var j = 0; j < lim; j++) if (j !== pi && S.seats[j].colorIdx === ci) other = j;
         S.seats[pi].colorIdx = ci;
         if (other >= 0) S.seats[other].colorIdx = old;
         save(); render(); break;
       }
       case 'first': {
         var fp = +(el.getAttribute('data-p') || 0);
-        if (fp < S.n) S.first = fp;
+        if (fp < (S.n === 1 ? 2 : S.n)) S.first = fp;
         save(); render(); break;
       }
       case 'start': startGame(); break;
@@ -2880,6 +2952,424 @@
     }
   }
 
+  /* ================= 23b. 오프라인 AI — 1인 vs AI (순수 JS 휴리스틱, 외부 호출 0) ================= */
+  var AI_LEVELS = { easy: '쉬움', normal: '보통', hard: '어려움' };
+  function aiSeat() { return (S && S.ai && typeof S.ai.seat === 'number') ? S.ai.seat : -1; }
+  function aiLevel() { return (S && S.ai && S.ai.level) || 'normal'; }
+  function countSel(arr) { var n = 0; for (var i = 0; i < arr.length; i++) if (arr[i]) n++; return n; }
+
+  function aiFreeRoute(ri) {
+    if (S.owners[ri] >= 0) return false;
+    var r = ROUTES[ri];
+    if (S.n <= 3 && r.pair >= 0 && S.owners[r.mate] >= 0) return false;
+    return true;
+  }
+  function aiRouteCost(r) { return r.n + (r.ferry ? 0.5 : 0) + (r.tunnel ? 0.8 : 0); }
+
+  /* 내(또는 상대) 노선으로 이어진 도시 컴포넌트 */
+  function aiNetwork(pi) {
+    var adj = buildAdj(pi), comp = {}, cid = 0, i, k;
+    for (i = 0; i < CITIES.length; i++) {
+      if (comp[i] !== undefined) continue;
+      var q = [i]; comp[i] = cid;
+      while (q.length) {
+        var x = q.shift(), es = adj[x] || [];
+        for (k = 0; k < es.length; k++) if (comp[es[k].to] === undefined) { comp[es[k].to] = cid; q.push(es[k].to); }
+      }
+      cid++;
+    }
+    return comp;
+  }
+
+  /* 비어 있는 노선(지을 수 있는 길) 그래프 — 다익스트라 */
+  function aiFreeAdj(skipRi) {
+    var adj = {}, ri, r;
+    for (ri = 0; ri < N_ROUTES; ri++) {
+      if (ri === skipRi) continue;
+      if (!aiFreeRoute(ri)) continue;
+      r = ROUTES[ri];
+      (adj[r.ai] = adj[r.ai] || []).push({ to: r.bi, ri: ri, w: aiRouteCost(r) });
+      (adj[r.bi] = adj[r.bi] || []).push({ to: r.ai, ri: ri, w: aiRouteCost(r) });
+    }
+    return adj;
+  }
+  function aiShortestFree(fromCities, targetSet, skipRi) {
+    var adj = aiFreeAdj(skipRi);
+    var dist = {}, prev = {}, done = {}, q = [], i;
+    fromCities.forEach(function (c) { if (dist[c] === undefined) { dist[c] = 0; q.push(c); } });
+    var goal = -1;
+    while (q.length) {
+      var bi = 0;
+      for (i = 1; i < q.length; i++) if (dist[q[i]] < dist[q[bi]]) bi = i;
+      var u = q.splice(bi, 1)[0];
+      if (done[u]) continue;
+      done[u] = 1;
+      if (targetSet[u]) { goal = u; break; }
+      var es = adj[u] || [];
+      for (i = 0; i < es.length; i++) {
+        var e = es[i];
+        if (done[e.to]) continue;
+        var nd = dist[u] + e.w;
+        if (dist[e.to] === undefined || nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = { city: u, ri: e.ri }; q.push(e.to); }
+      }
+    }
+    if (goal < 0) return null;
+    var edges = [], c = goal;
+    while (prev[c]) { edges.push(prev[c].ri); c = prev[c].city; }
+    edges.reverse();
+    return { edges: edges, cost: dist[goal], end: goal };
+  }
+
+  /* 목적지별 최단 경로(아직 내 노선으로 안 이어진 카드만) */
+  function aiTicketPlans(me) {
+    var comp = aiNetwork(me), adjOwn = buildAdj(me), p = S.players[me];
+    var out = [];
+    p.tickets.forEach(function (tid) {
+      var t = TICKETS[tid];
+      if (connected(adjOwn, t.ai, t.bi)) { out.push({ tid: tid, pts: t.pts, done: true, edges: [], cost: 0 }); return; }
+      var from = [], target = {}, c;
+      for (c = 0; c < CITIES.length; c++) {
+        if (comp[c] === comp[t.ai]) from.push(c);
+        if (comp[c] === comp[t.bi]) target[c] = 1;
+      }
+      var sp = aiShortestFree(from, target);
+      out.push({ tid: tid, pts: t.pts, done: false, edges: sp ? sp.edges : null, cost: sp ? sp.cost : 999 });
+    });
+    return out;
+  }
+  /* 노선 우선순위 — 목적지 최단경로 위 노선에 목적지 점수를 나눠 준다 */
+  function aiPriority(me) {
+    var plans = aiTicketPlans(me), pri = {};
+    plans.forEach(function (pl) {
+      if (pl.done || !pl.edges || !pl.edges.length) return;
+      var w = pl.pts / pl.edges.length;
+      pl.edges.forEach(function (ri, k) { pri[ri] = (pri[ri] || 0) + w * (k === 0 ? 1.12 : 1); });
+    });
+    return { plans: plans, pri: pri };
+  }
+
+  /* 이 노선에 낼 수 있는 지불 조합 (기관차 적게) */
+  function aiPayOptions(ri) {
+    var r = ROUTES[ri], h = cur().hand, out = [];
+    var cols = r.color === 'grey' ? ROUTE_COLORS : [r.color];
+    cols.forEach(function (col) {
+      var have = h[col] || 0, L = h.loco || 0;
+      for (var l = Math.max(r.ferry, r.n - have); l <= Math.min(L, r.n); l++) {
+        var c = r.n - l;
+        if (c <= have) out.push({ card: col, c: c, l: l });
+      }
+    });
+    out.sort(function (a, b) { return a.l - b.l || (b.c - a.c); });
+    return out;
+  }
+  /* 터널 추가 지불 여유가 있는지 (최대 3장 더) */
+  function aiTunnelSafe(ri, opt) {
+    var r = ROUTES[ri], h = cur().hand;
+    if (!r.tunnel) return true;
+    var spare;
+    if (opt.c === 0) spare = (h.loco || 0) - opt.l;
+    else spare = ((h[opt.card] || 0) - opt.c) + ((h.loco || 0) - opt.l);
+    return spare >= (aiLevel() === 'easy' ? 1 : 2);
+  }
+
+  /* 노선 연결 실행 (터널은 3장 공개·추가 지불·포기까지 자동 처리) */
+  function aiClaimRoute(ri, opt) {
+    var r = ROUTES[ri], p = cur();
+    pushHist();
+    var o = { card: opt.card, c: opt.c, l: opt.l, allLoco: opt.c === 0 };
+    payOption(p, o);
+    var nm = CITIES[r.ai].ko + ' ↔ ' + CITIES[r.bi].ko;
+    if (!r.tunnel) {
+      toDiscard(o);
+      S.owners[ri] = S.turn; p.trains -= r.n;
+      return { ri: ri, text: nm + ' 노선 연결 (+' + ROUTE_PTS[r.n] + '점)' };
+    }
+    var cards = [];
+    for (var k = 0; k < 3; k++) { var c = drawFromDeck(); if (!c) break; cards.push(c); }
+    var t = { ri: ri, o: o, cards: cards, flips: cards.map(function () { return true; }), extra: null, canPay: false };
+    t.extra = tunnelMatches(t);
+    var pay = tunnelExtraPay(t);
+    if (pay) {
+      payOption(p, pay); toDiscard(o); toDiscard(pay);
+      cards.forEach(function (cc) { S.trainDiscard.push(cc); });
+      S.owners[ri] = S.turn; p.trains -= r.n;
+      var extraTxt = (pay.c > 0 ? (RC[pay.card] || RC.grey).ko + ' ' + pay.c + '장' : '') + (pay.l > 0 ? (pay.c > 0 ? ' + ' : '') + '기관차 ' + pay.l + '장' : '');
+      return { ri: ri, text: '터널 ' + nm + ' 연결! 3장 중 ' + t.extra + '장 같은 색 → ' + extraTxt + ' 더 내고 (+' + ROUTE_PTS[r.n] + '점)' };
+    }
+    /* 추가 카드 부족 → 포기: 낸 카드 손패로 복귀, 공개한 3장은 버림 덱으로 */
+    if (o.c > 0) addCard(p.hand, o.card, o.c);
+    if (o.l > 0) addCard(p.hand, 'loco', o.l);
+    cards.forEach(function (cc) { S.trainDiscard.push(cc); });
+    return { ri: -1, text: '터널 ' + nm + ' — 추가 카드가 부족해 포기 (낸 카드는 돌려받음)' };
+  }
+
+  function aiReplaceOpen() {
+    for (var i = 0; i < 5; i++) { if (S.open[i]) S.trainDiscard.push(S.open[i]); S.open[i] = null; }
+    for (var k = 0; k < 5; k++) { var c = drawFromDeck(); S.open[k] = c || null; }
+  }
+
+  /* 손패·목적지 경로에 맞춰 필요한 색 */
+  function aiNeededColors(me, pri) {
+    var need = {};
+    Object.keys(pri || {}).forEach(function (k) {
+      var r = ROUTES[+k];
+      if (r.color === 'grey') return;
+      need[r.color] = (need[r.color] || 0) + r.n;
+    });
+    return need;
+  }
+
+  function aiDeckDrawable() { return S.trainDeck.length > 0 || S.trainDiscard.length > 0; }
+  function aiCanDrawAny() {
+    if (aiDeckDrawable()) return true;
+    for (var i = 0; i < 5; i++) if (S.open[i] && !(S.open[i] === 'loco' && S.play.drawCount > 0)) return true;
+    return false;
+  }
+  function aiPickCard(need) {
+    var h = cur().hand, dc = S.play.drawCount, lv = aiLevel();
+    var bestI = -1, bestW = 0, i, c, w;
+    for (i = 0; i < 5; i++) {
+      c = S.open[i];
+      if (!c) continue;
+      if (c === 'loco') {
+        if (dc === 0 && (lv !== 'easy' || Math.random() < 0.6)) return { open: i };
+        continue;
+      }
+      w = (need[c] || 0) - (h[c] || 0);
+      if (w > bestW) { bestW = w; bestI = i; }
+    }
+    if (bestI >= 0 && (lv !== 'easy' || Math.random() < 0.85)) return { open: bestI };
+    /* 덱·버림 덱이 비었으면 공개 카드라도 가져와야 차례가 막히지 않는다 */
+    if (!aiDeckDrawable()) {
+      for (i = 0; i < 5; i++) {
+        c = S.open[i];
+        if (!c) continue;
+        if (c === 'loco' && dc > 0) continue;
+        return { open: i };
+      }
+      return null;
+    }
+    return { deck: true };
+  }
+
+  /* 기차 카드 2장 뽑기 — drawCount 1일 때 공개 기관차 금지, 기관차 3장↑나오면 5장 교체 */
+  function aiDrawCards(need) {
+    var drew = [], p = cur(), guard = 0;
+    pushHist();
+    while (S.play.drawCount < 2 && guard++ < 8) {
+      if (openReplaceNeeded()) aiReplaceOpen();
+      var pk = aiPickCard(need);
+      if (!pk) break;
+      if (pk.open !== undefined) {
+        var c = S.open[pk.open];
+        if (!c) break;
+        if (c === 'loco' && S.play.drawCount > 0) break;
+        S.open[pk.open] = null; addCard(p.hand, c); S.play.drawCount++; fixOpen(); drew.push(c);
+        if (c === 'loco') break;   /* 공개 기관차는 1장만 뽑고 차례 끝 */
+      } else {
+        var c2 = drawFromDeck();
+        if (!c2) break;
+        addCard(p.hand, c2); S.play.drawCount++; drew.push(c2);
+      }
+      if (openReplaceNeeded() && S.play.drawCount < 2) aiReplaceOpen();
+    }
+    if (!drew.length) { if (S.history && S.history.length) S.history.pop(); return null; }
+    var names = drew.map(function (c) { return c === 'loco' ? '기관차' : (RC[c] || RC.grey).ko; }).join(', ');
+    return { ri: -1, text: '기차 카드 ' + drew.length + '장 뽑기 (' + names + ')' };
+  }
+
+  /* 기차역 건설 — 지금 지으면 목적지 점수가 실제로 오르는 도시만 */
+  function aiTryStation() {
+    var me = aiSeat(), p = cur(), lv = aiLevel();
+    if (lv === 'easy') return null;
+    if (p.stationsLeft <= 0) return null;
+    var cost = stationCost();
+    var opts = stationOptions(cost);
+    if (!opts.length) return null;
+    var baseOk = bestStationHelp(me).stats.ok;
+    var best = null, ci, ri;
+    for (ci = 0; ci < CITIES.length; ci++) {
+      if (S.stations[ci] !== undefined) continue;
+      var hasOpp = false;
+      for (ri = 0; ri < N_ROUTES; ri++) {
+        var r = ROUTES[ri];
+        if ((r.ai === ci || r.bi === ci) && S.owners[ri] >= 0 && S.owners[ri] !== me) { hasOpp = true; break; }
+      }
+      if (!hasOpp) continue;
+      S.stations[ci] = me;
+      var ok2 = bestStationHelp(me).stats.ok;
+      delete S.stations[ci];
+      var gain = ok2 - baseOk;
+      if (gain > 0 && (!best || gain > best.gain)) best = { ci: ci, gain: gain };
+    }
+    if (!best) return null;
+    if (lv === 'normal' && best.gain < 5) return null;
+    var opt = opts[0];
+    pushHist();
+    payOption(p, opt); toDiscard(opt);
+    p.stationsLeft--; S.stations[best.ci] = me;
+    return { ri: -1, text: CITIES[best.ci].ko + '에 기차역 건설 (+' + best.gain + '점 목적지 도움)' };
+  }
+
+  /* 목적지 카드 뽑기 — 이미 이었거나 가까운 것만 고른다 */
+  function aiDrawTickets() {
+    var me = aiSeat(), p = cur(), lv = aiLevel();
+    if (!S.destDeck.length) return null;
+    var cards = [];
+    for (var k = 0; k < 3; k++) { if (!S.destDeck.length) break; cards.push(S.destDeck.pop()); }
+    if (!cards.length) return null;
+    var comp = aiNetwork(me), adjOwn = buildAdj(me), keep = [];
+    cards.forEach(function (tid, k) {
+      var t = TICKETS[tid];
+      if (connected(adjOwn, t.ai, t.bi)) { keep.push(k); return; }
+      var from = [], target = {}, c;
+      for (c = 0; c < CITIES.length; c++) { if (comp[c] === comp[t.ai]) from.push(c); if (comp[c] === comp[t.bi]) target[c] = 1; }
+      var sp = aiShortestFree(from, target);
+      var lim = lv === 'hard' ? 9 : 6;
+      if (sp && sp.cost <= lim && p.trains >= 10) keep.push(k);
+    });
+    if (!keep.length) keep.push(0);
+    pushHist();
+    cards.forEach(function (tid, k) { if (keep.indexOf(k) >= 0) p.tickets.push(tid); else S.destDeck.unshift(tid); });
+    return { ri: -1, text: '목적지 카드 ' + cards.length + '장 중 ' + keep.length + '장 받기' };
+  }
+
+  /* 어려움: 상대 네트워크에 닿은 노선 견제 + 대체 길이 없는 병목 노선 가점 */
+  function aiBlockBonus(ri, ctx) {
+    if (!ctx) return 0;
+    var r = ROUTES[ri], bonus = 0;
+    if (ctx.size[ctx.comp[r.ai]] >= 2) bonus += 0.9;
+    if (ctx.size[ctx.comp[r.bi]] >= 2) bonus += 0.9;
+    var tgt = {}; tgt[r.bi] = 1;
+    var alt = aiShortestFree([r.ai], tgt, ri);
+    if (!alt || alt.cost > aiRouteCost(r) * 1.9) bonus += 0.8;
+    return bonus;
+  }
+
+  function aiBlockCtx(me) {
+    var opp = -1, i;
+    for (i = 0; i < S.n; i++) if (i !== me) opp = i;
+    if (opp < 0) return null;
+    var comp = aiNetwork(opp), size = {};
+    for (i = 0; i < CITIES.length; i++) size[comp[i]] = (size[comp[i]] || 0) + 1;
+    return { opp: opp, comp: comp, size: size };
+  }
+
+  /* AI 한 차례 — 기차 카드 뽑기 · 노선 연결 · 목적지 뽑기 · 기차역 중 하나 */
+  function aiTakeTurn() {
+    var me = aiSeat(), p = cur(), lv = aiLevel();
+    if (!p || me < 0) return;
+    if (openReplaceNeeded()) aiReplaceOpen();
+    var info = aiPriority(me), plans = info.plans, pri = info.pri;
+    var lvW = lv === 'easy' ? 0.25 : (lv === 'normal' ? 1 : 1.25);
+    var ctx = lv === 'hard' ? aiBlockCtx(me) : null;
+    var cands = [], ri, r;
+    for (ri = 0; ri < N_ROUTES; ri++) {
+      if (!aiFreeRoute(ri)) continue;
+      r = ROUTES[ri];
+      if (p.trains < r.n) continue;
+      var opts = aiPayOptions(ri);
+      if (!opts.length) continue;
+      var opt = null, q;
+      for (q = 0; q < opts.length; q++) { if (aiTunnelSafe(ri, opts[q])) { opt = opts[q]; break; } }
+      if (!opt) continue;   /* 터널 추가 지불 여유가 없으면 이번 차례엔 건너뜀 */
+      var sc = (pri[ri] || 0) * lvW;
+      if (lv !== 'easy') sc += (ROUTE_PTS[r.n] / r.n) * 0.6;
+      if (lv === 'hard') sc += aiBlockBonus(ri, ctx);
+      if (lv === 'easy') sc += Math.random() * 2.2 + (r.n >= 4 ? 0.8 : 0);
+      cands.push({ ri: ri, opt: opt, score: sc });
+    }
+    cands.sort(function (a, b) { return b.score - a.score; });
+    var res = null;
+    var doneTickets = plans.length > 0 && plans.every(function (pl) { return pl.done; });
+    var hasPrio = false;
+    for (var pk0 in pri) { if (pri.hasOwnProperty(pk0)) { hasPrio = true; break; } }
+    if (lv === 'easy') {
+      if (cands.length) {
+        var top = cands.slice(0, Math.min(3, cands.length));
+        var pick = top[Math.floor(Math.random() * top.length)];
+        res = aiClaimRoute(pick.ri, pick.opt);
+      }
+    } else {
+      /* 목적지 최단경로 위 노선 중 지을 수 있는 것 최우선 */
+      var priC = null, anyC = cands.length ? cands[0] : null, ci2;
+      for (ci2 = 0; ci2 < cands.length; ci2++) if ((pri[cands[ci2].ri] || 0) > 0) { priC = cands[ci2]; break; }
+      var pickC = priC;
+      if (!pickC) {
+        if (doneTickets || !hasPrio) pickC = anyC;
+        else if (anyC) {
+          /* 경로 노선이 지금 지을 수 없을 때: 기차가 모자라거나 카드를 더 못 뽑으면 다른 노선이라도 지어 진행 */
+          var minPriLen = 99, kk;
+          for (kk in pri) if (pri.hasOwnProperty(kk)) minPriLen = Math.min(minPriLen, ROUTES[+kk].n);
+          if (p.trains < minPriLen || !aiCanDrawAny()) pickC = anyC;
+          else if (lv === 'hard' && anyC.score >= 3) pickC = anyC;   /* 견제·효율 노선 선점 */
+        }
+      }
+      if (pickC) res = aiClaimRoute(pickC.ri, pickC.opt);
+    }
+    if (!res && (!doneTickets || lv === 'hard')) {
+      var stn = aiTryStation();
+      if (stn) res = stn;
+    }
+    if (!res && (doneTickets || lv === 'hard') && p.tickets.length < 4 && S.destDeck.length && p.trains >= 12) {
+      var tk = aiDrawTickets();
+      if (tk) res = tk;
+    }
+    if (!res) {
+      var need = aiNeededColors(me, pri);
+      res = aiDrawCards(need);
+    }
+    if (!res) res = { ri: -1, text: '할 수 있는 행동이 없어 차례를 넘김' };
+    finishAction();
+    S.play.lastAi = { ri: res.ri >= 0 ? res.ri : -1, text: res.text || '' };
+    toast('🤖 ' + res.text);
+    save();
+  }
+
+  /* AI 초기 목적지 카드 고르기(최소 2장) */
+  function aiInitPick() {
+    var pi = initPlayerIdx(), tix = S.init.tickets[pi], lv = aiLevel();
+    var sel = [false, false, false, false];
+    var scored = tix.map(function (tid, k) {
+      var t = TICKETS[tid], tgt = {};
+      tgt[t.bi] = 1;
+      var sp = aiShortestFree([t.ai], tgt);
+      return { k: k, tid: tid, long: !!t.long, cost: sp ? sp.cost : 99 };
+    });
+    if (lv === 'easy') {
+      var idxs = [0, 1, 2, 3];
+      shuffle(idxs);
+      var keepN = 2 + (Math.random() < 0.5 ? 1 : 0);
+      if (Math.random() < 0.75) { var lk = -1; scored.forEach(function (x) { if (x.long) lk = x.k; }); if (lk >= 0) sel[lk] = true; }
+      idxs.forEach(function (k) { if (countSel(sel) < keepN) sel[k] = true; });
+    } else {
+      scored.forEach(function (x) { if (x.long) sel[x.k] = true; });
+      var norm = scored.filter(function (x) { return !x.long; }).sort(function (a, b) { return a.cost - b.cost; });
+      var lim = lv === 'hard' ? 11 : 9;
+      norm.forEach(function (x) { if (countSel(sel) < 3 && (x.cost <= lim || countSel(sel) < 2)) sel[x.k] = true; });
+    }
+    for (var k = 0; k < 4 && countSel(sel) < 2; k++) if (!sel[k]) sel[k] = true;
+    S.init.sel = sel;
+    applyInitConfirm();
+  }
+
+  /* render() 맨 앞에서 불리는 자동 진행 — AI 차례(또는 AI 초기 선택)면 한 번 움직인다 */
+  function aiAuto() {
+    if (!S || !S.ai || typeof S.ai.seat !== 'number' || S.screen !== 'play') return;
+    for (var guard = 0; guard < 4; guard++) {
+      if (S.phase === 'init') {
+        if (S.init && initPlayerIdx() === S.ai.seat) { aiInitPick(); continue; }
+        return;
+      }
+      if (S.phase === 'play' && S.turn === S.ai.seat && S.play && !S.play.pendingEnd && !S.ui.tunnel && !S.ui.claim && !S.ui.ticketPick && !S.ui.endPopup
+          && (S.ui.stationCity === undefined || S.ui.stationCity === null)) {
+        aiTakeTurn();
+        return;
+      }
+      return;
+    }
+  }
+
   /* ================= 24. 텍스트 설명서 (PDF 뷰어가 연결되기 전에도 동작) ================= */
   var MANUAL =
     '<h2>티켓 투 라이드: 유럽 — 규칙 요약</h2>' +
@@ -2964,7 +3454,10 @@
       getState: function () { return S; },
       setState: function (st) { S = st; S.ui = S.ui || {}; S.history = S.history || []; finalCache = null; if (els.root) render(); },
       computeFinal: computeFinal,
-      startGame: startGame
+      startGame: startGame,
+      aiTakeTurn: aiTakeTurn, aiAuto: aiAuto, aiInitPick: aiInitPick, aiTicketPlans: aiTicketPlans,
+      aiShortestFree: aiShortestFree, aiPayOptions: aiPayOptions, aiLevel: aiLevel,
+      aiClaimRoute: aiClaimRoute, aiTryStation: aiTryStation, aiDrawTickets: aiDrawTickets, aiDrawCards: aiDrawCards
     }
   };
 })();

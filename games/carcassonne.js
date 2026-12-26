@@ -768,7 +768,14 @@ function fxCityShapePath(cityNodes){
 /* =========================================================
    4. 게임 상태 · 엔진
    ========================================================= */
-var prefs = { n:2, colors:['red','blue','yellow','green','black'], river:false, farmers:true, names:[] };
+var prefs = { n:2, colors:['red','blue','yellow','green','black'], river:false, farmers:true, names:[], vsAI:false, aiLevel:'normal' };
+/* v2.8 — 오프라인 AI 난이도 (순수 JS 휴리스틱 · 외부 호출 0) */
+var CG_AI_LV = {
+  easy:   { key:'easy',   label:'쉬움',   desc:'성·길 완성 보너스 가볍게 + 랜덤', oppW:0.20, fieldW:0.35, meepleUnit:2.0, cityP:0.60, roadP:0.60, cloisterW:0.60, topK:5, noise:2.2 },
+  normal: { key:'normal', label:'보통',   desc:'즉시 완성 우선 + 미플 효율',       oppW:0.55, fieldW:0.75, meepleUnit:3.5, cityP:0.85, roadP:0.85, cloisterW:0.85, topK:1, noise:0 },
+  hard:   { key:'hard',   label:'어려움', desc:'합승·방해 견제 · 농부 가치 · 미플 관리', oppW:0.65, fieldW:1.00, meepleUnit:3.0, cityP:0.95, roadP:0.95, cloisterW:0.95, topK:1, noise:0 }
+};
+function isAISeat(i){ return !!(S && S.vsAI && i === 1); }
 var S = null;                 // 게임 상태
 var root = null;              // 모듈 컨테이너
 var cb = { onHome:null, openManual:null, onNewGame:null };
@@ -790,6 +797,7 @@ function makeBoard(){
   S.players = [];
   for (var i=0;i<prefs.n;i++){
     var nm = (prefs.names && prefs.names[i]) ? String(prefs.names[i]).trim() : '';
+    if (S.vsAI && i === 1) nm = 'AI · ' + (CG_AI_LV[S.aiLevel] || CG_AI_LV.normal).label;   /* v2.8 — 1인 (vs AI) */
     S.players.push({ color: prefs.colors[i], score:0, meeples:7, name: nm || ('플레이어 ' + (i+1)) });
   }
   S.cur = 0;
@@ -819,8 +827,11 @@ function buildDeck(){
   return shuffle(center);
 }
 
-function startGame(){
-  S = { screen:'game', riverOn: !!prefs.river, farmersOn: !!prefs.farmers };
+/* v2.8 — 게임 상태 생성(화면에 그리지 않는 순수 로직). vsAI면 사람(0번) + AI(1번) 2명.
+   - AI 차례: 타일 배치·미플 배치를 하나의 차례로 마치고 'end'에서 결과를 보여 주며 대기(「차례 넘기기 ➜」)
+   - multi(다인) 모드: 기존 흐름 그대로 */
+function buildGameState(vsAI, aiLevel){
+  S = { screen:'game', riverOn: !!prefs.river, farmersOn: !!prefs.farmers, vsAI: !!vsAI, aiLevel: aiLevel || 'normal', aiResult: null };
   history = [];
   makeBoard();
   S.deck = buildDeck();
@@ -836,6 +847,11 @@ function startGame(){
     S.riverTip = null; S.lastRiverTurn = 0;
   }
   S.lastPlaced = { x:0, y:0 };
+  return S;
+}
+
+function startGame(){
+  buildGameState(prefs.vsAI, prefs.aiLevel);
   drawNext();
   renderGame();
   saveGame();
@@ -1128,6 +1144,7 @@ function snapshotState(){
     closedRoots: Array.from(S.closedRoots), log: S.log,
     lastPlaced: S.lastPlaced, placed: S.placed, step: S.step,
     current: S.current, rot: S.rot, riverOn: S.riverOn, farmersOn: S.farmersOn,
+    vsAI: !!S.vsAI, aiLevel: S.aiLevel || 'normal', aiResult: S.aiResult ? cloneData(S.aiResult) : null,
     finalMeeples: S.finalMeeples || null, finalFarmers: S.finalFarmers || null
   });
 }
@@ -1154,6 +1171,8 @@ function restoreState(sn){
   S.current = sn.current ? Object.assign({}, sn.current) : null;
   S.rot = sn.rot;
   S.riverOn = sn.riverOn; S.farmersOn = sn.farmersOn;
+  S.vsAI = !!sn.vsAI; S.aiLevel = sn.aiLevel || 'normal';
+  S.aiResult = sn.aiResult ? cloneData(sn.aiResult) : null;
   S.finalMeeples = sn.finalMeeples ? cloneData(sn.finalMeeples) : null;
   S.finalFarmers = Array.isArray(sn.finalFarmers) ? cloneData(sn.finalFarmers) : null;
   S.screen = 'game'; S.over = null; S.finalEvents = [];
@@ -1186,7 +1205,7 @@ function saveGame(){
     if (!sn) return;
     var payload = {
       v: 1, savedAt: Date.now(),
-      prefs: { n:prefs.n, colors:prefs.colors.slice(), river:!!prefs.river, farmers:!!prefs.farmers, names:(prefs.names || []).slice() },
+      prefs: { n:prefs.n, colors:prefs.colors.slice(), river:!!prefs.river, farmers:!!prefs.farmers, names:(prefs.names || []).slice(), vsAI:!!prefs.vsAI, aiLevel:prefs.aiLevel || 'normal' },
       S: sn, history: history.slice(-SAVE_HIST_MAX)
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(payload)); }
@@ -1217,6 +1236,8 @@ function resumeSavedGame(){
       if (Array.isArray(data.prefs.names)) prefs.names = data.prefs.names.slice();
       if (typeof data.prefs.river === 'boolean') prefs.river = data.prefs.river;
       if (typeof data.prefs.farmers === 'boolean') prefs.farmers = data.prefs.farmers;
+      if (typeof data.prefs.vsAI === 'boolean') prefs.vsAI = data.prefs.vsAI;
+      if (CG_AI_LV[data.prefs.aiLevel]) prefs.aiLevel = data.prefs.aiLevel;
       ensurePrefsColors();
     }
     S = { screen:'game', riverOn: !!sn.riverOn, farmersOn: sn.farmersOn !== false };
@@ -1234,6 +1255,8 @@ function resumeSavedGame(){
       renderGame();
       if (vw && (vw.tx || vw.ty || vw.scale !== 1)) keepView();
       else requestAnimationFrame(function(){ autoFit(); });
+      /* v2.8 — AI 차례의 타일 놓기 단계에서 저장됐다면 AI가 이어 간다 */
+      if (isAISeat(S.cur) && S.step === 'place' && S.current) aiPlayTurn();
     }
     return true;
   } catch (e) {
@@ -1250,6 +1273,11 @@ function undo(){
   if (wasOver || !ui.plane) {
     renderGame();
     updateAll();
+    /* v2.8 — AI 차례 직전 상태로 돌아갔으면 AI가 다시 둔다 */
+    if (isAISeat(S.cur) && S.step === 'place' && S.current) { aiPlayTurn(); return true; }
+  } else if (isAISeat(S.cur) && S.step === 'place' && S.current) {
+    aiPlayTurn();
+    return true;
   } else {
     /* v2.1: 되돌리기·타일 배치 후에도 현재 카메라 팬/줌 중심 유지 (autoFit으로 시점이 튀지 않음) */
     updateAll();
@@ -1332,10 +1360,12 @@ function finishTurn(){
   S.placed = null;
   S.opts = [];
   S.closedRoots = new Set();
+  S.aiResult = null;                  /* v2.8 — 지난 차례의 AI 결과 강조 지우기 */
   if (!S.riverDeck.length && !S.deck.length){ endGame(); return; }
   S.cur = (S.cur + 1) % S.players.length;
   drawNext();
   if (!S.current){ endGame(); return; }
+  if (isAISeat(S.cur)){ aiPlayTurn(); return; }   /* v2.8 — AI 차례는 자동으로 두고 결과를 보여 준 뒤 「차례 넘기기 ➜」 대기 */
   updateAll();
   keepView();
   saveGame();
@@ -1440,6 +1470,236 @@ function endGame(){
 /* ---------- 드로잉 타일 확인용 헬퍼 ---------- */
 function featureKindName(kind){
   return kind === 'city' ? '기사' : kind === 'road' ? '강도' : kind === 'cloister' ? '수도승' : '농부';
+}
+
+/* =========================================================
+   4d. v2.8 — 오프라인 AI (순수 JS 휴리스틱 · 외부 호출 0)
+   - AI가 뽑은 타일의 모든 합법 (x, y, 회전) + 합법 미플 놓기(또는 안 놓기)를 평가해 배치
+   - 쉬움: 완성 보너스 가볍게 + 상위 후보 랜덤 · 보통: 즉시 완성 우선 + 미플 효율
+     어려움: 합승·방해 견제(oppW), 들판 농부 가치(fieldW), 남은 미플 관리(meepleUnit)
+   - 결과는 보드·미플 강조 + 한 줄 요약 후 「차례 넘기기 ➜」 대기
+   ========================================================= */
+function cgGeomSig(g){
+  return g.edges.join('') + '|' +
+    g.cities.map(function(c){ return c.edges.slice().sort().join('') + (c.p ? 'p' : ''); }).join(';') + '|' +
+    g.roads.map(function(r){ return r.edges.slice().sort().join(''); }).join(';') + '|' +
+    (g.cloister ? 'M' : '') + '|' + (g.river ? g.river.join(',') : '');
+}
+function cgOpenEdges(kind, comp, F){
+  var open = 0, ch = kind === 'city' ? 'C' : 'R';
+  for (var i = 0; i < comp.nodes.length; i++){
+    var parts = comp.nodes[i].slice(1).split(',');
+    var x = +parts[0], y = +parts[1], idx = +parts[2];
+    var cell = F.cells.get(x + ',' + y); if (!cell) continue;
+    var list = (kind === 'city' ? cell.g.cities[idx] : cell.g.roads[idx]).edges;
+    for (var k = 0; k < list.length; k++){
+      var e = list[k], nb = F.cells.get((x + DX[e]) + ',' + (y + DY[e]));
+      if (!nb || nb.g.edges[OPP[e]] !== ch) open++;
+    }
+  }
+  return open;
+}
+/* 보드의 모든 연결 지형(성·길·수도원·들판)에 현재 미플 수와 잠재 가치를 붙여 목록으로 */
+function cgBuildItems(F, aiIdx, oppIdx, lv){
+  var items = [], cityInfo = {};
+  F.comps.city.forEach(function(c){
+    var size = c.cells.size, ptsFull = size * 2 + c.pennants * 2;
+    var openE = c.open ? cgOpenEdges('city', c, F) : 0;
+    var lik = c.open ? lv.cityP / (1 + 0.7 * openE) : 1;
+    var it = { kind:'city', root:c.root, complete:!c.open, pts:ptsFull, est:ptsFull * lik, aiN:0, oppN:0 };
+    c.meeples.forEach(function(m){ if (m.p === aiIdx) it.aiN++; else if (m.p === oppIdx) it.oppN++; });
+    items.push(it); cityInfo[c.root] = { complete:!c.open, lik:lik };
+  });
+  F.comps.road.forEach(function(c){
+    var size = c.cells.size, openE = c.open ? cgOpenEdges('road', c, F) : 0;
+    var lik = c.open ? lv.roadP / (1 + 0.5 * openE) : 1;
+    var it = { kind:'road', root:c.root, complete:!c.open, pts:size, est:size * lik, aiN:0, oppN:0 };
+    c.meeples.forEach(function(m){ if (m.p === aiIdx) it.aiN++; else if (m.p === oppIdx) it.oppN++; });
+    items.push(it);
+  });
+  F.comps.cloister.forEach(function(c){
+    var it = { kind:'cloister', root:c.root, complete:c.complete, pts:9, est:(c.complete ? 9 : ((c.filled + 1) + 0.45 * (8 - c.filled)) * lv.cloisterW), aiN:0, oppN:0 };
+    c.meeples.forEach(function(m){ if (m.p === aiIdx) it.aiN++; else if (m.p === oppIdx) it.oppN++; });
+    items.push(it);
+  });
+  if (S.farmersOn){
+    F.comps.field.forEach(function(c){
+      var fpts = 0;
+      c.cityRoots.forEach(function(r){
+        var ci = cityInfo[r]; if (!ci) return;
+        fpts += ci.complete ? 3 : 3 * ci.lik * 0.6;
+      });
+      var it = { kind:'field', root:c.root, complete:false, pts:0, est:fpts, fieldPts:fpts, aiN:0, oppN:0 };
+      c.meeples.forEach(function(m){ if (m.p === aiIdx) it.aiN++; else if (m.p === oppIdx) it.oppN++; });
+      items.push(it);
+    });
+  }
+  return items;
+}
+/* AI 관점 가치: 완성/잠재 점수 + 상대 잠재점 감점(견제) + 남은 미플 가치 */
+function cgEvalItems(items, extraRoot, lv, curMeepAI, curMeepOpp){
+  var val = 0, gainAI = 0, gainOpp = 0, retiredAI = 0, retiredOpp = 0;
+  for (var i = 0; i < items.length; i++){
+    var it = items[i];
+    var aiN = it.aiN + (extraRoot && it.root === extraRoot ? 1 : 0);
+    var oppN = it.oppN;
+    if (it.kind === 'field'){
+      if (!it.fieldPts) continue;
+      if (aiN > 0 && aiN >= oppN) val += it.fieldPts * lv.fieldW;
+      if (oppN > 0 && oppN >= aiN) val -= it.fieldPts * lv.fieldW * lv.oppW;
+      continue;
+    }
+    var pts = it.complete ? it.pts : it.est;
+    if (aiN > 0 && aiN >= oppN){ val += pts; if (it.complete) gainAI += it.pts; }
+    if (oppN > 0 && oppN >= aiN){ val -= pts * lv.oppW; if (it.complete) gainOpp += it.pts; }
+    if (it.complete){ retiredAI += aiN; retiredOpp += oppN; }
+  }
+  var aiAfter = curMeepAI - (extraRoot ? 1 : 0) + retiredAI;
+  var oppAfter = curMeepOpp + retiredOpp;
+  val += aiAfter * lv.meepleUnit - oppAfter * lv.meepleUnit * lv.oppW;
+  return { val:val, gainAI:gainAI, gainOpp:gainOpp };
+}
+/* 방금 놓은 타일 위에서 합법적인 미플 자리들 (meepleOptions()와 같은 규칙) */
+function cgMeepleOptionsAt(typeId, rot, x, y, F, aiIdx){
+  var g = geom(typeId, rot), opts = [];
+  if (S.players[aiIdx].meeples <= 0) return opts;
+  var closed = {};
+  F.comps.city.forEach(function(c){ if (!c.open && c.meeples.length) closed[c.root] = 1; });
+  F.comps.road.forEach(function(c){ if (!c.open && c.meeples.length) closed[c.root] = 1; });
+  F.comps.cloister.forEach(function(c){ if (c.complete && c.meeples.length) closed[c.root] = 1; });
+  var seen = {};
+  function fresh(kind, r){ var k = kind + '|' + r; if (seen[k]) return false; seen[k] = true; return true; }
+  g.cities.forEach(function(c, i){
+    var n = nidCity(x, y, i), r = F.find(n), comp = F.comps.city.get(r);
+    if (comp && !comp.meeples.length && !closed[r] && fresh('city', r)) opts.push({ kind:'city', node:n, root:r, a:c.a });
+  });
+  g.roads.forEach(function(c, i){
+    var n = nidRoad(x, y, i), r = F.find(n), comp = F.comps.road.get(r);
+    if (comp && !comp.meeples.length && !closed[r] && fresh('road', r)) opts.push({ kind:'road', node:n, root:r, a:c.a });
+  });
+  if (g.cloister){
+    var n = nidCloister(x, y), comp = F.comps.cloister.get(n);
+    if (comp && !comp.meeples.length && !closed[n]) opts.push({ kind:'cloister', node:n, root:n, a:g.cloister.a });
+  }
+  if (S.farmersOn){
+    g.fields.forEach(function(f, i){
+      var n = nidField(x, y, i), r = F.find(n), comp = F.comps.field.get(r);
+      if (comp && !comp.meeples.length && !closed[r] && fresh('field', r)) opts.push({ kind:'field', node:n, root:r, a:f.a });
+    });
+  }
+  return opts;
+}
+function cgAiSummary(plan){
+  var KO = { city:'성', road:'길', cloister:'수도원', field:'들판' };
+  var ROLE = { city:'기사', road:'강도', cloister:'수도승', field:'농부' };
+  var nm = TILE_NAME[plan.typeId] ? '‘' + TILE_NAME[plan.typeId] + '’ 타일' : '타일';
+  var s = 'AI가 (' + plan.x + ',' + plan.y + ')에 ' + nm + ' 놓고 ';
+  if (plan.meeple){
+    if (plan.meeple.kind === 'field') s += '들판에 농부를 눕혔어요';
+    else s += KO[plan.meeple.kind] + '에 ' + ROLE[plan.meeple.kind] + '를 배치했어요';
+  } else s += '미플은 놓지 않았어요';
+  if (plan.gainAI > 0) s += ' +' + plan.gainAI + '점';
+  if (plan.gainOpp > 0) s += ' · 상대 +' + plan.gainOpp + '점';
+  return s;
+}
+function cgAiChoosePlan(typeId, levelKey){
+  var lv = CG_AI_LV[levelKey] || CG_AI_LV.normal;
+  var aiIdx = S.cur, oppIdx = (aiIdx === 0) ? 1 : 0;
+  var curMeepAI = S.players[aiIdx].meeples;
+  var curMeepOpp = S.players[oppIdx] ? S.players[oppIdx].meeples : 0;
+  var withMeeples = (curMeepAI > 0);
+  var cands = [], seenSig = {};
+  for (var rot = 0; rot < 4; rot++){
+    var g = geom(typeId, rot);
+    var sig = cgGeomSig(g);
+    if (seenSig[sig]) continue;
+    seenSig[sig] = 1;
+    var cells = legalCells(typeId, rot);
+    for (var ci = 0; ci < cells.length; ci++){
+      var p = cells[ci].split(',');
+      cands.push({ rot:rot, x:+p[0], y:+p[1] });
+    }
+  }
+  if (!cands.length) return null;
+  for (var i = 0; i < cands.length; i++){
+    var c = cands[i], k = key(c.x, c.y);
+    S.board.set(k, { typeId:typeId, rot:c.rot });
+    var F = computeFeatures(S.board);
+    S.board.delete(k);
+    var items = cgBuildItems(F, aiIdx, oppIdx, lv);
+    var base = cgEvalItems(items, null, lv, curMeepAI, curMeepOpp);
+    c.best = { opt:null, val:base.val, gainAI:base.gainAI, gainOpp:base.gainOpp };
+    if (withMeeples){
+      var opts = cgMeepleOptionsAt(typeId, c.rot, c.x, c.y, F, aiIdx);
+      for (var oi = 0; oi < opts.length; oi++){
+        var ev = cgEvalItems(items, opts[oi].root, lv, curMeepAI, curMeepOpp);
+        if (ev.val > c.best.val) c.best = { opt:opts[oi], val:ev.val, gainAI:ev.gainAI, gainOpp:ev.gainOpp };
+      }
+    }
+    c.jval = c.best.val + (lv.noise ? (Math.random() * 2 - 1) * lv.noise : 0);
+  }
+  cands.sort(function(a, b){ return b.jval - a.jval; });
+  var pick;
+  if (lv.topK > 1){
+    var topK = Math.min(lv.topK, cands.length);
+    pick = cands[Math.floor(Math.random() * topK)];
+  } else pick = cands[0];
+  var plan = { x:pick.x, y:pick.y, rot:pick.rot, typeId:typeId, meeple:pick.best.opt, gainAI:pick.best.gainAI, gainOpp:pick.best.gainOpp };
+  plan.summary = cgAiSummary(plan);
+  return plan;
+}
+/* AI 차례 실행: 타일 배치 → 미플 배치(또는 건너뛰기) → 'end'에서 결과 강조·요약 후 「차례 넘기기 ➜」 대기 */
+function aiPlayTurn(){
+  if (!S || S.screen !== 'game' || !isAISeat(S.cur) || !S.current) return;
+  var level = S.aiLevel || 'normal';
+  var typeId = S.current.typeId;
+  var plan = cgAiChoosePlan(typeId, level);
+  if (!plan){
+    S.aiResult = { x:null, y:null, node:null, gainAI:0, gainOpp:0, summary:'AI가 놓을 수 있는 자리가 없어 차례를 넘겨요' };
+    beginTurnEnd();
+    return;
+  }
+  S.rot = plan.rot;
+  placeTile(plan.x, plan.y);
+  if (S.step === 'meeple'){
+    if (plan.meeple && S.opts && S.opts.some(function(o){ return o.node === plan.meeple.node; })) placeMeeple(plan.meeple.node);
+    else skipMeeple();
+  }
+  S.aiResult = { x:plan.x, y:plan.y, rot:plan.rot, kind:plan.meeple ? plan.meeple.kind : null, node:plan.meeple ? plan.meeple.node : null,
+                 gainAI:plan.gainAI, gainOpp:plan.gainOpp, summary:plan.summary, level:level };
+  updateAll();
+  keepView();
+  fitNow();
+  saveGame();
+}
+/* 자가 대전(검증용 — 화면의 게임 UI를 빌려 순수 로직으로 한 판 진행) */
+function cgAiSelfPlay(l0, l1, maxTurns){
+  var sp = { river:prefs.river, farmers:prefs.farmers, vsAI:prefs.vsAI, aiLevel:prefs.aiLevel, n:prefs.n };
+  prefs.vsAI = false; prefs.n = 2;
+  buildGameState(false, l0);
+  S.vsAI = false;
+  drawNext();
+  renderGame();
+  var levels = [l0, l1], turns = 0, guard = 0;
+  while (S.screen === 'game' && guard++ < 300 && turns < (maxTurns || 200)){
+    S.aiLevel = levels[S.cur] || 'normal';
+    if (!S.current) break;
+    var plan = cgAiChoosePlan(S.current.typeId, S.aiLevel);
+    if (plan){
+      S.rot = plan.rot;
+      placeTile(plan.x, plan.y);
+      if (S.step === 'meeple'){
+        if (plan.meeple && S.opts && S.opts.some(function(o){ return o.node === plan.meeple.node; })) placeMeeple(plan.meeple.node);
+        else skipMeeple();
+      }
+    } else skipMeeple();
+    turns++;
+    if (S.screen !== 'game') break;
+    nextTurn();
+  }
+  var out = { levels:[l0, l1], turns:turns, over:S.over, finalEvents:(S.finalEvents || []).slice() };
+  prefs.river = sp.river; prefs.farmers = sp.farmers; prefs.vsAI = sp.vsAI; prefs.aiLevel = sp.aiLevel; prefs.n = sp.n;
+  return out;
 }
 
 /* =========================================================
@@ -1691,12 +1951,34 @@ function injectStyle(){
     '.cg-fx .cg-fx-badge text{font-size:12px;font-weight:900;fill:#3a2500;font-family:inherit;}',
     '.cg-meeple.cg-pick{pointer-events:auto;cursor:pointer;}',
     '.cg-meeple.cg-pick::after{content:"";position:absolute;inset:-7px;border-radius:10px;}',
-    '.cg-meeple.sel{filter:drop-shadow(0 0 2.4px #fff) drop-shadow(0 0 4.4px #f2a100);}'
+    '.cg-meeple.sel{filter:drop-shadow(0 0 2.4px #fff) drop-shadow(0 0 4.4px #f2a100);}',
+    /* ===== v2.8 1인 (vs AI) 설정 + AI 차례 결과·보드 강조 ===== */
+    '.cg-ai-segbtn{min-width:112px;}',
+    '.cg-ai-levels{display:flex;gap:8px;}',
+    '.cg-ai-lvbtn{flex:1 1 0;min-width:0;height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 12px;border-radius:12px;background:#FFFDF8;border:1.5px solid #DECDB1;color:#5A4327;box-shadow:0 2px 0 #D8C5A5;text-align:left;}',
+    '.cg-ai-lvbtn b{font-size:14.5px;font-weight:900;}',
+    '.cg-ai-lvbtn small{font-size:10.5px;font-weight:700;color:#95805F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}',
+    '.cg-ai-lvbtn.on{background:linear-gradient(180deg,#7a5fc0,#5b4a8a);border-color:#443570;color:#fff;box-shadow:0 3px 0 #3a2c60;}',
+    '.cg-ai-lvbtn.on small{color:rgba(255,255,255,.86);}',
+    '.cg-prow-set.cg-prow-ai{background:#F6F1FF;border-color:#D6C8F5;}',
+    '.cg-ai-name{font-size:14px;font-weight:900;color:#3E2E78;white-space:nowrap;flex:0 0 auto;}',
+    '.cg-ai-note{margin-left:auto;font-size:11px;font-weight:700;color:#7C6BA8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}',
+    '.cg-panel .cg-ai{flex:0 0 auto;background:#F3EEFF;border:1.5px solid #B7A2E8;border-radius:14px;padding:6px 9px 7px;box-shadow:0 2px 5px rgba(92,64,30,.08);}',
+    '.cg-panel .cg-ai[hidden]{display:none;}',
+    '.cg-ai-head{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;color:#4B3A80;margin-bottom:2px;}',
+    '.cg-ai-ico{font-size:14px;line-height:1;}',
+    '.cg-ai-lv{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:900;border-radius:999px;padding:1px 8px;background:#5b4a8a;color:#fff;}',
+    '.cg-ai-msg{font-size:12.5px;font-weight:900;color:#2F2358;line-height:1.32;word-break:keep-all;overflow-wrap:anywhere;}',
+    '.cg-tile.ai-hl::before{content:"";position:absolute;inset:1px;border:3px solid #ffd23f;border-radius:4px;box-shadow:0 0 0 1.5px rgba(60,40,0,.55) inset,0 0 0 3px rgba(91,74,138,.6);z-index:7;pointer-events:none;}',
+    '.cg-ai-tag{position:absolute;left:2px;top:1px;z-index:8;font-size:9px;font-weight:900;line-height:1;padding:2px 4px;border-radius:6px;background:rgba(91,74,138,.94);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap;}',
+    '.cg-meeple.ai-new{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #ffd23f) drop-shadow(0 0 8px rgba(255,210,63,.95));z-index:9;}'
   ].join('\n');
   document.head.appendChild(style);
 }
 
 function ensurePrefsColors(){
+  if (prefs.vsAI) prefs.n = 2;   /* v2.8 — 1인 (vs AI) = 사람 1 + AI 1 */
+  if (!CG_AI_LV[prefs.aiLevel]) prefs.aiLevel = 'normal';
   prefs.colors = prefs.colors.slice();
   while (prefs.colors.length < prefs.n){
     for (var i=0;i<COLOR_ORDER.length;i++){
@@ -1803,10 +2085,15 @@ function renderSetup(){
         '<div><div class="cg-logo">카르카손</div>' +
         '<div class="cg-tag">타일을 이어 성 · 길 · 수도원을 완성하고, 미플을 놓아 점수를 얻어요!</div></div>' +
       '</div>' +
-      '<div class="cg-set-row"><div class="cg-set-label">인원수</div><div class="cg-seg" id="cgSetN">' +
-        [2,3,4,5].map(function(n){ return '<button type="button" class="cg-seg-btn' + (n === prefs.n ? ' on' : '') + '" data-n="' + n + '">' + n + '명</button>'; }).join('') +
+      '<div class="cg-set-row"><div class="cg-set-label">인원수</div><div class="cg-seg cg-seg-n" id="cgSetN">' +
+        '<button type="button" class="cg-seg-btn cg-ai-segbtn' + (prefs.vsAI ? ' on' : '') + '" data-ai="1">1인 (vs AI)</button>' +
+        [2,3,4,5].map(function(n){ return '<button type="button" class="cg-seg-btn' + (!prefs.vsAI && n === prefs.n ? ' on' : '') + '" data-n="' + n + '">' + n + '명</button>'; }).join('') +
       '</div></div>' +
       '<div class="cg-set-row"><div class="cg-set-label">플레이어</div><div class="cg-set-players" id="cgSetPlayers"></div></div>' +
+      (prefs.vsAI ? '<div class="cg-set-row cg-set-air"><div class="cg-set-label">AI 난이도</div>' +
+        '<div class="cg-ai-levels" id="cgSetAiLv">' +
+          ['easy','normal','hard'].map(function(k){ var L = CG_AI_LV[k]; return '<button type="button" class="cg-ai-lvbtn' + (prefs.aiLevel === k ? ' on' : '') + '" data-lv="' + k + '" aria-pressed="' + (prefs.aiLevel === k ? 'true' : 'false') + '"><b>' + L.label + '</b><small>' + L.desc + '</small></button>'; }).join('') +
+        '</div></div>' : '') +
       '<div class="cg-set-row"><div class="cg-set-label">확장 규칙</div>' +
         '<div><div class="cg-ext-grid">' +
           '<button type="button" id="cgSetRiver" class="cg-ext-btn' + (prefs.river ? ' on' : '') + '" aria-pressed="' + (prefs.river ? 'true' : 'false') + '">' +
@@ -1828,12 +2115,25 @@ function renderSetup(){
     pbox.innerHTML = '';
     for (var i=0; i<prefs.n; i++){
       var row = document.createElement('div');
-      row.className = 'cg-prow-set';
+      row.className = 'cg-prow-set' + (prefs.vsAI && i === 1 ? ' cg-prow-ai' : '');
       var dot = document.createElement('span');
       dot.className = 'cg-dot';
       dot.style.background = COLORS[prefs.colors[i]].main;
       dot.title = COLORS[prefs.colors[i]].name;
       row.appendChild(dot);
+      if (prefs.vsAI && i === 1){
+        /* v2.8 — AI 자리: 이름 입력·색 고르기 대신 고정 안내 */
+        var aiTag = document.createElement('span');
+        aiTag.className = 'cg-ai-name';
+        aiTag.textContent = '🤖 AI 플레이어 · ' + (CG_AI_LV[prefs.aiLevel] || CG_AI_LV.normal).label;
+        row.appendChild(aiTag);
+        var aiNote = document.createElement('span');
+        aiNote.className = 'cg-ai-note';
+        aiNote.textContent = 'AI가 놓은 타일·미플은 보드에서 강조되고, 「차례 넘기기 ➜」로 내 차례로 넘어가요';
+        row.appendChild(aiNote);
+        pbox.appendChild(row);
+        continue;
+      }
 
       var inp = document.createElement('input');
       inp.type = 'text';
@@ -1885,9 +2185,19 @@ function renderSetup(){
   drawPlayers();
 
   root.querySelector('#cgSetN').addEventListener('click', function(e){
+    var ab = e.target.closest('[data-ai]');
+    if (ab){ prefs.vsAI = true; prefs.n = 2; ensurePrefsColors(); renderSetup(); return; }
     var b = e.target.closest('[data-n]'); if (!b) return;
+    prefs.vsAI = false;
     prefs.n = +b.getAttribute('data-n');
     ensurePrefsColors();
+    renderSetup();
+  });
+  var aiLvWrap = root.querySelector('#cgSetAiLv');
+  if (aiLvWrap) aiLvWrap.addEventListener('click', function(e){
+    var b = e.target.closest('[data-lv]'); if (!b) return;
+    var lv = b.getAttribute('data-lv');
+    if (CG_AI_LV[lv]) prefs.aiLevel = lv;
     renderSetup();
   });
   root.querySelector('#cgSetRiver').addEventListener('click', function(){
@@ -2086,6 +2396,7 @@ function renderGame(){
           '<div class="cg-turn-who"><span class="cg-dot" id="cgTurnDot"></span><span id="cgTurnName">차례</span>' +
             '<button type="button" id="cgUndo" class="cg-undo" disabled>' + HDR_ICONS.undo + '<span id="cgUndoLab">되돌리기</span></button></div>' +
         '</section>' +
+        '<section class="cg-ai" id="cgAiBanner" hidden></section>' +
         '<section class="cg-players" id="cgPlayers"></section>' +
         '<section class="cg-draw" id="cgDraw">' +
           '<div class="cg-draw-head">뽑은 타일 <span class="cg-src" id="cgDrawSrc"></span></div>' +
@@ -2117,6 +2428,7 @@ function renderGame(){
   ui = {
     root: root.querySelector('.cg-root'),
     panel: root.querySelector('#cgPanel'),
+    aiBanner: root.querySelector('#cgAiBanner'),
     boardWrap: root.querySelector('#cgBoardWrap'),
     plane: root.querySelector('#cgPlane'),
     turnDot: root.querySelector('#cgTurnDot'),
@@ -2191,10 +2503,12 @@ function updateBoard(){
   if (!ui.plane) return;
   var html = '';
   var legal = (S.step === 'place' && S.current) ? legalCells(S.current.typeId, S.rot) : [];
+  var aiR = S.aiResult;
   S.board.forEach(function(t, k){
     var p = k.split(','), x = +p[0], y = +p[1];
     var isLast = S.lastPlaced && S.lastPlaced.x === x && S.lastPlaced.y === y;
-    html += '<div class="cg-tile' + (isLast ? ' last' : '') + '" style="left:' + (x * CELL) + 'px;top:' + (y * CELL) + 'px">' + tileSVG(t.typeId, t.rot) + '</div>';
+    var isAI = !!(aiR && aiR.x === x && aiR.y === y);   /* v2.8 — AI가 놓은 타일 강조 */
+    html += '<div class="cg-tile' + (isLast ? ' last' : '') + (isAI ? ' ai-hl' : '') + '" style="left:' + (x * CELL) + 'px;top:' + (y * CELL) + 'px">' + tileSVG(t.typeId, t.rot) + (isAI ? '<span class="cg-ai-tag">🤖 AI</span>' : '') + '</div>';
   });
   if (S.step === 'place' && S.current){
     legal.forEach(function(k){
@@ -2203,7 +2517,10 @@ function updateBoard(){
               tileSVG(S.current.typeId, S.rot) + '</div>';
     });
   }
-  S.meeples.forEach(function(m){ html += meepleHTML(m); });
+  S.meeples.forEach(function(m){
+    var ex = (aiR && aiR.node && m.node === aiR.node) ? { cls: 'ai-new' } : null;   /* v2.8 — AI가 방금 놓은 미플 강조 */
+    html += meepleHTML(m, ex);
+  });
   ui.plane.innerHTML = html;
 }
 
@@ -2294,6 +2611,18 @@ function updatePanel(){
   ui.log.innerHTML = lh;
   var logKey = S.log.length + '|' + (S.log[0] || '');
   if (ui.logKey !== logKey){ ui.logKey = logKey; ui.log.scrollTop = 0; }
+  /* v2.8 — AI 차례 결과 한 줄 요약 배너 (AI가 둔 수 뒤에만 보인다) */
+  if (ui.aiBanner){
+    if (S.aiResult && S.aiResult.summary){
+      var aiv = CG_AI_LV[S.aiLevel] || CG_AI_LV.normal;
+      ui.aiBanner.hidden = false;
+      ui.aiBanner.innerHTML = '<div class="cg-ai-head"><span class="cg-ai-ico" aria-hidden="true">🤖</span><b>AI 차례 결과</b><span class="cg-ai-lv">' + htmlEsc(aiv.label) + '</span></div>' +
+        '<div class="cg-ai-msg">' + htmlEsc(S.aiResult.summary) + '</div>';
+    } else {
+      ui.aiBanner.hidden = true;
+      ui.aiBanner.innerHTML = '';
+    }
+  }
   refreshBar();
 }
 function htmlEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
@@ -2758,6 +3087,11 @@ var MANUAL_HTML = '' +
 '<li><b>미플이 하나도 남지 않았어요.</b> 미플 놓기는 선택이라 그냥 타일만 놓고 넘어가요. 완성된 지형에서 미플이 돌아오면 다시 쓸 수 있어요.</li>' +
 '<li><b>강도·수도승이라는 말이 낯설어요.</b> 도둑·수도사와 같은 역할이에요. 이 설명서는 한국어판 설명서의 말(강도·기사·수도승·농부)을 따라요.</li></ul>' +
 
+'<h2>🤖 1인 (vs AI)</h2><ul>' +
+'<li>설정 화면 인원수에서 <b>1인 (vs AI)</b>를 고르면 사람 1명과 AI 1명이 2명 규칙으로 겨루어요. AI 난이도는 <b>쉬움 · 보통 · 어려움</b> 중 고를 수 있어요.</li>' +
+'<li>AI가 타일과 미플을 놓으면 보드에 <b>금색 테두리와 🤖 AI 표시</b>로 강조되고, 오른쪽에 한 줄 요약이 보여요. 확인한 뒤 <b>「차례 넘기기 ➜」</b>를 누르면 내 차례가 돼요.</li>' +
+'<li>AI는 기기 안에서만 도는 오프라인 규칙 판단이라 인터넷 연결이 필요 없어요.</li></ul>' +
+
 '<h2>📱 이 앱 사용법</h2><ul>' +
 '<li><b>타일 옮기기</b>: 게임판을 손가락으로 끌면(드래그) 판이 움직여요. 두 손가락으로 벌리면(핀치) 확대·축소, 오른쪽 아래 <b>＋ － ⤢</b> 버튼으로도 조절할 수 있어요.</li>' +
 '<li><b>회전</b>: 오른쪽 「뽑은 타일」 옆의 회전 버튼을 누를 때마다 타일이 90°씩 돌아가요. 반짝이는 칸을 누르면 그 자리에 타일이 놓여요.</li>' +
@@ -2822,6 +3156,12 @@ window.BG_GAMES.carcassonne = {
     nextTurn: nextTurn,
     startGame: startGame,
     prefs: prefs,
+    /* v2.8 — AI 검증용 */
+    AI_LV: CG_AI_LV,
+    aiChoosePlan: cgAiChoosePlan,
+    aiPlayTurn: aiPlayTurn,
+    aiSelfPlay: cgAiSelfPlay,
+    buildGameState: buildGameState,
     setBoard: function(cells, deck){ // [{x,y,typeId,rot}]
       S = { screen:'game', riverOn:false, farmersOn:true };
       history = [];

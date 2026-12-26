@@ -46,6 +46,13 @@
   };
 
   var PLAYER_COLORS = ['#C8553D', '#3E78B2', '#D99A24', '#4F8A5B'];
+  /* v2.8 — 측면 패널 테두리 바깥 은은한 색 링(--pcolsoft)용: 플레이어 색 hex → rgba */
+  function csSoft(hex, a) {
+    var m = /^#([0-9a-fA-F]{6})$/.exec(String(hex || ''));
+    if (!m) return 'rgba(62,134,99,' + (a == null ? .18 : a) + ')';
+    var v = parseInt(m[1], 16);
+    return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + (a == null ? .18 : a) + ')';
+  }
   var DEFAULT_NAMES = ['플레이어 1', '플레이어 2', '플레이어 3', '플레이어 4'];
 
   /* ---------- 동물 점수 카드 규칙(실물 카드 기준 · 단위: 쌍·무리·마리·종류·줄·점) ---------- */
@@ -2170,7 +2177,7 @@
     var bigPick = g.step === 'tile' && !!g.sel;
 
     var hasBanner = isSolo || (g.step === 'select' && (!!supply || !!lockMsg));
-    var side = '<aside class="cs-side" style="--pcol:' + p.color + '">' +
+    var side = '<aside class="cs-side" style="--pcol:' + p.color + ';--pcolsoft:' + csSoft(p.color, .18) + '">' +
       '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : supply4Lock ? '같은 토큰 4개 — 먼저 4개 교체' : g.step === 'select' ? (isSolo ? '4쌍 중 1쌍 · 맨 아래(덱에서 가장 먼 쪽)' : '4쌍 중 1쌍을 고르세요') : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 넘기기만 남음') + '</span></div>' +
       soloNote + supply + lockMsg +
       '<div class="cs-pairs' + (bigPick ? ' tilepick' : '') + (supply4Lock ? ' locked' : '') + (hasBanner ? ' tight' : '') + '">' + pairHTML + '</div>' +
@@ -3188,7 +3195,7 @@
     '.cs-notice.gold{background:#FBF0D3;border-color:#E2C376;color:#6E4E12;}' +
     '.cs-notice.warn{background:#FBE7E1;border-color:#E4B5A8;color:#96402F;}' +
     '.cs-hint{left:10px;bottom:10px;padding:4px 9px;border-radius:999px;background:rgba(255,253,247,.9);border:1px solid #D9D1BD;font-size:10.5px;font-weight:700;color:#53675B;z-index:4;max-width:64%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.cs-side{background:#FFFDF7;border:1.5px solid #E3DCC9;border-radius:16px;padding:9px 11px 9px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:hidden;box-shadow:0 2px 0 rgba(70,60,30,.04);}' +
+    '.cs-side{background:#FFFDF7;border:2.5px solid var(--pcol,#3E8663);border-radius:16px;padding:9px 11px 9px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:hidden;box-shadow:0 0 0 2px var(--pcolsoft,rgba(62,134,99,.18));}' +
     '.cs-side-h{display:flex;align-items:baseline;gap:6px;flex:none;}' +
     '.cs-side-h b{font-size:15px;font-weight:800;color:#2B4436;}' +
     '.cs-side-h span{font-size:11.5px;color:#73857A;font-weight:600;}' +
@@ -3538,7 +3545,7 @@
     '.cs-fbs-an b{color:#245A3F;}' +
     '.cs-fbs-more{display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#7B8B80;}' +
     '.cs-fbs-more b{color:#2B4436;font-weight:800;}' +
-    '.cs-side{border:2.5px solid var(--pcol,#3E8663);}' +
+    '.cs-side{border:2.5px solid var(--pcol,#3E8663);box-shadow:0 0 0 2px var(--pcolsoft,rgba(62,134,99,.18));}' +
     '.cs-side-help{display:none;}' +
     '.cs-pairs{gap:5px;}' +
     '.cs-pair{min-height:0;max-height:none;gap:6px;padding:0 7px 0 5px;}' +

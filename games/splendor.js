@@ -847,6 +847,27 @@
 .sp-hbtn.home{font-weight:800;padding:0 14px;border:1.5px solid #D9D1BD;}
 .sp-hbtn.gold{background:#F6E3B4;border-color:#D9B25C;color:#6A4B10;}
 .sp-hbtn:active{transform:translateY(1px);box-shadow:none;}
+
+/* ═══════════════════════════════════════════════════════════════════
+   v2.8 — 1인 (vs AI) · AI 차례 결과 강조 + 한 줄 요약
+   ═══════════════════════════════════════════════════════════════════ */
+.sp-cntbtn.sp-aicnt{padding-left:8px;padding-right:8px;}
+.sp-cntbtn.sp-aicnt b{font-size:13.5px;}
+.sp-airow .ai-ndot{display:inline-flex;align-items:center;justify-content:center;flex:none;width:19px;height:19px;border-radius:50%;background:var(--pcol,#5b4a8a);font-size:11px;line-height:1;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(91,74,138,.35);}
+.sp-airow .sp-ainame{flex:1 1 auto;min-width:0;font-size:15px;font-weight:900;color:#2D2A4A;white-space:nowrap;}
+.sp-aidiff .sp-chip{width:96px;}
+.sp-aicnt.on b{color:#7A5510;}
+.sp-pile.ai-hl{border-color:#6b4ba8;background:#F3ECFF;box-shadow:0 0 0 3px #C8B4F0 inset,0 0 10px rgba(107,75,168,.45);}
+.sp-pile .aipick{position:absolute;top:-5px;left:-2px;background:#5b4a8a;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:1px 6px;box-shadow:0 2px 4px rgba(0,0,0,.25);}
+.sp-card.ai-took{border:4px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 12px rgba(107,75,168,.55),0 3px 0 rgba(20,30,60,.2);}
+.sp-card .aitake{position:absolute;top:3px;left:50%;transform:translateX(-50%);background:#5b4a8a;color:#fff;font-size:10px;font-weight:900;padding:1px 8px;border-radius:999px;box-shadow:0 2px 4px rgba(0,0,0,.28);white-space:nowrap;}
+.sp-resc.ai-new{border:3px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 12px rgba(107,75,168,.55),0 2px 0 rgba(120,80,30,.16);}
+.own-card.ai-new{border:2px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 10px rgba(107,75,168,.6);}
+.sp-noble.ai-hl{box-shadow:0 0 0 3px #cfc0f5,0 0 12px rgba(107,75,168,.6);}
+.bg-sp-bar.ai-bar{background:#F3EDFF;border-color:#B7A2E8;box-shadow:0 2px 0 #A48FDD;}
+.bg-sp-bar.ai-bar .who{color:#4B3A80;}
+.bg-sp-bar.ai-bar .msg{color:#4B3A80;white-space:normal;line-height:1.22;font-size:12.5px;font-weight:900;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.bg-sp-bar.ai-bar .sp-btn.primary{background:linear-gradient(180deg,#7a5fc0,#5b4a8a);border-color:#443570;}
 `;
 
   function injectCss() {
@@ -908,6 +929,9 @@
     if (s.paletteP === undefined) s.paletteP = null;
     if (s.first === undefined || s.first === null) s.first = 0; /* v2.4 — 선 플레이어 인덱스 */
     if (s.endNotice === undefined) s.endNotice = null; /* v2.6 — 15점 달성 알림 팝업(1회성) */
+    if (s.vsAI === undefined) s.vsAI = false; /* v2.8 — 1인 (vs AI) 모드 */
+    if (!s.aiLevel) s.aiLevel = 'normal';      /* v2.8 — AI 난이도 easy·normal·hard */
+    if (s.aiResult === undefined) s.aiResult = null; /* v2.8 — AI가 둔 수 결과(강조·요약) */
     return s;
   }
 
@@ -922,14 +946,13 @@
       players: [], bank: null, decks: null, open: null, nobles: [], nobleOwner: {}, cur: 0,
       stage: 'action', pending: null, sel: null, msg: null, toastMsg: null,
       endTrigger: null, endNotice: null, nobleChoices: null, visit: null, visitReturn: null, viewP: null, rank: null, turn: 1, overDismissed: false,
+      vsAI: false, aiLevel: 'normal', aiResult: null,
       history: []
     };
   }
 
-  function startGame(n, names, seed) {
-    var rnd = makeRng(seed || (Date.now() % 2147483647));
-    var preRules = [0, 1, 2, 3].map(function (i) { return normRules(S && S.playerRules && S.playerRules[i] ? S.playerRules[i] : (S && S.players && S.players[i] && S.players[i].rules) ? S.players[i].rules : S && S.rules); });
-    var preColors = [0, 1, 2, 3].map(function (i) { return setupColorAt(i); });
+  /* v2.8 — 게임 상태 생성(화면에 그리지 않는 순수 로직). n = 실제 플레이어 수(1인 vs AI면 2명 규칙). */
+  function buildPlayState(n, names, seed, preRules, preColors, rnd, vsAI, aiLevel) {
     var decks = { 1: [], 2: [], 3: [] };
     Object.keys(CARDS).forEach(function (id) { decks[CARDS[id].lvl].push(id); });
     [1, 2, 3].forEach(function (l) { shuffle(decks[l], rnd); });
@@ -948,19 +971,38 @@
         cards: [], reserved: [], nobles: []
       });
     }
-    S = blankState();
-    S.rules = preRules[0];
-    S.playerRules = preRules; S.colors = preColors; S.paletteP = null;
-    S.screen = 'play';
-    S.n = n; S.names = S.names.map(function (x, i) { return (names && names[i]) || x; });
-    S.first = 0; /* v2.4 — 선 플레이어 */
+    var st = blankState();
+    st.rules = preRules[0];
+    st.playerRules = preRules; st.colors = preColors; st.paletteP = null;
+    st.screen = 'play';
+    st.n = n; st.names = names.slice();
+    st.first = 0; /* v2.4 — 선 플레이어 */
+    st.seed = seed || 0;
+    st.players = players; st.bank = bank; st.decks = decks; st.open = open; st.nobles = nobles;
+    st.cur = 0; st.stage = 'action'; st.turn = 1;
+    st.vsAI = !!vsAI; st.aiLevel = aiLevel || 'normal'; st.aiResult = null;
+    st.msg = '보석을 받거나 카드를 예약/구매하세요';
+    return st;
+  }
+
+  function startGame(n, names, seed) {
+    var vsAI = (n === 1);            /* v2.8: 설정의 「1인 (vs AI)」 → 사람 1 + AI 1 (2명 규칙) */
+    var N = vsAI ? 2 : n;
+    var seedV = seed || (Date.now() % 2147483647);
+    var rnd = makeRng(seedV);
+    var preRules = [0, 1, 2, 3].map(function (i) { return normRules(S && S.playerRules && S.playerRules[i] ? S.playerRules[i] : (S && S.players && S.players[i] && S.players[i].rules) ? S.players[i].rules : S && S.rules); });
+    var preColors = [0, 1, 2, 3].map(function (i) { return setupColorAt(i); });
+    var level = AI_LV[S && S.aiLevel] ? S.aiLevel : 'normal';
+    if (vsAI) preRules[1] = defaultRules();
+    var nm = [];
+    for (var ni = 0; ni < N; ni++) {
+      if (vsAI && ni === 1) nm.push('AI · ' + AI_LV[level].label);
+      else nm.push((names && names[ni]) || '');
+    }
+    S = buildPlayState(N, nm, seedV, preRules, preColors, rnd, vsAI, level);
     helperOpen = false;
     preloadNobleArt();
     preloadCardArt();
-    S.seed = seed || 0;
-    S.players = players; S.bank = bank; S.decks = decks; S.open = open; S.nobles = nobles;
-    S.cur = 0; S.stage = 'action'; S.turn = 1;
-    S.msg = '보석을 받거나 카드를 예약/구매하세요';
     save();
     render();
   }
@@ -1251,9 +1293,10 @@
       save(); render();
       return;
     }
-    S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.nobleChoices = null; S.overDismissed = false; S.viewP = null; S.visit = null; S.visitReturn = null; S.endNotice = null;
+    S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.nobleChoices = null; S.overDismissed = false; S.viewP = null; S.visit = null; S.visitReturn = null; S.endNotice = null; S.aiResult = null;
     S.turn++;
     S.msg = '행동 하나를 선택하세요 — 보석 받기 / 카드 예약 / 카드 구매';
+    if (isAISeat(S.cur)) { aiPlayTurn(); return; }   /* v2.8 — AI 차례는 자동으로 두고 결과를 보여 준 뒤 대기 */
     save(); render();
   }
 
@@ -1353,7 +1396,9 @@
   function helperOwnerIdx() {
     if (!S) return 0;
     if (S.stage === 'over' && S.viewP != null) return S.viewP;
-    return S.cur || 0;
+    var c = S.cur || 0;
+    if (isAISeat(c)) return 0;   /* v2.8 — AI 차례에는 사람 도우미 설정을 보여 준다 */
+    return c;
   }
   function helperHeaderHtml() {
     var oi = helperOwnerIdx();
@@ -1376,6 +1421,7 @@
     var cols = RULE_DEFS.map(function (o) { return '<span class="hcl">' + o.label + '</span>'; }).join('');
     var rows = '';
     for (var i = 0; i < n; i++) {
+      if (isAISeat(i)) continue;   /* v2.8 — AI 줄은 도우미 설정 대상이 아니다 */
       var pl = S.players[i], r = playPlayerRules(i), col = playerColor(i);
       var chips = RULE_DEFS.map(function (o) {
         var on = r[o.k] !== false;
@@ -1472,17 +1518,43 @@
     return lab + btns;
   }
 
+  /* v2.8 — 1인 (vs AI) 난이도 선택 줄 */
+  function aiSetupRowHtml() {
+    var lv = (S.aiLevel && AI_LV[S.aiLevel]) ? S.aiLevel : 'normal';
+    var defs = [
+      { k: 'easy', label: '쉬움', desc: '가끔 실수해요 · 처음 해 보는 사람용', col: '#2F8548', soft: '#EAF6EC' },
+      { k: 'normal', label: '보통', desc: '보너스 할인 · 점수 흐름을 충실히 챙겨요', col: '#B7760A', soft: '#FFF4DC' },
+      { k: 'hard', label: '어려움', desc: '상대 견제 · 최소 턴으로 승점을 노려요', col: '#B1502A', soft: '#FFE4DA' }
+    ];
+    var chips = defs.map(function (o) {
+      var on = (lv === o.k);
+      return '<button type="button" class="sp-chip sp-aichip' + (on ? ' on' : '') + '" data-act="aiLevel" data-lv="' + o.k + '" aria-pressed="' + on + '" style="--oc:' + o.col + ';--os:' + (on ? o.soft : '#FBF7EF') + ';--cink:#fff" title="' + esc('AI 난이도 ' + o.label + ' — ' + o.desc) + '">' +
+        '<span class="cico">' + (on ? '✓' : '·') + '</span><span class="clab">' + o.label + '</span><span class="cst">' + (on ? '선택' : '') + '</span></button>';
+    }).join('');
+    var cur = defs.filter(function (o) { return o.k === lv; })[0] || defs[1];
+    return '<div class="sp-prow sp-airow" data-p="ai" style="--pcol:' + cur.col + ';--psoft:' + hexToRgba(cur.col, .10) + '">' +
+      '<div class="sp-pname">' +
+        '<div class="sp-name-line"><span class="ndot ai-ndot" aria-hidden="true">🤖</span>' +
+          '<span class="sp-ainame">AI 플레이어</span><span class="tag">자동</span></div>' +
+        '<div class="sp-status s-mid">난이도 ' + cur.label + ' — ' + cur.desc + '</div>' +
+      '</div>' +
+      '<div class="sp-chips sp-aidiff">' + chips + '</div></div>';
+  }
+
   function renderSetup() {
     var saved = loadSaved();
     var n = S.n;
     if (!S.playerRules) S.playerRules = [defaultRules(), defaultRules(), defaultRules(), defaultRules()];
     if (!S.colors) S.colors = PLAYER_PALETTE.slice(0, 4);
-    var cntBtns = [2, 3, 4].map(function (k) {
+    /* v2.8 — 1인 (vs AI) 추가: n === 1 이면 사람 1 + AI 1(2명 규칙)으로 시작 */
+    var cntBtns = '<button class="sp-cntbtn sp-aicnt' + (n === 1 ? ' on' : '') + '" data-act="setN" data-n="1"><b>1인 (vs AI)</b><small>AI 난이도 선택 · 보석 각 4개 · 귀족 3장</small></button>' +
+      [2, 3, 4].map(function (k) {
       return '<button class="sp-cntbtn' + (n === k ? ' on' : '') + '" data-act="setN" data-n="' + k + '"><b>' + k + '명</b><small>보석 각 ' +
         (k === 2 ? 4 : k === 3 ? 5 : 7) + '개 · 귀족 ' + (k === 2 ? 3 : k === 3 ? 4 : 5) + '장</small></button>';
     }).join('');
     var rows = '';
     for (var i = 0; i < n; i++) rows += setupRowHtml(i);
+    if (n === 1) rows += aiSetupRowHtml();
     var nprev = NOBLES.map(function (nn, k) {
       return '<div class="sp-nprev">' + nobleMedallion(k, 32) +
         '<div class="nreq">' + GEMS.filter(function (c) { return nn.req[c] > 0; }).map(function (c) {
@@ -1494,7 +1566,7 @@
       '<div class="sp-setup">' +
         '<div class="sp-topcard">' +
           '<div class="sp-cntwrap"><span class="sp-cntlab"><i>1</i>인원</span><div class="sp-cntbtns">' + cntBtns + '</div></div>' +
-          '<span class="sp-topmeta">Splendor · 2~4명 · 15점 · 약 30분</span>' +
+          '<span class="sp-topmeta">Splendor · 1인(vs AI)~4명 · 15점 · 약 30분</span>' +
         '</div>' +
         '<div class="sp-mainrow">' +
           '<section class="sp-maincard">' +
@@ -1532,12 +1604,13 @@
     return h;
   }
 
-  function cardHtml(card, cls, extraAttr) {
+  function cardHtml(card, cls, extraAttr, badge) {
     if (!card) return '<button class="sp-card empty" disabled aria-label="빈 자리"></button>';
     var aff = (cls || '').indexOf('affordable') >= 0;
     var h = '<button class="sp-card ' + (cls || '') + '" ' + (extraAttr || '') + '>' +
       '<img class="card-art" src="' + cardArtUrl(card) + '" alt="" decoding="sync" draggable="false">' +
       (aff ? '<span class="canbuy">구매 가능</span>' : '') +
+      (badge ? '<span class="aitake">' + badge + '</span>' : '') +
       '<div class="ctop">' +
       '<span class="cpts' + (card.pv === 1 ? ' d1' : '') + '">' + (card.pv > 0 ? card.pv : '') + '</span>' +
       '<span class="cgem-top">' + gemFacetSvg(card.bonus, 30) + '</span></div>' +
@@ -1559,7 +1632,8 @@
         return '<span>' + n.req[c] + gemFacetSvg(c, 16) + '</span>';
       }).join('') + '</div></div>';
     if (owner != null) {
-      return '<div class="sp-noble visited" data-noble="' + nid + '" data-noble-owner="' + owner + '" title="' + esc(S.players[owner].name) + ' 방문 완료">' + inner +
+      var aiNl = (S.stage === 'aiWait' && S.aiResult && S.aiResult.nobleId === nid) ? ' ai-hl' : '';
+      return '<div class="sp-noble visited' + aiNl + '" data-noble="' + nid + '" data-noble-owner="' + owner + '" title="' + esc(S.players[owner].name) + ' 방문 완료">' + inner +
         '<span class="nwho" style="background:' + playerColor(owner) + '">방문 · ' + esc(S.players[owner].name) + '</span></div>';
     }
     if (!autoN) {
@@ -1603,7 +1677,10 @@
           var cpay = canPay(p, card);
           if (cpay.ok && cpay.gold === 0 && pr.showAfford !== false) cls += ' affordable';
         }
-        h += cardHtml(card, cls, 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"');
+        /* v2.8 — AI가 방금 이 자리에서 카드를 가져갔음을 강조 (다음 카드가 새로 놓인 자리) */
+        var aiTook = !!(S.stage === 'aiWait' && S.aiResult && S.aiResult.type === 'buy' && S.aiResult.where === 'open' && S.aiResult.tier === lvl && S.aiResult.idx === i);
+        if (aiTook && card) cls += ' ai-took';
+        h += cardHtml(card, cls, 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"', aiTook ? '🤖 AI 구매' : '');
       }
       h += '</div>';
     });
@@ -1614,8 +1691,15 @@
     ['white', 'blue', 'green', 'red', 'black', 'gold'].forEach(function (c) {
       var pk = S.pending && S.pending.picks[c] ? S.pending.picks[c] : 0;
       var dis = (S.stage !== 'action') || S.bank[c] <= 0;
-      h += '<button class="sp-pile' + (pk ? ' on' : '') + (c === 'gold' ? ' gold' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + '>' +
+      /* v2.8 — AI가 받아 간 보석 칸 강조 */
+      var aiPk = 0;
+      if (S.stage === 'aiWait' && S.aiResult) {
+        if (S.aiResult.type === 'take' && S.aiResult.picks && S.aiResult.picks[c]) aiPk = S.aiResult.picks[c];
+        else if (c === 'gold' && S.aiResult.gotGold) aiPk = 1;
+      }
+      h += '<button class="sp-pile' + (pk ? ' on' : '') + (c === 'gold' ? ' gold' : '') + (aiPk ? ' ai-hl' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + '>' +
         (pk ? '<span class="pick">' + pk + '</span>' : '') +
+        (aiPk ? '<span class="aipick">+' + aiPk + '</span>' : '') +
         gemFacetSvg(c, 30) + '<span class="pname">' + GEM_KO[c] + '</span><span class="pcnt">' + S.bank[c] + '</span></button>';
     });
     h += '</div>';
@@ -1680,15 +1764,17 @@
     h += '</div><div class="me-tot">👑 ' + vp.nobles.length + '</div></div>';
 
     /* 내 개발 카드 — 보석별 5열 나란히, 카드 상단 띠가 보이게 세로로 쌓기 (확대) */
-    h += '<div class="me-owned"><div class="me-sec">' + (viewIdx === S.cur ? '내' : esc(vp.name) + '의') + ' 개발 카드 <b>' + vp.cards.length + '장</b><small>점수 ' + sc + '점</small>' +
+    h += '<div class="me-owned"><div class="me-sec">' + (isAISeat(viewIdx) ? esc(vp.name) + '의' : (viewIdx === S.cur ? '내' : esc(vp.name) + '의')) + ' 개발 카드 <b>' + vp.cards.length + '장</b><small>점수 ' + sc + '점</small>' +
       (isOver && S.n > 1 ? '<small style="margin-left:auto;color:#3E8663;font-weight:800">다른 플레이어를 누르면 카드 상황 전환</small>' : '') + '</div><div class="own-cols">';
     GEMS.forEach(function (c) {
-      var list = vp.cards.filter(function (id) { return CARDS[id].bonus === c; }).sort(function (a, b) { return CARDS[b].pv - CARDS[a].pv || CARDS[a].lvl - CARDS[b].lvl; });
+      /* v2.8(추가 지시) — 각 보석 열 정렬은 획득한 순서 그대로: 먼저 얻은 카드가 위, 새로 얻은 카드가 아래로 쌓인다 */
+      var list = vp.cards.filter(function (id) { return CARDS[id].bonus === c; });
       var cardsH = '';
       if (!list.length) cardsH = '<span class="own-col-empty">—</span>';
       else list.forEach(function (id) {
         var cd = CARDS[id];
-        cardsH += '<span class="own-card" data-card="' + id + '" title="' + cd.lvl + '단계 · ' + GEM_KO[c] + ' 보너스' + (cd.pv ? ' · ' + cd.pv + '점' : '') + '">' +
+        var aiNewCard = !!(S.stage === 'aiWait' && S.aiResult && S.aiResult.type === 'buy' && S.aiResult.cardId === id);
+        cardsH += '<span class="own-card' + (aiNewCard ? ' ai-new' : '') + '" data-card="' + id + '" title="' + cd.lvl + '단계 · ' + GEM_KO[c] + ' 보너스' + (cd.pv ? ' · ' + cd.pv + '점' : '') + '">' +
           '<img class="oc-art" src="' + cardArtUrl(cd) + '" alt="" decoding="sync" draggable="false"><span class="oc-shade"></span>' +
           '<span class="oc-pts">' + (cd.pv > 0 ? cd.pv : '·') + '</span><span class="oc-gem">' + gemFacetSvg(c, 15) + '</span><span class="oc-lvl">' + cd.lvl + '단계</span></span>';
       });
@@ -1707,6 +1793,7 @@
       var rcls = '';
       if (rpay && rpay.ok && rpay.gold === 0 && pr.showAfford !== false) rcls = ' aff';
       var canBuy = !!rcls;
+      if (S.stage === 'aiWait' && S.aiResult && (S.aiResult.type === 'reserve' || S.aiResult.type === 'reserveDeck') && S.aiResult.resIdx === ri) rcls += ' ai-new';
       h += '<button class="sp-resc' + (isSel ? ' sel' : '') + rcls + '" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '">' +
         '<img class="card-art" src="' + cardArtUrl(cd) + '" alt="" decoding="sync" draggable="false">' +
         (canBuy ? '<span class="canbuy">구매 가능</span>' : '') +
@@ -1733,11 +1820,16 @@
   function renderBar(p) {
     var bIdx = (S.stage === 'over' && S.viewP != null) ? S.viewP : S.cur;
     var bvp = S.players[bIdx];
-    var h = '<div class="bg-sp-bar">';
-    h += '<div class="who"><span class="wdot" style="background:' + playerColor(bIdx) + '"></span>' + esc(bvp.name) + (S.stage === 'over' && S.viewP != null ? ' 상황 보기' : ' 차례') + '</div>';
+    var isAIWait = (S.stage === 'aiWait');
+    var h = '<div class="bg-sp-bar' + (isAIWait ? ' ai-bar' : '') + '">';
+    h += '<div class="who"><span class="wdot" style="background:' + playerColor(bIdx) + '"></span>' + esc(bvp.name) + (S.stage === 'over' && S.viewP != null ? ' 상황 보기' : (isAIWait ? ' 차례 결과' : ' 차례')) + '</div>';
     var msg = '', btns = '';
     var have = totalTokens(p);
-    if (S.stage === 'action') {
+    if (S.stage === 'aiWait') {
+      /* v2.8 — AI가 둔 수의 한 줄 요약. 「내 차례 시작 ➜」를 눌러야 사람 차례로 넘어간다 */
+      msg = (S.aiResult && S.aiResult.summary) ? S.aiResult.summary : (S.msg || 'AI 차례');
+      btns += '<button class="sp-btn primary" data-act="aiDone">내 차례 시작 ➜</button>';
+    } else if (S.stage === 'action') {
       if (S.pending) {
         var colors = GEMS.filter(function (c) { return (S.pending.picks[c] || 0) > 0; });
         var tot = pendingTotal();
@@ -1801,7 +1893,7 @@
       msg = S.overDismissed ? '게임 종료! — 다른 플레이어를 누르면 그 플레이어의 카드 상황을 볼 수 있어요' : '게임 종료! — 오른쪽 위 🔄 새 게임으로 다시 시작할 수 있어요';
       if (S.overDismissed) btns += '<button class="sp-btn" data-act="showOver">🏆 최종 순위 보기</button>';
     }
-    if (S.stage !== 'over') btns += '<button class="sp-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>';
+    if (S.stage !== 'over' && S.stage !== 'aiWait') btns += '<button class="sp-btn small" data-act="undo"' + (S.history.length ? '' : ' disabled') + '>↩ 되돌리기</button>';
     h += '<div class="msg">' + esc(msg) + '</div><div class="btns">' + btns + '</div>';
     h += '</div>';
     return h;
@@ -1880,6 +1972,387 @@
     return h;
   }
 
+  /* ══════════════════════════════════════════════════════════════════
+     v2.8 — 오프라인 AI (순수 JS 휴리스틱 · 외부 호출 0)
+     - 설정 「1인 (vs AI)」 → 사람(0번) + AI(1번), AI 난이도 easy·normal·hard
+     - AI 차례: 보석 받기(10개 초과 반납 포함) · 카드 구매 · 예약(황금) · 귀족 방문을
+       모두 규칙대로 수행하고, 보드에 강조 + 한 줄 요약 후 「내 차례 시작 ➜」 대기
+     - 쉬움: 규칙상 합리적인 상위 후보(topK)에서 랜덤 · 보통: 표준 휴리스틱 ·
+       어려움: 상대 견제(예약·구매 선점·보석 묶기) + 최소 턴 승점 최적화(후반 승점 가중)
+     ══════════════════════════════════════════════════════════════════ */
+  var AI_LV = {
+    easy:   { key: 'easy',   label: '쉬움',   desc: '가끔 실수해요 · 처음 해 보는 사람용',   pointW: 100, bonusW: 34, goldW: 10, denyBuy: 0,    denyRes: 0,    potW: 0.07, resW: 0.09, deckW: 0.035, noblePW: 0.4, topK: 5, noise: 95, winB: 350 },
+    normal: { key: 'normal', label: '보통',   desc: '보너스 할인 · 점수 흐름을 충실히 챙겨요', pointW: 100, bonusW: 36, goldW: 16, denyBuy: 0.12, denyRes: 0.2,  potW: 0.11, resW: 0.125, deckW: 0.04, noblePW: 1.0, topK: 1, noise: 0,  winB: 650 },
+    hard:   { key: 'hard',   label: '어려움', desc: '상대 견제 · 최소 턴으로 승점을 노려요',   pointW: 100, bonusW: 30, goldW: 16, denyBuy: 0.2,  denyRes: 0.3,  potW: 0.14, resW: 0.16,  deckW: 0.04, noblePW: 1.6, topK: 1, noise: 0,  winB: 1000 }
+  };
+  function isAISeat(i) { return !!(S && S.vsAI && i === 1); }
+  function aiTokCopy(t) { return { white: t.white, blue: t.blue, green: t.green, red: t.red, black: t.black, gold: t.gold }; }
+  function aiTokTotal(t) { var s = 0; ['white', 'blue', 'green', 'red', 'black', 'gold'].forEach(function (c) { s += t[c] || 0; }); return s; }
+  function aiBonusOfCards(cards) { var b = { white: 0, blue: 0, green: 0, red: 0, black: 0 }; cards.forEach(function (id) { if (CARDS[id]) b[CARDS[id].bonus]++; }); return b; }
+  /* 이 카드를 지금 사려면 보석이 몇 개 부족한가 (황금은 아무 색 대신) */
+  function aiShortfall(card, bonus, tok) {
+    var short = 0;
+    GEMS.forEach(function (c) { var need = Math.max(0, card.cost[c] - bonus[c]); if ((tok[c] || 0) < need) short += need - tok[c]; });
+    return Math.max(0, short - (tok.gold || 0));
+  }
+
+  function aiBuildCtx(seat) {
+    var lv = AI_LV[S.aiLevel] || AI_LV.normal;
+    var p = S.players[seat];
+    var openCards = [], reserved = [];
+    [1, 2, 3].forEach(function (l) { for (var i = 0; i < 4; i++) { var id = S.open[l][i]; if (id && CARDS[id]) openCards.push({ tier: l, idx: i, id: id, card: CARDS[id] }); } });
+    p.reserved.forEach(function (id, i) { if (CARDS[id]) reserved.push({ idx: i, id: id, card: CARDS[id] }); });
+    /* 보석 색 수요: 공개 카드·내 예약 카드 비용 + 미방문 귀족 요구 */
+    var demand = { white: 0, blue: 0, green: 0, red: 0, black: 0 };
+    function addDemand(card, w) { GEMS.forEach(function (c) { if (card.cost[c] > 0) demand[c] += Math.min(3, card.cost[c]) * w; }); }
+    openCards.forEach(function (o) { addDemand(o.card, 0.55); });
+    reserved.forEach(function (r) { addDemand(r.card, 0.5); });
+    var nobles = unownedNobles();
+    nobles.forEach(function (nid) { var n = nobleById(nid); GEMS.forEach(function (c) { if (n.req[c] > 0) demand[c] += n.req[c] * 0.8; }); });
+    var bw = {};
+    GEMS.forEach(function (c) { bw[c] = lv.bonusW + Math.min(22, 2.0 * demand[c]); });
+    var curBonus = bonusOf(p);
+    var nobleFit = { white: 0, blue: 0, green: 0, red: 0, black: 0 };
+    nobles.forEach(function (nid) {
+      var n = nobleById(nid), tot = 0;
+      GEMS.forEach(function (c) { tot += n.req[c]; });
+      if (!tot) return;
+      GEMS.forEach(function (c) { if (n.req[c] > curBonus[c]) nobleFit[c] += 24 * (n.req[c] - curBonus[c]) / tot; });
+    });
+    function valOf(card) { return card.pv * lv.pointW + bw[card.bonus] + nobleFit[card.bonus]; }
+    /* 귀족 진행 가치: 지금 이 색 카드를 사면 남은 귀족 조건을 한 장 줄인다 → 300/남은 장수 */
+    var nobleGain = { white: 0, blue: 0, green: 0, red: 0, black: 0 };
+    nobles.forEach(function (nid) {
+      var n = nobleById(nid), miss = 0, cols = [];
+      GEMS.forEach(function (c) { var m = Math.max(0, n.req[c] - curBonus[c]); if (m > 0) { miss += m; cols.push(c); } });
+      if (miss > 0) cols.forEach(function (c) { nobleGain[c] += 300 / miss; });
+    });
+    var cardVal = {};
+    openCards.forEach(function (o) { cardVal[o.id] = valOf(o.card); });
+    reserved.forEach(function (r) { cardVal[r.id] = valOf(r.card); });
+    /* 덱 맨 위(뒷면) 카드의 단계별 기대값 — 카드 순서를 몰래 보지 않기 위해 단계 평균만 쓴다 */
+    var tierAvg = {};
+    [1, 2, 3].forEach(function (l) {
+      var ids = Object.keys(CARDS).filter(function (id) { return CARDS[id].lvl === l; });
+      var sum = 0; ids.forEach(function (id) { sum += valOf(CARDS[id]); });
+      tierAvg[l] = ids.length ? sum / ids.length : 0;
+    });
+    var aiScore = scoreOf(p), oppScore = 0;
+    S.players.forEach(function (pl, i) { if (i !== seat) oppScore = Math.max(oppScore, scoreOf(pl)); });
+    var deckLeft = S.decks[1].length + S.decks[2].length + S.decks[3].length;
+    var urgency = (aiScore >= 9 || oppScore >= 10 || deckLeft < 16);
+    return { seat: seat, lv: lv, p: p, openCards: openCards, reserved: reserved, nobles: nobles, bw: bw, cardVal: cardVal, tierAvg: tierAvg,
+             nobleGain: nobleGain, curBonus: curBonus, aiScore: aiScore, oppScore: oppScore, urgency: urgency };
+  }
+
+  /* 결과 상태의 가치: 즉시 점수 + 보너스 엔진 + 다음 카드까지의 거리(잠재력) */
+  function aiSimValue(sim, ctx, removed) {
+    var lv = ctx.lv;
+    var b = aiBonusOfCards(sim.cards);
+    var sc = sim.nobles.length * 3;
+    sim.cards.forEach(function (id) { if (CARDS[id]) sc += CARDS[id].pv; });
+    var E = 0;
+    GEMS.forEach(function (c) { E += b[c] * ctx.bw[c]; });
+    var pot = 0;
+    ctx.openCards.forEach(function (o) {
+      if (removed && removed[o.tier + '-' + o.idx]) return;
+      pot += ctx.cardVal[o.id] * lv.potW * Math.pow(0.62, aiShortfall(o.card, b, sim.tokens));
+    });
+    sim.reserved.forEach(function (id) {
+      if (!CARDS[id]) return;
+      pot += ctx.cardVal[id] * lv.resW * Math.pow(0.62, aiShortfall(CARDS[id], b, sim.tokens));
+    });
+    var v;
+    if (ctx.urgency) v = sc * lv.pointW * 1.12 + E * 0.92 + pot * 0.82;   /* 후반: 엔진보다 승점 전환 */
+    else v = sc * lv.pointW + E + pot;
+    if (sc >= 15 && ctx.aiScore < 15) v += lv.winB;
+    return v;
+  }
+
+  /* 보석 반납 우선순위: 토큰 1개를 버리는 순간의 '실제 쓰임'이 작은 색부터, 황금은 맨 마지막.
+     (보유량이 그 카드의 필요량을 넘으면 남는 토큰이라 가치 0 — 새로 받아서 덜 필요한 색이 먼저 버려진다) */
+  function aiTokenUtility(ctx, bonus, tok) {
+    var u = { white: 0.6, blue: 0.6, green: 0.6, red: 0.6, black: 0.6, gold: 1e9 };
+    function add(card, val, w) {
+      var near = Math.pow(0.62, aiShortfall(card, bonus, tok));
+      GEMS.forEach(function (c) {
+        var need = Math.max(0, card.cost[c] - bonus[c]);
+        if (need > 0 && (tok[c] || 0) > 0 && (tok[c] || 0) <= need) u[c] += val * w * near;
+      });
+    }
+    ctx.openCards.forEach(function (o) { add(o.card, ctx.cardVal[o.id], 1); });
+    ctx.reserved.forEach(function (r) { add(r.card, ctx.cardVal[r.id], 1.1); });
+    return u;
+  }
+  function aiTrimTokens(tok, ctx, sim) {
+    var b = aiBonusOfCards(sim.cards);
+    var dropped = {};
+    var over = aiTokTotal(tok) - 10;
+    while (over > 0) {
+      var u = aiTokenUtility(ctx, b, tok);
+      var pick = null, low = Infinity;
+      ['white', 'blue', 'green', 'red', 'black', 'gold'].forEach(function (c) { if ((tok[c] || 0) > 0 && u[c] < low) { low = u[c]; pick = c; } });
+      if (!pick) break;
+      tok[pick]--; dropped[pick] = (dropped[pick] || 0) + 1; over--;
+    }
+    return dropped;
+  }
+
+  /* 조건을 채운 귀족 중 하나 — 어려움은 상대가 더 노리는(남은 조건이 적은) 귀족을 먼저 가져온다 */
+  function aiPickNoble(list, seat) {
+    if (!list.length) return null;
+    var lvKey = (AI_LV[S.aiLevel] || AI_LV.normal).key;
+    if (lvKey !== 'hard' || list.length === 1) return list[0];
+    var opp = null;
+    S.players.forEach(function (pl, i) { if (i !== seat) opp = pl; });
+    var ob = opp ? bonusOf(opp) : null;
+    var best = list[0], bestD = Infinity;
+    list.forEach(function (nid) {
+      var n = nobleById(nid), d = 0;
+      if (ob) GEMS.forEach(function (c) { d += Math.max(0, n.req[c] - ob[c]); });
+      if (d < bestD) { bestD = d; best = nid; }
+    });
+    return best;
+  }
+  function aiQualNobles(sim) {
+    var b = aiBonusOfCards(sim.cards);
+    return unownedNobles().filter(function (nid) {
+      var n = nobleById(nid);
+      for (var i = 0; i < GEMS.length; i++) if (b[GEMS[i]] < n.req[GEMS[i]]) return false;
+      return true;
+    });
+  }
+
+  function aiGenCandidates(ctx) {
+    var p = ctx.p, cands = [];
+    ctx.openCards.forEach(function (o) {
+      var pay = canPay(p, o.card);
+      if (pay.ok) cands.push({ type: 'buy', where: 'open', tier: o.tier, idx: o.idx, id: o.id, card: o.card, pay: pay });
+    });
+    p.reserved.forEach(function (id, idx) {
+      var card = CARDS[id]; if (!card) return;
+      var pay = canPay(p, card);
+      if (pay.ok) cands.push({ type: 'buy', where: 'reserved', idx: idx, id: id, card: card, pay: pay });
+    });
+    if (p.reserved.length < 3) {
+      ctx.openCards.forEach(function (o) { cands.push({ type: 'reserve', where: 'open', tier: o.tier, idx: o.idx, id: o.id, card: o.card }); });
+      [1, 2, 3].forEach(function (t) { if (S.decks[t] && S.decks[t].length) cands.push({ type: 'reserveDeck', tier: t }); });
+    }
+    var avail = GEMS.filter(function (c) { return S.bank[c] >= 1; });
+    var need = Math.min(3, avail.length);
+    if (need >= 1) {
+      (function rec(start, cur) {
+        if (cur.length === need) { var picks = {}; cur.forEach(function (c) { picks[c] = 1; }); cands.push({ type: 'take', picks: picks }); return; }
+        for (var i = start; i < avail.length; i++) { cur.push(avail[i]); rec(i + 1, cur); cur.pop(); }
+      })(0, []);
+    }
+    GEMS.forEach(function (c) { if (S.bank[c] >= 4) { var pk = {}; pk[c] = 2; cands.push({ type: 'take', picks: pk, double: true }); } });
+    return cands;
+  }
+
+  function aiScoreCand(cand, ctx) {
+    var lv = ctx.lv, p = ctx.p, seat = ctx.seat;
+    var sim = { tokens: aiTokCopy(p.tokens), cards: p.cards.slice(), reserved: p.reserved.slice(), nobles: p.nobles.slice() };
+    var removed = {}, extra = 0;
+    var opp = null;
+    S.players.forEach(function (pl, i) { if (i !== seat) opp = pl; });
+    if (cand.type === 'buy') {
+      var pay = cand.pay, card = cand.card;
+      GEMS.forEach(function (c) { sim.tokens[c] -= pay[c]; });
+      sim.tokens.gold -= pay.gold;
+      if (cand.where === 'open') removed[cand.tier + '-' + cand.idx] = 1; else sim.reserved.splice(cand.idx, 1);
+      sim.cards.push(cand.id);
+      extra -= pay.gold * lv.goldW;   /* 황금은 아껴 쓴다 */
+      extra += lv.noblePW * ctx.nobleGain[card.bonus];   /* 귀족 조건에 맞는 보너스 색이면 진행 보너스 */
+      if (opp && lv.denyBuy > 0 && canPay(opp, card).ok) extra += ctx.cardVal[cand.id] * lv.denyBuy;   /* 상대가 살 수 있던 카드 선점 */
+    } else if (cand.type === 'reserve' || cand.type === 'reserveDeck') {
+      if (cand.type === 'reserve') {
+        removed[cand.tier + '-' + cand.idx] = 1;
+        sim.reserved.push(cand.id);
+        if (opp && lv.denyRes > 0 && canPay(opp, cand.card).ok) extra += ctx.cardVal[cand.id] * lv.denyRes;   /* 어려움: 상대 핵심 카드 예약 견제 */
+      }
+      if (S.bank.gold > 0) sim.tokens.gold += 1;
+      extra -= sim.reserved.length * 14;
+    } else if (cand.type === 'take') {
+      GEMS.forEach(function (c) { sim.tokens[c] += (cand.picks[c] || 0); });
+      cand.trimmed = aiTrimTokens(sim.tokens, ctx, sim);
+      if (opp && lv.denyRes > 0) {   /* 어려움: 상대가 노리는 색이 공급처에서 마르면 보너스 */
+        var ob = bonusOf(opp);
+        GEMS.forEach(function (c) {
+          var n = cand.picks[c] || 0;
+          if (n && S.bank[c] - n <= 0) {
+            var need2 = 0;
+            ctx.openCards.concat(ctx.reserved).forEach(function (o) { if (o.card.cost[c] > ob[c]) need2++; });
+            if (need2) extra += 10 * Math.min(need2, 3) * lv.denyRes;
+          }
+        });
+      }
+    }
+    /* 귀족 방문(한 차례 최대 1명) */
+    var qual = aiQualNobles(sim);
+    var nobleId = null;
+    if (qual.length) { nobleId = aiPickNoble(qual, seat); sim.nobles.push(nobleId); }
+    var v = aiSimValue(sim, ctx, removed);
+    if (cand.type === 'reserveDeck') v += ctx.tierAvg[cand.tier] * lv.deckW;
+    v += extra;
+    cand.value = v; cand.nobleId = nobleId;
+  }
+
+  function aiChoosePlan(seat) {
+    var ctx = aiBuildCtx(seat);
+    var cands = aiGenCandidates(ctx);
+    if (!cands.length) return null;
+    cands.forEach(function (c) { aiScoreCand(c, ctx); });
+    var lv = ctx.lv;
+    if (lv.noise > 0) cands.forEach(function (c) { c.value += (Math.random() * 2 - 1) * lv.noise; });
+    cands.sort(function (a, b) { return b.value - a.value; });
+    var topK = Math.min(lv.topK || 1, cands.length);
+    var pick = cands[Math.floor(Math.random() * topK)];
+    pick.ctx = ctx;
+    return pick;
+  }
+
+  /* 10개 한도 반납을 실제 상태에 적용 */
+  function aiForceTrimForReal(p) {
+    var ctx = aiBuildCtx(S.cur);
+    var sim = { cards: p.cards, reserved: p.reserved };
+    var dropped = aiTrimTokens(p.tokens, ctx, sim);
+    for (var c in dropped) { if (dropped[c]) S.bank[c] += dropped[c]; }
+    return dropped;
+  }
+
+  function aiApplyPlan(seat, plan) {
+    var p = S.players[seat];
+    var res = { seat: seat, type: plan.type, picks: null, discarded: null, nobleId: null, scoreGain: 0, pv: 0, cardId: null, bonus: null, where: null, tier: null, idx: null, goldUsed: 0, gotGold: false, resIdx: null };
+    var parts = [];
+    if (plan.type === 'buy') {
+      var card = plan.card;
+      var pay = canPay(p, card);
+      GEMS.forEach(function (c) { p.tokens[c] -= pay[c]; S.bank[c] += pay[c]; });
+      p.tokens.gold -= pay.gold; S.bank.gold += pay.gold;
+      if (plan.where === 'open') S.open[plan.tier][plan.idx] = drawDeck(plan.tier);
+      else p.reserved.splice(plan.idx, 1);
+      p.cards.push(plan.id);
+      res.cardId = plan.id; res.bonus = card.bonus; res.pv = card.pv; res.where = plan.where; res.tier = plan.tier; res.idx = plan.idx; res.goldUsed = pay.gold;
+      res.scoreGain += card.pv;
+      parts.push('AI가 ' + card.lvl + '단계 ' + GEM_KO[card.bonus] + ' 카드를 구매했어요' + (plan.where === 'reserved' ? ' (예약해 둔 카드)' : '') + ' — +' + card.pv + '점' + (pay.gold ? ' · 황금 ' + pay.gold + '개 사용' : ''));
+    } else if (plan.type === 'reserve' || plan.type === 'reserveDeck') {
+      var rid;
+      if (plan.type === 'reserve') { rid = S.open[plan.tier][plan.idx]; S.open[plan.tier][plan.idx] = drawDeck(plan.tier); }
+      else rid = drawDeck(plan.tier);
+      if (rid) {
+        p.reserved.push(rid);
+        res.resIdx = p.reserved.length - 1;
+        res.cardId = rid; res.tier = plan.tier; res.idx = plan.idx;
+        if (S.bank.gold > 0) { S.bank.gold--; p.tokens.gold++; res.gotGold = true; }
+        var rc = CARDS[rid];
+        if (plan.type === 'reserve') parts.push('AI가 ' + rc.lvl + '단계 ' + GEM_KO[rc.bonus] + ' 카드를 예약' + (res.gotGold ? '하고 황금 보석 1개를 받았어요' : '했어요 (황금 소진)'));
+        else parts.push('AI가 ' + plan.tier + '단계 덱 맨 위 카드를 예약' + (res.gotGold ? '하고 황금 보석 1개를 받았어요' : '했어요'));
+      }
+      res.where = plan.type === 'reserve' ? 'open' : 'deck';
+    } else if (plan.type === 'take') {
+      res.picks = {};
+      var names = [];
+      GEMS.forEach(function (c) { var n = plan.picks[c] || 0; if (n) { S.bank[c] -= n; p.tokens[c] += n; res.picks[c] = n; names.push(GEM_KO[c] + (n > 1 ? ' ' + n + '개' : '')); } });
+      if (plan.double) parts.push('AI가 ' + names[0] + ' 2개를 받았어요');
+      else parts.push('AI가 ' + names.join(' · ') + '를 받았어요');
+    }
+    /* 보석 10개 한도 */
+    if (totalTokens(p) > 10) {
+      var dropped = aiForceTrimForReal(p);
+      res.discarded = dropped;
+      var dsum = 0, dnames = [];
+      for (var dc in dropped) { if (dropped[dc]) { dsum += dropped[dc]; dnames.push(GEM_KO[dc] + ' ' + dropped[dc]); } }
+      if (dsum) parts.push('보석 10개 한도에 맞춰 ' + dnames.join(' · ') + ' 반납');
+    }
+    /* 귀족 방문 */
+    if (plan.type === 'buy' || plan.type === 'take' || plan.type === 'reserve' || plan.type === 'reserveDeck') {
+      var qual = unownedNobles().filter(function (nid) { return nobleQual(p, nobleById(nid)); });
+      if (qual.length) {
+        res.nobleId = (plan.nobleId && qual.indexOf(plan.nobleId) >= 0) ? plan.nobleId : aiPickNoble(qual, seat);
+        grantNoble(res.nobleId);
+        res.scoreGain += 3;
+        parts.push('👑 귀족 방문 +3점');
+      }
+    }
+    res.summary = parts.join(' · ');
+    return res;
+  }
+
+  /* AI 차례 실행: 행동 하나 → 결과를 S.aiResult에 담고 aiWait에서 대기 */
+  function aiPlayTurn() {
+    if (!S || S.screen !== 'play' || !isAISeat(S.cur)) return;
+    var seat = S.cur;
+    var plan = aiChoosePlan(seat);
+    var res;
+    if (!plan) {
+      res = { seat: seat, type: 'pass', summary: 'AI가 할 수 있는 행동이 없어 차례를 넘겨요' };
+    } else {
+      res = aiApplyPlan(seat, plan);
+      var p = S.players[seat];
+      if (S.endTrigger === null && scoreOf(p) >= 15) {
+        S.endTrigger = seat;
+        res.endTriggered = true;
+        res.summary += ' · 🏆 15점 달성! 마지막 라운드예요';
+      }
+    }
+    S.aiResult = res;
+    S.stage = 'aiWait';
+    S.sel = null; S.pending = null; S.nobleChoices = null; S.visit = null; S.visitReturn = null; S.endNotice = null;
+    S.msg = res.summary;
+    save(); render();
+  }
+  /* 「내 차례 시작 ➜」 — AI 차례를 닫고 사람 차례로 넘긴다 */
+  function aiConfirm() {
+    if (!S || S.stage !== 'aiWait') return;
+    S.aiResult = null;
+    S.stage = 'end';
+    endTurn();
+  }
+
+  /* 자가 대전(검증용 순수 로직 — 화면 미사용): levels = [0번 난이도, 1번 난이도, ...] */
+  function aiSelfPlay(levels, seed, verbose) {
+    var savedS = S, savedLv = S && S.aiLevel;
+    var n = levels.length;
+    var preRules = [0, 1, 2, 3].map(function () { return defaultRules(); });
+    var preColors = PLAYER_PALETTE.slice(0, 4);
+    var names = levels.map(function (lv, i) { return 'P' + (i + 1) + '-' + (AI_LV[lv] ? AI_LV[lv].label : lv); });
+    var rnd = makeRng(seed || 1);
+    S = buildPlayState(n, names, seed, preRules, preColors, rnd, false, levels[0]);
+    var guard = 0, actionLog = [];
+    function endT() {
+      var next = (S.cur + 1) % S.n;
+      if (S.endTrigger !== null && S.cur === lastOfRound()) { computeRank(); S.stage = 'over'; return; }
+      S.cur = next; S.stage = 'action'; S.pending = null; S.sel = null; S.nobleChoices = null; S.visit = null; S.endNotice = null; S.turn++;
+    }
+    while (S.stage !== 'over' && guard++ < 600) {
+      var seat = S.cur;
+      S.aiLevel = levels[seat] || 'normal';
+      var plan = aiChoosePlan(seat);
+      if (!plan) { actionLog.push({ t: S.turn, seat: seat, type: 'pass' }); S.stage = 'end'; endT(); continue; }
+      var vr = null;
+      if (verbose) {
+        var vctx = aiBuildCtx(seat), vc = aiGenCandidates(vctx);
+        vc.forEach(function (c) { aiScoreCand(c, vctx); });
+        vc.sort(function (a, b) { return b.value - a.value; });
+        vr = vc.slice(0, 5).map(function (c) { return c.type + (c.where ? ':' + c.where : '') + (c.picks ? ':' + Object.keys(c.picks).map(function (k) { return k[0] + c.picks[k]; }).join('') : '') + (c.card ? ':' + c.card.lvl + '/' + c.card.bonus + '/' + c.card.pv + 'pv' : '') + '=' + Math.round(c.value); });
+      }
+      var res = aiApplyPlan(seat, plan);
+      actionLog.push({ t: S.turn, seat: seat, type: res.type, where: res.where, tier: res.tier, pv: res.pv, noble: !!res.nobleId, picks: res.picks, discard: res.discarded, top: vr, chosen: plan.type + (plan.where ? ':' + plan.where : '') + (plan.card ? ':' + plan.card.lvl + '/' + plan.card.bonus : '') });
+      if (S.endTrigger === null && scoreOf(S.players[seat]) >= 15) S.endTrigger = seat;
+      S.stage = 'end';
+      endT();
+    }
+    if (!S.rank) computeRank();   /* 교착(양쪽 10개 보유·공급원 마름)으로 guard에 걸린 판도 순위는 남긴다 */
+    var out = {
+      levels: levels, seed: seed, turns: S.turn, stalled: (S.stage !== 'over'),
+      players: S.players.map(function (p, i) { return { seat: i, name: p.name, score: scoreOf(p), cards: p.cards.length, nobles: p.nobles.length, reservedLeft: p.reserved.length, tokens: totalTokens(p) }; }),
+      rank: S.rank, actions: actionLog
+    };
+    S = savedS; if (savedS) S.aiLevel = savedLv;
+    return out;
+  }
+
   /* ================= 이벤트 ================= */
   function closeHelperPop() {
     helperOpen = false;
@@ -1933,6 +2406,7 @@
     if (act === 'newgame') { helperOpen = false; newGame(); return; }
     if (S && S.screen === 'setup' && S.paletteP != null && act !== 'palette' && act !== 'pickColor') S.paletteP = null;
     if (act === 'setN') { S.n = parseInt(el.getAttribute('data-n'), 10); render(); return; }
+    if (act === 'aiLevel') { var alv = el.getAttribute('data-lv'); if (AI_LV[alv]) { S.aiLevel = alv; render(); } return; }   /* v2.8 — AI 난이도 */
     if (act === 'palette') {
       var pp = parseInt(el.getAttribute('data-p'), 10);
       S.paletteP = (S.paletteP === pp) ? null : pp;
@@ -1991,6 +2465,7 @@
       return;
     }
     if (act === 'endTurn') { endTurn(); return; }
+    if (act === 'aiDone') { aiConfirm(); return; }   /* v2.8 — 「내 차례 시작 ➜」 */
     if (act === 'endNoticeOk') { confirmEndNotice(); return; }
     if (act === 'undo') { undo(); return; }
     if (act === 'closeOver') { S.overDismissed = true; render(); return; }
@@ -2019,6 +2494,7 @@
     '<tr><td>3명</td><td>5개</td><td>5개</td><td>4장</td><td>1·2·3단계 각 4장</td></tr>' +
     '<tr><td>4명</td><td>7개</td><td>5개</td><td>5장</td><td>1·2·3단계 각 4장</td></tr></table>' +
     '<p>2·3명일 때 뺀 보석은 상자에 넣어 두고 귀족 타일도 공개한 장 외에는 상자에 넣습니다. 카드는 단계별로 섞어 덱을 만들고, 각 단계 덱에서 4장씩 펼쳐 놓습니다.</p>' +
+    '<h3>1인 (vs AI) 모드</h3><p>사람 1명과 AI 1명이 <b>2명 규칙</b>(보석 색별 4개 · 귀족 3장)으로 겨룹니다. AI 난이도는 <b>쉬움 · 보통 · 어려움</b> 중 고르고, AI가 보석을 받거나 카드를 사고/예약하면 보드에 강조와 함께 한 줄 요약이 보입니다. <b>내 차례 시작 ➜</b>를 누르면 내 차례가 돼요. AI는 기기 안에서만 도는 오프라인 규칙 판단이라 인터넷 연결이 필요 없어요.</p>' +
     '<h3>차례에 할 수 있는 일 — 아래 중 정확히 1가지</h3><ol>' +
     '<li><b>보석 받기</b>: 서로 다른 색 보석 3개를 가져옵니다. (공급처에 남은 색이 3색보다 적으면 남은 만큼만 가져옵니다.) 황금 보석은 이 방법으로 가져올 수 없습니다.</li>' +
     '<li><b>같은 색 2개 받기</b>: 공급처에 그 색 보석이 <b>4개 이상</b> 있을 때만 같은 색 보석 2개를 가져옵니다. 황금은 불가.</li>' +
@@ -2076,7 +2552,16 @@
     _debug: {
       CARDS: CARDS, NOBLES: NOBLES, nobleMedallion: nobleMedallion,
       getState: function () { return S; },
-      setState: function (st) { S = st; S.history = S.history || []; S.toastMsg = null; if (els && els.root) render(); }
+      setState: function (st) { S = st; S.history = S.history || []; S.toastMsg = null; if (els && els.root) render(); },
+      /* v2.8 — AI 검증용 */
+      AI_LV: AI_LV,
+      startGame: startGame,
+      aiChoosePlan: aiChoosePlan,
+      aiApplyPlan: aiApplyPlan,
+      aiPlayTurn: aiPlayTurn,
+      aiConfirm: aiConfirm,
+      selfPlay: aiSelfPlay,
+      scoreOf: scoreOf, canPay: canPay, bonusOf: bonusOf
     }
   };
 })();

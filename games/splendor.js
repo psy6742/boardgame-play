@@ -857,13 +857,18 @@
 .sp-airow .sp-ainame{flex:1 1 auto;min-width:0;font-size:15px;font-weight:900;color:#2D2A4A;white-space:nowrap;}
 .sp-aidiff .sp-chip{width:96px;}
 .sp-aicnt.on b{color:#7A5510;}
-.sp-pile.ai-hl{border-color:#6b4ba8;background:#F3ECFF;box-shadow:0 0 0 3px #C8B4F0 inset,0 0 10px rgba(107,75,168,.45);}
+.sp-pile.ai-hl{border-color:#6b4ba8;background:#F3ECFF;box-shadow:0 0 0 2px #fff,0 0 0 4px #6b4ba8,0 0 12px rgba(107,75,168,.5);}
 .sp-pile .aipick{position:absolute;top:-5px;left:-2px;background:#5b4a8a;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:1px 6px;box-shadow:0 2px 4px rgba(0,0,0,.25);}
-.sp-card.ai-took{border:4px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 12px rgba(107,75,168,.55),0 3px 0 rgba(20,30,60,.2);}
-.sp-card .aitake{position:absolute;top:3px;left:50%;transform:translateX(-50%);background:#5b4a8a;color:#fff;font-size:10px;font-weight:900;padding:1px 8px;border-radius:999px;box-shadow:0 2px 4px rgba(0,0,0,.28);white-space:nowrap;}
-.sp-resc.ai-new{border:3px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 12px rgba(107,75,168,.55),0 2px 0 rgba(120,80,30,.16);}
-.own-card.ai-new{border:2px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 10px rgba(107,75,168,.6);}
-.sp-noble.ai-hl{box-shadow:0 0 0 3px #cfc0f5,0 0 12px rgba(107,75,168,.6);}
+.sp-card.ai-took{border:4px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 14px rgba(107,75,168,.65),0 3px 0 rgba(20,30,60,.2);}
+.sp-card .aitake,.sp-deck .aitake{position:absolute;top:3px;left:50%;transform:translateX(-50%);background:#5b4a8a;color:#fff;font-size:10px;font-weight:900;padding:1px 8px;border-radius:999px;box-shadow:0 2px 4px rgba(0,0,0,.28);white-space:nowrap;}
+.sp-resc.ai-new{border:3px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 12px rgba(107,75,168,.6),0 2px 0 rgba(120,80,30,.16);}
+.own-card.ai-new{border:2.5px solid #6b4ba8;box-shadow:0 0 0 2px #cfc0f5,0 0 10px rgba(107,75,168,.65);}
+.sp-noble.ai-hl{outline:3px solid #6b4ba8;outline-offset:1px;box-shadow:0 0 0 4px rgba(107,75,168,.22),0 0 12px rgba(107,75,168,.6);}
+/* v2.8.1 — AI 행동 영역 강조 보강: 덱 예약 · AI 상황판 알약(보석/카드/합계/점수) */
+.sp-deck.ai-hl{border-color:#6b4ba8;box-shadow:0 0 0 2px #fff,0 0 0 4px #6b4ba8,0 0 12px rgba(107,75,168,.55);}
+.tokc.ai-hl,.bonc.ai-hl{outline:3px solid #6b4ba8;outline-offset:-2px;box-shadow:0 0 0 3px rgba(107,75,168,.28);}
+.me-tot.ai-hl{background:#6b4ba8;color:#fff;border-radius:999px;padding:1px 8px;box-shadow:0 0 0 2px #cfc0f5;}
+.sp-me-hd .mscore.ai-hl{outline:3px solid #6b4ba8;outline-offset:2px;box-shadow:0 0 0 5px rgba(107,75,168,.22);}
 .bg-sp-bar.ai-bar{background:#F3EDFF;border-color:#B7A2E8;box-shadow:0 2px 0 #A48FDD;}
 .bg-sp-bar.ai-bar .who{color:#4B3A80;}
 .bg-sp-bar.ai-bar .msg{color:#4B3A80;white-space:normal;line-height:1.22;font-size:12.5px;font-weight:900;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
@@ -906,6 +911,16 @@
   function playerColor(i) {
     if (S && S.screen === 'play' && S.players && S.players[i]) return S.players[i].color || setupColorAt(i);
     return setupColorAt(i);
+  }
+  /* v2.8.1 — 1인 vs AI: AI(1번 자리)가 쓸 남는 다른 색. ① 사람이 쓰던 색(맞교환) ② 아무도 안 쓰는 첫 색 ③ 다른 아무 색 */
+  function pickFreeAIColor(humanNew, humanOld) {
+    var used = {};
+    /* 지금 안 쓰는 자리(2·3번)의 색도 겹치지 않게 피한다 */
+    for (var i = 2; i < S.colors.length; i++) { if (S.colors[i] != null) used[S.colors[i]] = true; }
+    /* ① 사람이 쓰던 색으로 맞교환 ② 아무도 안 쓰는 첫 색 ③ 그 밖의 다른 색 */
+    if (humanOld && humanOld !== humanNew && !used[humanOld]) return humanOld;
+    for (var k = 0; k < PLAYER_PALETTE.length; k++) { var c = PLAYER_PALETTE[k]; if (c !== humanNew && !used[c]) return c; }
+    return PLAYER_PALETTE[(PLAYER_PALETTE.indexOf(humanNew) + 1) % PLAYER_PALETTE.length];
   }
   /* 구 세이브(S.rules만 있던 v2.1 이전) → 플레이어별 규칙·색으로 마이그레이션 */
   function migrateState(s) {
@@ -1532,9 +1547,10 @@
         '<span class="cico">' + (on ? '✓' : '·') + '</span><span class="clab">' + o.label + '</span><span class="cst">' + (on ? '선택' : '') + '</span></button>';
     }).join('');
     var cur = defs.filter(function (o) { return o.k === lv; })[0] || defs[1];
+    var aiCol = (S.colors && S.colors[1]) || PLAYER_PALETTE[1];   /* v2.8.1 — AI의 실제 플레이어 색을 점에 보여 준다 */
     return '<div class="sp-prow sp-airow" data-p="ai" style="--pcol:' + cur.col + ';--psoft:' + hexToRgba(cur.col, .10) + '">' +
       '<div class="sp-pname">' +
-        '<div class="sp-name-line"><span class="ndot ai-ndot" aria-hidden="true">🤖</span>' +
+        '<div class="sp-name-line"><span class="ndot ai-ndot" aria-hidden="true" style="background:' + aiCol + '" title="AI 플레이어 색 ' + esc(aiCol) + '">🤖</span>' +
           '<span class="sp-ainame">AI 플레이어</span><span class="tag">자동</span></div>' +
         '<div class="sp-status s-mid">난이도 ' + cur.label + ' — ' + cur.desc + '</div>' +
       '</div>' +
@@ -1651,6 +1667,9 @@
   function renderPlay() {
     var p = curPlayer();
     var pr = normRules(p.rules);
+    /* v2.8.1 — AI 차례 결과(aiWait) 동안 AI가 건드린 모든 영역 강조에 쓸 결과값 */
+    var aiRes = (S.stage === 'aiWait' && S.aiResult) ? S.aiResult : null;
+    var aiDisc = (aiRes && aiRes.discarded) ? aiRes.discarded : null;
     var h = headerHtml(true) + '<div class="bg-sp-main">';
 
     /* ---- 왼쪽: 귀족 + 카드 3줄 ---- */
@@ -1662,7 +1681,9 @@
 
     [3, 2, 1].forEach(function (lvl) {
       h += '<div class="bg-sp-row" data-tier="' + lvl + '">';
-      h += '<button class="sp-deck l' + lvl + '" data-act="reserveDeck" data-tier="' + lvl + '"' + (S.decks[lvl].length ? '' : ' disabled') + ' title="덱 맨 위 카드 예약(황금 1개)">' +
+      var aiDeck = !!(aiRes && aiRes.type === 'reserveDeck' && aiRes.tier === lvl);
+      h += '<button class="sp-deck l' + lvl + (aiDeck ? ' ai-hl' : '') + '" data-act="reserveDeck" data-tier="' + lvl + '"' + (S.decks[lvl].length ? '' : ' disabled') + ' title="덱 맨 위 카드 예약(황금 1개)">' +
+        (aiDeck ? '<span class="aitake">🤖 AI 예약</span>' : '') +
         '<img class="deck-art" src="' + deckBackUrl(lvl) + '" alt="" decoding="sync" draggable="false">' +
         '<span class="dl">' + lvl + '단계</span><span class="dc">' + S.decks[lvl].length + '장</span>' +
         '<span class="dback">' + new Array(lvl + 1).join('<i></i>') + '</span><span class="dhint">예약</span></button>';
@@ -1678,9 +1699,10 @@
           if (cpay.ok && cpay.gold === 0 && pr.showAfford !== false) cls += ' affordable';
         }
         /* v2.8 — AI가 방금 이 자리에서 카드를 가져갔음을 강조 (다음 카드가 새로 놓인 자리) */
-        var aiTook = !!(S.stage === 'aiWait' && S.aiResult && S.aiResult.type === 'buy' && S.aiResult.where === 'open' && S.aiResult.tier === lvl && S.aiResult.idx === i);
-        if (aiTook && card) cls += ' ai-took';
-        h += cardHtml(card, cls, 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"', aiTook ? '🤖 AI 구매' : '');
+        var aiTook = !!(aiRes && aiRes.type === 'buy' && aiRes.where === 'open' && aiRes.tier === lvl && aiRes.idx === i);
+        var aiRsv = !!(aiRes && aiRes.type === 'reserve' && aiRes.where === 'open' && aiRes.tier === lvl && aiRes.idx === i);
+        if ((aiTook || aiRsv) && card) cls += ' ai-took';
+        h += cardHtml(card, cls, 'data-act="pickCard" data-where="open" data-tier="' + lvl + '" data-idx="' + i + '"', aiTook ? '🤖 AI 구매' : (aiRsv ? '🤖 AI 예약' : ''));
       }
       h += '</div>';
     });
@@ -1691,15 +1713,16 @@
     ['white', 'blue', 'green', 'red', 'black', 'gold'].forEach(function (c) {
       var pk = S.pending && S.pending.picks[c] ? S.pending.picks[c] : 0;
       var dis = (S.stage !== 'action') || S.bank[c] <= 0;
-      /* v2.8 — AI가 받아 간 보석 칸 강조 */
-      var aiPk = 0;
-      if (S.stage === 'aiWait' && S.aiResult) {
-        if (S.aiResult.type === 'take' && S.aiResult.picks && S.aiResult.picks[c]) aiPk = S.aiResult.picks[c];
-        else if (c === 'gold' && S.aiResult.gotGold) aiPk = 1;
+      /* v2.8 — AI가 받아 간(또는 10개 초과로 반납한) 보석 칸 강조 */
+      var aiPk = 0, aiBack = 0;
+      if (aiRes) {
+        if (aiRes.type === 'take' && aiRes.picks && aiRes.picks[c]) aiPk = aiRes.picks[c];
+        else if (c === 'gold' && aiRes.gotGold) aiPk = 1;
+        if (aiDisc && aiDisc[c]) aiBack = aiDisc[c];
       }
-      h += '<button class="sp-pile' + (pk ? ' on' : '') + (c === 'gold' ? ' gold' : '') + (aiPk ? ' ai-hl' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + '>' +
+      h += '<button class="sp-pile' + (pk ? ' on' : '') + (c === 'gold' ? ' gold' : '') + ((aiPk || aiBack) ? ' ai-hl' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + '>' +
         (pk ? '<span class="pick">' + pk + '</span>' : '') +
-        (aiPk ? '<span class="aipick">+' + aiPk + '</span>' : '') +
+        (aiPk ? '<span class="aipick">+' + aiPk + '</span>' : (aiBack ? '<span class="aipick back">↩' + aiBack + '</span>' : '')) +
         gemFacetSvg(c, 30) + '<span class="pname">' + GEM_KO[c] + '</span><span class="pcnt">' + S.bank[c] + '</span></button>';
     });
     h += '</div>';
@@ -1738,12 +1761,22 @@
     var vp = S.players[viewIdx];
     var bn = bonusOf(vp), sc = scoreOf(vp), tt = totalTokens(vp);
     var vcol = playerColor(viewIdx);
+    /* v2.8.1 — AI 차례 결과: AI 상황판의 알약(보석·카드·합계·점수)까지 건드린 것만 강조 */
+    var aiTokCols = {}, aiBonCol = null, aiTokChanged = false, aiNobleChanged = false, aiScoreChanged = false;
+    if (aiRes) {
+      if (aiRes.type === 'take' && aiRes.picks) Object.keys(aiRes.picks).forEach(function (c) { if (aiRes.picks[c]) { aiTokCols[c] = 1; aiTokChanged = true; } });
+      if (aiRes.gotGold) { aiTokCols.gold = 1; aiTokChanged = true; }
+      if (aiDisc) Object.keys(aiDisc).forEach(function (c) { if (aiDisc[c]) { aiTokCols[c] = 1; aiTokChanged = true; } });
+      if (aiRes.type === 'buy' && aiRes.bonus) aiBonCol = aiRes.bonus;
+      if (aiRes.nobleId) aiNobleChanged = true;
+      if (aiRes.scoreGain > 0) aiScoreChanged = true;
+    }
     h += '<div class="sp-me" data-me="' + viewIdx + '" style="--pcol:' + vcol + ';--pcold:' + shadeHex(vcol, -0.18) + ';--pcolsoft:' + hexToRgba(vcol, .18) + ';">';
     h += '<div class="sp-me-hd"><span class="pdot" style="background:' + vcol + '"></span>' +
       '<span class="mname">' + esc(vp.name) + '</span>' +
       (S.first === viewIdx ? '<span class="sp-firstbadge" title="선 플레이어"><span class="fb-crown" aria-hidden="true">👑</span>선</span>' : '') +
       '<span class="mturn">' + (viewIdx === S.cur ? '현재 차례' : '보는 중') + '</span>' +
-      '<span class="mscore' + (sc >= 15 ? ' win' : '') + '" data-score="' + viewIdx + '">' + sc + '점</span></div>';
+      '<span class="mscore' + (sc >= 15 ? ' win' : '') + (aiScoreChanged ? ' ai-hl' : '') + '" data-score="' + viewIdx + '">' + sc + '점</span></div>';
 
     /* 보석 (둥근 원형 칩) */
     h += '<div class="sp-me-box"><div class="me-lab tok">보석</div><div class="me-chips">';
@@ -1751,17 +1784,17 @@
       var n = vp.tokens[c];
       var canRet = S.stage === 'discard' && viewIdx === S.cur && n > 0;
       var stc = GEM_STYLE[c];
-      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + '" style="border-color:' + stc.ring + ';background:linear-gradient(180deg,#fff 0%,' + stc.soft + ' 100%)"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' ' + n + '개">' + gemFacetSvg(c, 26) + '<b>' + n + '</b></span>';
+      h += '<span class="tokc' + (n ? '' : ' zero') + (canRet ? ' ret' : '') + (aiTokCols[c] ? ' ai-hl' : '') + '" style="border-color:' + stc.ring + ';background:linear-gradient(180deg,#fff 0%,' + stc.soft + ' 100%)"' + (canRet ? ' data-act="ret" data-color="' + c + '"' : '') + ' data-tok="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' ' + n + '개">' + gemFacetSvg(c, 26) + '<b>' + n + '</b></span>';
     });
-    h += '</div><div class="me-tot">' + tt + '<span style="opacity:.6">/10</span></div></div>';
+    h += '</div><div class="me-tot' + (aiTokChanged ? ' ai-hl' : '') + '">' + tt + '<span style="opacity:.6">/10</span></div></div>';
 
     /* 보너스 카드 (각진 둥근 사각 배지) */
     h += '<div class="sp-me-box bon"><div class="me-lab card">카드</div><div class="me-chips">';
     GEMS.forEach(function (c) {
       var n = bn[c];
-      h += '<span class="bonc' + (n ? '' : ' zero') + '" data-bonus="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' 보너스 ' + n + '">' + gemFacetSvg(c, 26) + '<b>' + n + '</b></span>';
+      h += '<span class="bonc' + (n ? '' : ' zero') + (aiBonCol === c ? ' ai-hl' : '') + '" data-bonus="' + viewIdx + '-' + c + '" title="' + GEM_KO[c] + ' 보너스 ' + n + '">' + gemFacetSvg(c, 26) + '<b>' + n + '</b></span>';
     });
-    h += '</div><div class="me-tot">👑 ' + vp.nobles.length + '</div></div>';
+    h += '</div><div class="me-tot' + (aiNobleChanged ? ' ai-hl' : '') + '">👑 ' + vp.nobles.length + '</div></div>';
 
     /* 내 개발 카드 — 보석별 5열 나란히, 카드 상단 띠가 보이게 세로로 쌓기 (확대) */
     h += '<div class="me-owned"><div class="me-sec">' + (isAISeat(viewIdx) ? esc(vp.name) + '의' : (viewIdx === S.cur ? '내' : esc(vp.name) + '의')) + ' 개발 카드 <b>' + vp.cards.length + '장</b><small>점수 ' + sc + '점</small>' +
@@ -1773,7 +1806,7 @@
       if (!list.length) cardsH = '<span class="own-col-empty">—</span>';
       else list.forEach(function (id) {
         var cd = CARDS[id];
-        var aiNewCard = !!(S.stage === 'aiWait' && S.aiResult && S.aiResult.type === 'buy' && S.aiResult.cardId === id);
+        var aiNewCard = !!(aiRes && aiRes.type === 'buy' && aiRes.cardId === id);
         cardsH += '<span class="own-card' + (aiNewCard ? ' ai-new' : '') + '" data-card="' + id + '" title="' + cd.lvl + '단계 · ' + GEM_KO[c] + ' 보너스' + (cd.pv ? ' · ' + cd.pv + '점' : '') + '">' +
           '<img class="oc-art" src="' + cardArtUrl(cd) + '" alt="" decoding="sync" draggable="false"><span class="oc-shade"></span>' +
           '<span class="oc-pts">' + (cd.pv > 0 ? cd.pv : '·') + '</span><span class="oc-gem">' + gemFacetSvg(c, 15) + '</span><span class="oc-lvl">' + cd.lvl + '단계</span></span>';
@@ -1793,7 +1826,7 @@
       var rcls = '';
       if (rpay && rpay.ok && rpay.gold === 0 && pr.showAfford !== false) rcls = ' aff';
       var canBuy = !!rcls;
-      if (S.stage === 'aiWait' && S.aiResult && (S.aiResult.type === 'reserve' || S.aiResult.type === 'reserveDeck') && S.aiResult.resIdx === ri) rcls += ' ai-new';
+      if (aiRes && (aiRes.type === 'reserve' || aiRes.type === 'reserveDeck') && aiRes.resIdx === ri) rcls += ' ai-new';
       h += '<button class="sp-resc' + (isSel ? ' sel' : '') + rcls + '" data-act="pickCard" data-where="reserved" data-pid="' + viewIdx + '" data-idx="' + ri + '">' +
         '<img class="card-art" src="' + cardArtUrl(cd) + '" alt="" decoding="sync" draggable="false">' +
         (canBuy ? '<span class="canbuy">구매 가능</span>' : '') +
@@ -2416,6 +2449,13 @@
       if (!S.colors) S.colors = PLAYER_PALETTE.slice(0, 4);
       var ci = parseInt(el.getAttribute('data-p'), 10), cc = el.getAttribute('data-c');
       var prevC = setupColorAt(ci), other = -1;
+      /* v2.8.1 — 1인 vs AI: 사람이 AI 색을 고르면 AI는 남는 다른 색으로 자동 교체 */
+      if (S.n === 1 && ci === 0 && cc === S.colors[1]) {
+        S.colors[0] = cc;
+        S.colors[1] = pickFreeAIColor(cc, prevC);
+        S.paletteP = null;
+        render(); return;
+      }
       for (var cj = 0; cj < 4; cj++) { if (cj !== ci && S.colors[cj] === cc) { other = cj; break; } }
       S.colors[ci] = cc;
       if (other >= 0) S.colors[other] = prevC;   /* 중복 색은 자동 맞교환 */

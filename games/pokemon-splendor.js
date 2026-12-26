@@ -1268,17 +1268,15 @@
 .pk-opp1 .o1-ev{color:#3B2C1C;}
 .pk-opp1 .o1-ai{flex:none;font-size:10px;font-weight:900;color:#fff;background:linear-gradient(180deg,#7C8DB5,#5B6B8C);border-radius:999px;padding:0 6px;line-height:1.55;white-space:nowrap;}
 
-/* 3) 설정 화면 — 1인 (vs AI) · AI 난이도(쉬움 · 보통 · 어려움) */
+/* 3) 설정 화면 — 1인 (vs AI) · AI 난이도(쉬움 · 보통 · 어려움)
+      v2.8.1: 스플렌더(.sp-airow) 스타일 AI 플레이어 줄 + 같은 칩 버튼·배치·톤 */
 .pk-cntbtn2.ai b{letter-spacing:-.3px;}
 .pk-cntbtn2.ai.on{border-color:#2a63e0;background:#EAF1FF;box-shadow:0 0 0 2px rgba(42,99,224,.18);}
 .pk-cntbtn2.ai.on b{color:#1B46B0;}
-.pk-ai-set{margin-left:auto;display:flex;align-items:center;gap:5px;white-space:nowrap;flex:none;}
-.pk-ai-set .ai-lab{font-size:12px;font-weight:900;color:#2B3F58;margin-right:2px;}
-.pk-ai-lv{height:32px;padding:0 12px;border-radius:10px;border:1.5px solid #D9D1BD;background:#FFFDF7;font-size:13px;font-weight:900;color:#6B5B44;box-shadow:0 1.5px 0 #E3DCC9;}
-.pk-ai-lv.on[data-v="easy"]{border-color:#3F9553;background:#EEF7E8;color:#1F6B3A;box-shadow:0 0 0 2px rgba(63,149,83,.2);}
-.pk-ai-lv.on[data-v="normal"]{border-color:#B98A2C;background:#FFF3D6;color:#7A5510;box-shadow:0 0 0 2px rgba(185,138,44,.22);}
-.pk-ai-lv.on[data-v="hard"]{border-color:#C0392B;background:#FFEAE6;color:#8E2418;box-shadow:0 0 0 2px rgba(192,57,43,.2);}
-.pk-ai-set small{font-size:11px;font-weight:800;color:#7C8674;margin-left:3px;}
+.pk-airow2 .pk-ainameline{border-color:transparent;background:transparent;padding:0 4px 0 2px;}
+.pk-airow2 .pk-ai-ndot{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:50%;font-size:12px;line-height:1;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(91,74,138,.35);}
+.pk-airow2 .pk-ainame{flex:1 1 auto;min-width:0;font-size:15px;font-weight:900;color:#2D2A4A;white-space:nowrap;}
+.pk-aidiff .pk-chip{width:96px;}
 .pk-ai-note{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:#EEF4FF;border:1.5px dashed #A9C2F2;font-size:12.5px;font-weight:800;color:#2B3F58;line-height:1.45;}
 .pk-ai-note .ain{font-size:19px;line-height:1;flex:none;}
 .pk-ai-note b{color:#1B46B0;}
@@ -1365,6 +1363,16 @@
   }
   function rulesOf(p) { return normRules(p && p.rules ? p.rules : (S && S.rules)); }
   function pColor(i) { return (S && S.colors && S.colors[i]) || PLAYER_HUES[((i % 4) + 4) % 4]; }
+  /* v2.8.1 — 1인 vs AI: AI(1번 자리)가 쓸 남는 다른 색. ① 사람이 쓰던 색(맞교환) ② 아무도 안 쓰는 첫 색 ③ 다른 아무 색 */
+  function pickFreePokeColor(humanNew, humanOld) {
+    var used = {};
+    /* 지금 안 쓰는 자리(2·3번)의 색도 겹치지 않게 피한다 */
+    for (var i = 2; i < S.colors.length; i++) { if (S.colors[i] != null) used[S.colors[i]] = true; }
+    /* ① 사람이 쓰던 색으로 맞교환 ② 아무도 안 쓰는 첫 색 ③ 그 밖의 다른 색 */
+    if (humanOld && humanOld !== humanNew && !used[humanOld]) return humanOld;
+    for (var k = 0; k < PALETTE.length; k++) { var c = PALETTE[k]; if (c !== humanNew && !used[c]) return c; }
+    return PALETTE[(PALETTE.indexOf(humanNew) + 1) % PALETTE.length];
+  }
 
   function startGame(n, names, trainers, seed, aiLevel) {
     POP_OPEN = false;
@@ -2075,6 +2083,7 @@
       p.cards.push(id);
       info.hi.caught.push(p.cards.length - 1);
       if (act.where === 'open') info.hi.open.push({ tier: act.tier, idx: act.idx, kind: 'buy' });
+      else if (act.where === 'special') info.hi.special = act.tier;   /* v2.8.1 — 희귀·전설/환상 공개 카드 포획 강조 */
       info.text = '포획: ' + card.name + ' (+' + card.pv + '점' + (pay.master ? ' · 마스터볼 ' + pay.master + '개 사용' : '') + ')';
     } else if (act.type === 'take3' || act.type === 'take2') {
       var got = {};
@@ -2589,17 +2598,29 @@
       '<div class="pk-trs">' + trs + '</div><div class="pk-chips">' + chips + '</div></div>';
   }
 
-  /* v2.8 — 설정 화면: 1인 (vs AI)일 때 보여 주는 AI 난이도 선택 버튼 */
-  function aiLevelHtml() {
-    var lv = S.aiLevel || 'normal';
-    var opts = [['easy', '쉬움', '아이가 이기기 쉬워요'], ['normal', '보통', '할인·진화를 충실히 써요'], ['hard', '어려움', '상대 카드를 견제하고 18점을 최적화해요']];
-    var cur = opts.filter(function (o) { return o[0] === lv; })[0] || opts[1];
-    return '<div class="pk-ai-set" role="group" aria-label="AI 난이도">' +
-      '<span class="ai-lab">🤖 AI 난이도</span>' +
-      opts.map(function (o) {
-        return '<button type="button" class="pk-ai-lv' + (o[0] === lv ? ' on' : '') + '" data-act="setAI" data-v="' + o[0] + '" aria-pressed="' + (o[0] === lv) + '" title="' + o[2] + '">' + o[1] + '</button>';
-      }).join('') +
-      '<small>' + cur[2] + '</small></div>';
+  /* v2.8.1 — 설정 화면: 1인 (vs AI)일 때 플레이어 줄 아래에 붙는 AI 플레이어 줄.
+     스플렌더(.sp-airow)와 같은 배치·버튼·톤: 왼쪽에 이름·난이도 설명, 오른쪽에 [쉬움][보통][어려움] 칩 */
+  function aiSetupRowHtml() {
+    var lv = (S.aiLevel === 'easy' || S.aiLevel === 'normal' || S.aiLevel === 'hard') ? S.aiLevel : 'normal';
+    var defs = [
+      { k: 'easy', label: '쉬움', desc: '아이가 이기기 쉬워요', col: '#2F8548', soft: '#EAF6EC' },
+      { k: 'normal', label: '보통', desc: '할인·진화를 충실히 챙겨요', col: '#B7760A', soft: '#FFF4DC' },
+      { k: 'hard', label: '어려움', desc: '상대 견제 · 18점을 최소 턴으로 노려요', col: '#B1502A', soft: '#FFE4DA' }
+    ];
+    var chips = defs.map(function (o) {
+      var on = (lv === o.k);
+      return '<button type="button" class="pk-chip pk-aichip' + (on ? ' on' : '') + '" data-act="setAI" data-v="' + o.k + '" aria-pressed="' + on + '" style="--oc:' + o.col + ';--os:' + (on ? o.soft : '#FBF7EF') + ';--cink:#fff" title="' + esc('AI 난이도 ' + o.label + ' — ' + o.desc) + '">' +
+        '<span class="cico">' + (on ? '✓' : '·') + '</span><span class="clab">' + o.label + '</span><span class="cst">' + (on ? '선택' : '') + '</span></button>';
+    }).join('');
+    var cur = defs.filter(function (o) { return o.k === lv; })[0] || defs[1];
+    var aiCol = (S.colors && S.colors[1]) || PLAYER_HUES[1];   /* AI의 실제 플레이어 색을 점에 보여 준다 */
+    return '<div class="pk-prow2 pk-airow2" data-p="ai" style="--pcol:' + cur.col + ';--psoft:' + hexToRgba(cur.col, .10) + '">' +
+      '<div class="pk-pname">' +
+        '<div class="pk-nameline pk-ainameline"><span class="pk-ndot pk-ai-ndot" aria-hidden="true" style="background:' + aiCol + '" title="AI 플레이어 색 ' + esc(aiCol) + '">🤖</span>' +
+          '<span class="pk-ainame">AI 플레이어</span><span class="pk-ptag">자동</span></div>' +
+        '<div class="pk-pstatus s-mid">난이도 ' + cur.label + ' — ' + cur.desc + '</div>' +
+      '</div>' +
+      '<div class="pk-chips pk-aidiff">' + chips + '</div></div>';
   }
 
   function renderSetup() {
@@ -2612,6 +2633,7 @@
     }).join('');
     var rows = '';
     for (var i = 0; i < n; i++) rows += setupRowHtml(i);
+    if (n === 1) rows += aiSetupRowHtml();   /* v2.8.1 — AI 난이도 선택을 스플렌더처럼 AI 플레이어 줄로 */
     var legends = SETUP_OPTS.map(function (o) {
       return '<div class="pk-lg" style="--oc:' + o.accent + ';--os:' + o.soft + ';--ob:' + o.ob + ';--dark:' + o.dark + '">' +
         '<div class="pk-lg-h"><span class="pk-okey"></span><b>' + esc(o.full) + '</b><span class="pk-lg-demo">' + o.demo + '</span></div>' +
@@ -2623,15 +2645,14 @@
       '<div class="pk-setup"><div class="pk-sbody">' +
         '<div class="pk-topcard">' +
           '<span class="pk-cntlab"><i>1</i>인원</span><div class="pk-cntbtns">' + cntBtns + '</div>' +
-          (n === 1 ? aiLevelHtml()
-                   : '<div class="pk-set-sub">' + ballSvg('monster', 22) + '<small>Splendor Pokémon · 2~4명 · 18점 · 약 30분</small></div>') +
+          '<div class="pk-set-sub">' + ballSvg('monster', 22) + '<small>Splendor Pokémon · ' + (n === 1 ? '1인(vs AI)~4명' : '2~4명') + ' · 18점 · 약 30분</small></div>' +
         '</div>' +
         '<div class="pk-mainrow">' +
           '<section class="pk-maincard">' +
             '<div class="pk-cardhd"><span class="num">2</span> 플레이어 이름 · 트레이너 · 도우미 표시 <small>이름은 눌러서 바꾸고, 배지로 트레이너를 고르고, 칩으로 표시를 켜고 꺼요</small></div>' +
             setupGbarHtml() +
             '<div class="pk-rows">' + rows + '</div>' +
-            (n === 1 ? '<div class="pk-ai-note"><span class="ain">🤖</span><span><b>1인 vs AI</b> — AI 트레이너가 맞수로 나와요.<br>AI가 한 차례를 마치면 <b>보드·카드 강조 + 행동 요약 배너</b>가 뜨고, <b>내 차례 시작 ➜</b>를 누르면 내 차례로 넘어가요. (난이도는 위에서 고르세요)</span></div>' : '') +
+            (n === 1 ? '<div class="pk-ai-note"><span class="ain">🤖</span><span><b>1인 vs AI</b> — AI 트레이너가 맞수로 나와요.<br>AI가 한 차례를 마치면 <b>보드·카드 강조 + 행동 요약 배너</b>가 뜨고, <b>내 차례 시작 ➜</b>를 누르면 내 차례로 넘어가요. (난이도는 위 AI 플레이어 줄에서 고르세요)</span></div>' : '') +
             '<div class="pk-footnote2">💡 <span>색 점=플레이어 색 · 칩=그 플레이어만 · 전체 적용 버튼=모든 플레이어를 한 번에 바꿔요.</span></div>' +
           '</section>' +
           '<aside class="pk-side2">' +
@@ -2720,6 +2741,9 @@
         /* 마스터볼 사용 카드에는 카드 위 보라 강조·배지 없음. 포획 표시(showCatch)만 초록 강조 */
         if (spay.ok && spay.master === 0 && srl.showCatch !== false) cls += ' affordable';
       }
+      /* v2.8.1 — AI가 방금 희귀·전설/환상 공개 자리에서 가져갔으면 강조 */
+      var sAhi = (aiTurnActive() && S.stage === 'end' && S.aiBanner) ? (S.aiHi || {}) : null;
+      if (sAhi && sAhi.special === kind) cls += ' ai-hi';
       h += cardHtml(card, cls, 'data-act="pickCard" data-where="special" data-tier="' + kind + '" data-idx="0"', 0);
     } else {
       h += '<div class="pk-card empty" style="flex:0 0 111px;height:100%">' + name + ' 더미<br>모두 소진</div>';
@@ -2853,7 +2877,7 @@
     ALLB.forEach(function (c) {
       var pk = S.pending && S.pending.picks[c] ? S.pending.picks[c] : 0;
       var dis = (S.stage !== 'action') || S.bank[c] <= 0;
-      h += '<button class="pile-s' + (pk ? ' on' : '') + (c === 'master' ? ' master' : '') + (ahi && ahi.bank && ahi.bank.indexOf(c) >= 0 ? ' ai-hi' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + ' title="' + BALL_KO[c] + ' ' + S.bank[c] + '개">' +
+      h += '<button class="pile-s' + (pk ? ' on' : '') + (c === 'master' ? ' master' : '') + (ahi && ((ahi.bank && ahi.bank.indexOf(c) >= 0) || (ahi.discard && ahi.discard.indexOf(c) >= 0)) ? ' ai-hi' : '') + '" data-act="pile" data-color="' + c + '"' + (dis ? ' disabled' : '') + ' title="' + BALL_KO[c] + ' ' + S.bank[c] + '개">' +
         (pk ? '<span class="pick">' + pk + '</span>' : '') +
         ballSvg(c, 23) + '<span class="ps-tx"><span class="ps-nm">' + BALL_KO[c] + '</span><b class="ps-ct">' + S.bank[c] + '</b></span></button>';
     });
@@ -2950,7 +2974,7 @@
             '<span class="bhsum" title="볼 ' + tokCol + ' + 카드 ' + bonusSum + ' = 합 ' + colSum + '"><span class="lb">합</span><b>' + colSum + '</b></span></div>' +
           '<div class="bh2">' +
             /* v2.8 — [볼 0] 글자 빼고 [볼그림 0] [카드 3] */
-            '<span class="tpill' + (tokCol ? '' : ' zero') + (canRetCol ? ' ret' : '') + (ahi && ahi.bank && ahi.bank.indexOf(bc) >= 0 ? ' ai-hi' : '') + '"' + (canRetCol ? ' data-act="ret" data-color="' + bc + '"' : '') + ' title="' + BALL_KO[bc] + ' 볼 ' + tokCol + '개' + (canRetCol ? ' — 눌러서 1개 반납' : '') + '">' + ballSvg(bc, 17) + '<b>' + tokCol + '</b></span>' +
+            '<span class="tpill' + (tokCol ? '' : ' zero') + (canRetCol ? ' ret' : '') + (ahi && ((ahi.bank && ahi.bank.indexOf(bc) >= 0) || (ahi.discard && ahi.discard.indexOf(bc) >= 0)) ? ' ai-hi' : '') + '"' + (canRetCol ? ' data-act="ret" data-color="' + bc + '"' : '') + ' title="' + BALL_KO[bc] + ' 볼 ' + tokCol + '개' + (canRetCol ? ' — 눌러서 1개 반납' : '') + '">' + ballSvg(bc, 17) + '<b>' + tokCol + '</b></span>' +
             '<span class="bpill" title="' + BALL_KO[bc] + ' 카드 보너스 합계 ' + bonusSum + '"><span class="lb">카드</span><b>' + bonusSum + '</b></span>' +
           '</div>' +
         '</div>' +
@@ -3169,6 +3193,12 @@
     var prev = S.colors[pi];
     S.paletteFor = null;
     if (prev === c) { render(); return; }
+    /* v2.8.1 — 1인 vs AI: 사람이 AI 색을 고르면 AI가 남는 다른 색으로 자동 교체 */
+    if (S.n === 1 && pi === 0 && c === S.colors[1]) {
+      S.colors[0] = c;
+      S.colors[1] = pickFreePokeColor(c, prev);
+      render(); return;
+    }
     for (var j = 0; j < 4; j++) {
       if (j !== pi && S.colors[j] === c) { S.colors[j] = prev; break; }   // 이미 쓰는 색이면 자동 맞교환
     }

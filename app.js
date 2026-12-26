@@ -26,6 +26,7 @@
   var MANUALS = {
     'cascadia':          { title:'캐스캐디아 규칙서',        sub:'원본 규칙서 · 16쪽 · 한국어판',  pages:16, dir:'assets/manuals/cascadia' },
     'coffee-rush':       { title:'커피 러시 : 겨울 규칙서',   sub:'원본 규칙서 · 12쪽 · 한국어판',  pages:12, dir:'assets/manuals/coffee-rush' },
+    'carcassonne':       { title:'카르카손 규칙서',          sub:'원본 규칙서 · 8쪽 · 한국어판',   pages:8,  dir:'assets/manuals/carcassonne' },
     'splendor':          { title:'스플렌더 규칙서',          sub:'원본 규칙서 · 4쪽 · 한국어판',   pages:4,  dir:'assets/manuals/splendor' },
     'pokemon-splendor':  { title:'포켓몬 스플렌더 규칙서',    sub:'원본 규칙서 · 4쪽 · 한국어판',   pages:4,  dir:'assets/manuals/pokemon-splendor' },
     'ttr-europe':        { title:'티켓 투 라이드: 유럽 규칙서', sub:'원본 규칙서 · 8쪽 · 한국어판',   pages:8,  dir:'assets/ttr/manual' }
@@ -194,7 +195,7 @@
   }
 
   /* =========================================================
-     텍스트 설명서 (PDF 없는 게임 — 카르카손)
+     텍스트 설명서 (규칙서 PDF 페이지가 없는 게임용)
      ========================================================= */
   function toManualHtml(m, depth){
     if (!m) return '';

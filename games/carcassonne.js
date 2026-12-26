@@ -1,7 +1,8 @@
 /* 🏰 카르카손 (Carcassonne) — 보드게임 플레이 모듈
-   window.BG_GAMES.carcassonne = { mount(container, { onHome, openManual }), newGame(), manual }
+   window.BG_GAMES.carcassonne = { mount(container, { onHome, openManual }), newGame() }
    - 기본판 72장 분포(시작 타일 포함) + 강 확장 12장
-   - 규칙 기준: 보드게임메이트(boardgamemate.com/games/carcassonne) 규칙 요약을 오프라인 내장
+   - 규칙서: v2.8.1부터 app.js MANUALS 의 원본 규칙서 페이지 이미지(assets/manuals/carcassonne · 8쪽)로 본다 (텍스트 내장 설명서 삭제)
+   - v2.8.1: 수도원 3종(B12·R25·RLAK) 실물 복구 · 공식 순서(① 타일 → ② 미플 → ③ 점수·회수) · AI 강조·색 충돌 교체
 */
 (function(){
 'use strict';
@@ -41,9 +42,13 @@ function RR(e, a){ return { e:e, a:a }; }
 
 /* --- 기본판 (분포표 5×5, 합계 72) --- */
 def('B00', { edges:'FFFF', count:4, cloister:{a:[0.50,0.42]}, fields:[ F([['F',0],['F',1],['F',2],['F',3]], [], [0.50,0.82]) ] });
-/* v2.1: 수도승(수도원) 자리 = 들판에 수도원 건물 하나만 있는 타일(B00)뿐.
-   길이 건물로 이어진 타일(B12)은 수도원이 아니라 길 끝 마을(집)이라 수도승 자리가 아니다. */
-def('B12', { edges:'FFRF', count:2, house:{a:[0.50,0.36], s:1.15}, roads:[RR([2],[0.493,0.710])],
+/* v2.8.1: 수도승(수도원) 자리 = 진짜 수도원 타일 — 실물과 공식 규칙대로 복구
+   - B00 (기본판 4장): 들판 한가운데 수도원
+   - B12 (기본판 2장): 수도원 + 수도원에서 시작해 남쪽으로 이어지는 길 (이전 v2.1의 '길 끝 마을(집)' 오류 수정)
+   - R25 (강 1장): 수도원 + 강(N↔S) + 다리를 건너 동쪽(E) 한쪽으로만 나가는 길 (이전 '직선 길 관통 + 마을 집' 오류 수정 · 실물 사진 1:1)
+   - RLAK (강 호수 1장): 수도원 + 호수(S로만 빠지는 강) (실물 사진과 일치)
+   B12·R25는 길이 수도원 건물에서 시작하므로 길 양쪽·건물 둘레의 들판이 하나로 이어진다. */
+def('B12', { edges:'FFRF', count:2, cloister:{a:[0.50,0.42]}, roads:[RR([2],[0.471,0.700])],
              fields:[ F([['F',0],['F',1],['F',3],['R',2,0],['R',2,1]], [], [0.18,0.80]) ] });
 def('B01', { edges:'CFFF', count:5, cities:[CC([0],{a:[0.50,0.20]})],
              fields:[ F([['F',1],['F',2],['F',3]], [0], [0.50,0.70]) ] });
@@ -100,9 +105,12 @@ def('B24', { edges:'RRRR', count:1, roads:[RR([0],[0.552,0.179]), RR([1],[0.821,
    강 건너편이 아니라 그 기슭을 따라 이어진다 → V 변의 양쪽 절반(0/1)에 들판을 붙인다.
    절반 규약은 길(R)과 같다: N 0=서·1=동 / E 0=북·1=남 / S 0=동·1=서 / W 0=남·1=북 */
 def('RSRC', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3],['V',2,0],['V',2,1]], [], [0.50,0.22]) ] });
-def('RLAK', { edges:'FFVF', count:1, river:[2], riverSeg:[[2]], fields:[ F([['F',0],['F',1],['F',3],['V',2,0],['V',2,1]], [], [0.50,0.22]) ] });
-def('R25',  { edges:'RVRV', count:1, river:[1,3], riverSeg:[[1,3]], house:{a:[0.24,0.26], s:0.95}, roads:[RR([0,2],[0.50,0.50])],
-              fields:[ F([['R',0,0],['V',3,1]],[],[0.12,0.10]), F([['R',0,1],['V',1,0]],[],[0.82,0.14]), F([['R',2,0],['V',1,1]],[],[0.82,0.88]), F([['R',2,1],['V',3,0]],[],[0.18,0.88]) ] });
+def('RLAK', { edges:'FFVF', count:1, cloister:{a:[0.36,0.37]}, river:[2], riverSeg:[[2]],
+              fields:[ F([['F',0],['F',1],['F',3],['V',2,0],['V',2,1]], [], [0.50,0.10]) ] });
+/* v2.8.1 R25 실물(사진) 1:1 — 강은 N↔S, 길은 수도원에서 시작해 다리를 건너 E 한쪽(동쪽 가운데)으로만 나간다. W는 들판.
+   들판 3곳: 서쪽 기슭(수도원 둘레·큰 들판) / 동쪽 기슭 북쪽(길 위) / 동쪽 기슭 남쪽(길 아래) */
+def('R25',  { edges:'VRVF', count:1, cloister:{a:[0.30,0.53]}, river:[0,2], riverSeg:[[0,2]], roads:[RR([1],[0.740,0.512])],
+              fields:[ F([['F',3],['V',0,0],['V',2,1]],[],[0.18,0.30]), F([['V',0,1],['R',1,0]],[],[0.90,0.14]), F([['R',1,1],['V',2,0]],[],[0.90,0.86]) ] });
 def('R26',  { edges:'CVRV', count:1, cities:[CC([0],{a:[0.50,0.16]})], river:[1,3], riverSeg:[[1,3]], roads:[RR([2],[0.470,0.819])],
               fields:[ F([['V',1,0],['V',3,1]],[0],[0.50,0.34]), F([['R',2,0],['V',1,1]],[],[0.82,0.88]), F([['R',2,1],['V',3,0]],[],[0.18,0.88]) ] });
 def('R27',  { edges:'FVFV', count:2, river:[1,3], riverSeg:[[1,3]],
@@ -119,12 +127,12 @@ def('R32',  { edges:'RRVV', count:1, river:[2,3], riverSeg:[[2,3]], roads:[RR([0
               fields:[ F([['R',0,1],['R',1,0]],[],[0.86,0.12]), F([['R',0,0],['R',1,1],['V',2,0],['V',3,1]],[],[0.38,0.46]), F([['V',2,1],['V',3,0]],[],[0.13,0.88]) ] });
 
 var TILE_NAME = {
-  B00:'수도원', B12:'길 끝 마을', B01:'성 하나', B02:'마주 보는 성', B03:'이어진 성 두 곳',
+  B00:'수도원', B12:'수도원 + 길', B01:'성 하나', B02:'마주 보는 성', B03:'이어진 성 두 곳',
   B04:'긴 성', B05:'긴 성+방패', B06:'모퉁이 성', B07:'모퉁이 성+방패', B08:'세 면 성', B09:'세 면 성+방패',
   B10:'가득 찬 성', B13:'성+길', B14:'성+길+방패', B15:'곧은 길', B16:'굽은 길', B17:'성+곧은 길',
   B18:'성+굽은 길', B19:'성+굽은 길', B20:'모퉁이 성+굽은 길', B21:'모퉁이 성+굽은 길+방패',
   B22:'세 갈래 길', B23:'성+세 갈래 길', B24:'네 갈래 길',
-  RSRC:'강 샘', RLAK:'강 호수', R25:'강+다리+마을', R26:'강+성+다리', R27:'곧은 강', R28:'굽은 강',
+  RSRC:'강 샘', RLAK:'호수 수도원', R25:'강+다리+수도원', R26:'강+성+다리', R27:'곧은 강', R28:'굽은 강',
   R29:'강+성 두 곳', R30:'강+모퉁이 성', R31:'강+곧은 길 다리', R32:'강+굽은 길'
 };
 
@@ -252,10 +260,25 @@ function bridge(){
   return '<rect x="39" y="43" width="22" height="14" rx="2.5" fill="#c99a5e" stroke="#7a5a30" stroke-width="2"/>' +
          '<path d="M 44,43 V 57 M 50,43 V 57 M 56,43 V 57" stroke="#7a5a30" stroke-width="1.2" opacity=".7"/>';
 }
+/* v2.8.1: R25 실물처럼 굽은 나무다리 — 다리 중심선을 따라 나무 판자(굵은 갈색 선 + 판자 홈)로 그린다.
+   다리 중심선 d 는 ROAD_ART.R25 의 길과 함께 fxStrokeSamples 가 길 샘플로도 읽는다. */
+function bridgeBeam(d){
+  return '<path d="' + d + '" fill="none" stroke="#6f4a22" stroke-width="13.5" stroke-linecap="round"/>' +
+         '<path d="' + d + '" fill="none" stroke="#c68f5a" stroke-width="10" stroke-linecap="round"/>' +
+         '<path d="' + d + '" fill="none" stroke="#7a5a30" stroke-width="1.3" stroke-dasharray="1.6 3.4" opacity=".8"/>';
+}
 function riverPath(d){
   return '<path d="' + d + '" fill="none" stroke="#2d7cc6" stroke-width="21" stroke-linecap="round"/>' +
          '<path d="' + d + '" fill="none" stroke="#5fb0ee" stroke-width="16" stroke-linecap="round"/>' +
          '<path d="' + d + '" fill="none" stroke="#c7e8fc" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 11" opacity=".95"/>';
+}
+/* v2.8.1: RLAK 호수 — 실물 사진의 커다란 호수(오른쪽 위 만 + 수도원 아래 왼쪽 팔 + 아래(S) 출수구).
+   위상: edges FFVF, 강은 S 로만 빠진다 → 호수 둘레의 들판은 하나로 이어져 출구 양쪽 기슭도 같은 들판이다. */
+function lakeArt(){
+  return '<path d="M44.0,44.0 C48.8,43.2 54.0,42.2 58.0,42.0 C62.0,41.8 65.5,44.0 68.0,43.0 C70.5,42.0 72.7,38.7 73.0,36.0 C73.3,33.3 71.0,29.5 70.0,27.0 C69.0,24.5 66.0,22.5 67.0,21.0 C68.0,19.5 73.0,17.7 76.0,18.0 C79.0,18.3 83.5,20.8 85.0,23.0 C86.5,25.2 84.0,28.5 85.0,31.0 C86.0,33.5 90.8,35.5 91.0,38.0 C91.2,40.5 87.3,43.7 86.0,46.0 C84.7,48.3 83.0,49.8 83.0,52.0 C83.0,54.2 85.8,56.5 86.0,59.0 C86.2,61.5 85.3,64.7 84.0,67.0 C82.7,69.3 79.2,70.8 78.0,73.0 C76.8,75.2 78.3,77.7 77.0,80.0 C75.7,82.3 72.5,84.8 70.0,87.0 C67.5,89.2 64.0,90.8 62.0,93.0 C60.0,95.2 61.7,98.8 58.0,100.0 C54.3,101.2 43.7,101.3 40.0,100.0 C36.3,98.7 37.0,94.7 36.0,92.0 C35.0,89.3 35.2,86.7 34.0,84.0 C32.8,81.3 31.2,78.2 29.0,76.0 C26.8,73.8 23.7,72.8 21.0,71.0 C18.3,69.2 14.8,67.2 13.0,65.0 C11.2,62.8 9.3,60.3 10.0,58.0 C10.7,55.7 13.8,52.8 17.0,51.0 C20.2,49.2 24.5,48.2 29.0,47.0 C33.5,45.8 39.2,44.8 44.0,44.0 Z" fill="#4d9fe3" stroke="#2d7cc6" stroke-width="2.6" stroke-linejoin="round"/>' +
+         '<ellipse cx="77" cy="28" rx="4" ry="2.2" fill="#c7e8fc" opacity=".85"/>' +
+         '<ellipse cx="60" cy="64" rx="12" ry="4" fill="#7fc0f1" opacity=".55"/>' +
+         '<ellipse cx="27" cy="58" rx="7" ry="2.6" fill="#7fc0f1" opacity=".55"/>';
 }
 function pond(big){
   var rx = big ? 19 : 15, ry = big ? 14.5 : 12;
@@ -276,8 +299,9 @@ function cloisterArt(cx, cy, s){
     '<circle cx="0" cy="-7" r="2.6" fill="#6b4a24" opacity=".55"/>' +
     '</g>';
 }
-var CLOISTER_SCALE = { B00:1.28 };
-/* 마을(집) 그림 — v2.1: 길이 이어진 건물(B12·R25)은 수도원이 아닌 '집'으로 그린다 */
+/* v2.8.1: B12·R25·RLAK 도 진짜 수도원 그림 — 타일별 크기 보정 (R25·RLAK 는 강·호수와 함께 놓이도록 작게) */
+var CLOISTER_SCALE = { B00:1.28, B12:1.28, R25:1.05, RLAK:1.08 };
+/* 마을(집) 그림 — v2.1에서 B12·R25 에 썼으나 v2.8.1에서 두 타일 모두 수도원으로 복구해 지금은 쓰는 타일이 없다(예비) */
 function villageArt(cx, cy, s){
   s = s || 1;
   return '<g transform="translate(' + cx + ',' + cy + ') scale(' + s + ')">' +
@@ -317,7 +341,8 @@ var CITY_ART = {
    R25·R31 강은 180° 반전 위상(왼쪽 반은 아래로 굽음), RSRC·RLAK 강은 연못 아래쪽에서만 굽는다.
    (downloads/carcassonne-curve-preview/source/curves.js 의 a 블록) */
 var ROAD_ART = {
-  B12: function(){ return roadPath('M50,100 C50,87.68 59.52,86.56 50,72 C40.48,57.44 50,56.32 50,44'); },
+  /* v2.8.1: B12 — 길은 수도원 문 앞(50,62)에서 시작해 남쪽(S) 변으로 (이전에는 집 앞에서 끝났다) */
+  B12: function(){ return roadPath('M50,100 C50,90 58,88.8 50,77 C43.5,67 50,65.5 50,62'); },
   B13: function(){ return roadPath('M50,100 C50,94.28 54.42,93.76 50,87 C45.58,80.24 50,79.72 50,74'); },
   B14: function(){ return roadPath('M50,100 C50,94.28 54.42,93.76 50,87 C45.58,80.24 50,79.72 50,74'); },
   B15: function(){ return roadPath('M0,50 C22,50 24,33 50,50 C76,67 78,50 100,50'); },
@@ -332,7 +357,8 @@ var ROAD_ART = {
   /* v2.5: B23은 갈림길 중심을 (50,58)로 내리고 세 팔도 거기에 맞춤 */
   B23: function(){ return roadPath('M100,50 C84,50 76,69 50,58') + roadPath('M50,100 C50,84 33,76 50,58') + roadPath('M0,50 C16,50 24,69 50,58') + junction(50, 58); },
   B24: function(){ return roadPath('M50,0 C50,16 67,24 50,50') + roadPath('M100,50 C84,50 76,67 50,50') + roadPath('M50,100 C50,84 33,76 50,50') + roadPath('M0,50 C16,50 24,33 50,50') + junction(); },
-  R25: function(){ return roadPath('M50,0 C50,22 67,24 50,50 C33,76 50,78 50,100') + bridge(); },
+  /* v2.8.1: R25 실물 — 수도원(동쪽 문)에서 시작해 굽은 나무다리로 강을 건너 동쪽(E) 한쪽으로만 나가는 길 */
+  R25: function(){ return roadPath('M52,48 C56,42 60,38.5 65,40.5 C70,42.5 73,52 79,57 C84,61 88,62 92,58 C95,55 97,52 100,51') + bridgeBeam('M66,41 C70,42.5 73,52 82,59.5'); },
   R26: function(){ return roadPath('M50,52 C50,62.56 58.16,63.52 50,76 C41.84,88.48 50,89.44 50,100') + bridge(); },
   R31: function(){ return roadPath('M50,0 C50,22 67,24 50,50 C33,76 50,78 50,100') + bridge(); },
   R32: function(){ return roadPath('M50,0 C50,12 47.88,24.7 65.2,34.7 C82.52,44.7 88,50 100,50'); }
@@ -340,8 +366,9 @@ var ROAD_ART = {
 /* v2.3: 강 타일 — A안 자연스러운 곡선. 모든 테두리 끝점은 정확히 50(0/100 경계, 수직·수평 접선)에 맞춤. */
 var RIVER_ART = {
   RSRC: function(){ return pond(false) + riverPath('M50,54 C37,60 50,82 50,100'); },
-  RLAK: function(){ return pond(true) + riverPath('M50,57 C37,63 50,82 50,100'); },
-  R25:  function(){ return riverPath('M0,50 C18,50 24,67 50,50 C76,33 82,50 100,50'); },
+  RLAK: function(){ return lakeArt(); },
+  /* v2.8.1: R25 실물 — 강은 N↔S(가운데에서 오른쪽으로 부풀었다가 아래로). 강은 들판을 가른다 */
+  R25:  function(){ return riverPath('M51,0 C51,16 79,18 79,44 C79,68 50,70 50,100'); },
   R26:  function(){ return riverPath('M0,50 C18,50 24,33 50,50 C76,67 82,50 100,50'); },
   R27:  function(){ return riverPath('M0,50 C18,50 24,33 50,50 C76,67 82,50 100,50'); },
   R28:  function(){ return riverPath('M0,50 C12,50 24.7,47.88 34.7,65.2 C44.7,82.52 50,88 50,100'); },
@@ -510,7 +537,8 @@ function fxStrokeSamples(typeId){
   if (ROAD_ART[typeId]) grab(ROAD_ART[typeId](), roads);
   if (RIVER_ART[typeId]) grab(RIVER_ART[typeId](), rivers);
   if (typeId === 'RSRC') ponds.push({ cx:50, cy:41, rx:16.5, ry:13.5 });
-  if (typeId === 'RLAK') ponds.push({ cx:50, cy:42, rx:20.5, ry:16 });
+  /* v2.8.1: RLAK 커다란 호수 모양을 타원 5개로 근사 (들판 테두리 계산용) */
+  if (typeId === 'RLAK') ponds.push({ cx:58, cy:63, rx:28, ry:18 }, { cx:77, cy:30, rx:9.5, ry:12 }, { cx:24, cy:60, rx:15, ry:11 }, { cx:47, cy:47, rx:19, ry:5.5 }, { cx:49, cy:90, rx:9, ry:11 });
   if (typeId === 'B22' || typeId === 'B24') ponds.push({ cx:50, cy:50, rx:10.5, ry:10.5 });
   if (typeId === 'B23') ponds.push({ cx:50, cy:58, rx:10.5, ry:10.5 });   // v2.5: 갈림길 원을 내린 위치
   FX_STROKE[typeId] = { roads:roads, rivers:rivers, ponds:ponds };
@@ -1083,7 +1111,8 @@ function scoreCompleted(){
     winners.forEach(function(p){ S.players[p].score += pts; });
     removeMeeples(comp.meeples);
     closedRoots.add(comp.root);
-    events.push({ kind:kind, pts:pts, winners:winners, detail:detail || '' });
+    /* v2.8.1: AI 차례 강조용으로 완성된 영역의 root·nodes 도 함께 남긴다 */
+    events.push({ kind:kind, pts:pts, winners:winners, detail:detail || '', root:comp.root, nodes:comp.nodes.slice() });
   }
   F.comps.city.forEach(function(c){
     if (!c.open) settle('city', c, c.cells.size * 2 + c.pennants * 2, '타일 ' + c.cells.size + '×2' + (c.pennants ? ' + 방패 ' + c.pennants + '×2' : ''));
@@ -1302,15 +1331,14 @@ function placeTile(x, y){
       S.riverTip = null;
     }
   }
-  var res = scoreCompleted();
-  S.closedRoots = res.closedRoots;
-  res.events.forEach(function(ev){ S.log.unshift(eventText(ev)); });
+  /* v2.8.1 공식 순서: ① 타일 놓기 → ② 미플 놓기 → ③ 점수 계산·미플 회수.
+     예전에는 여기서 scoreCompleted() 를 먼저 불러 회수한 미플을 같은 턴에 다시 놓을 수 있었다.
+     이제 점수 계산·회수는 ②를 마친 beginTurnEnd() 에서만 한다. */
   S.placed = { x:x, y:y, typeId:typeId, rot:rot };
   S.step = 'meeple';
   S.opts = meepleOptions();
   if (S.players[S.cur].meeples <= 0 || !S.opts.length){
     if (S.players[S.cur].meeples <= 0) S.log.unshift('미플이 없어서 ' + playerName(S.cur) + '는 건너뛰어요');
-    else if (!res.events.length) S.log.unshift('');
     /* v2.6: 미플을 놓을 자리가 없어도 자동으로 넘기지 않고 「차례 넘기기 ➜」를 누를 때까지 기다린다 */
     beginTurnEnd();
     return;
@@ -1329,11 +1357,7 @@ function placeMeeple(node){
   pushHistory();
   S.players[S.cur].meeples--;
   S.meeples.push({ p:S.cur, kind:opt.kind, node:opt.node, x:S.placed.x, y:S.placed.y, a:opt.a });
-  var res = scoreCompleted();
-  res.events.forEach(function(ev){
-    if (ev.kind === 'field') return;
-    S.log.unshift(eventText(ev));
-  });
+  /* v2.8.1: ② 미플 놓기 뒤 ③ 점수 계산·회수는 beginTurnEnd() 에서 (빈 완성 지형에 놓은 미플도 여기서 점수를 받고 바로 돌아온다) */
   beginTurnEnd();
 }
 function skipMeeple(){ if (S && S.step === 'meeple'){ pushHistory(); beginTurnEnd(); } }
@@ -1343,6 +1367,20 @@ function skipMeeple(){ if (S && S.step === 'meeple'){ pushHistory(); beginTurnEn
    (차례 넘기기는 따로 history에 쌓지 않으므로, 넘긴 뒤 ↩ 되돌리기 = 방금 전 미플 놓기 전 그 플레이어 차례로 복귀) */
 function beginTurnEnd(){
   if (!S || S.screen !== 'game') return;
+  /* v2.8.1: ③ 점수 계산·미플 회수 — ① 타일(placeTile) · ② 미플(placeMeeple/건너뛰기)를 마친 뒤 여기서 한 번만 계산한다.
+     - 이번 턴에 회수된 미플은 다음 차례부터 다시 쓴다(같은 턴에 재사용 불가).
+     - 이번 턴에 완성됐는데 미플이 없던 지형에 ②에서 미플을 놓았으면 여기서 바로 점수를 받고 회수된다. */
+  var evs = [];
+  if (S.step === 'meeple'){
+    var res = scoreCompleted();
+    S.closedRoots = res.closedRoots;
+    evs = res.events;
+    res.events.forEach(function(ev){
+      if (ev.kind === 'field') return;
+      S.log.unshift(eventText(ev));
+    });
+  }
+  S.turnEvents = evs;              /* 이번 턴(③)에 완성된 지형 — AI 차례 강조용 */
   S.step = 'end';
   S.opts = [];
   updateAll();
@@ -1360,6 +1398,7 @@ function finishTurn(){
   S.placed = null;
   S.opts = [];
   S.closedRoots = new Set();
+  S.turnEvents = null;
   S.aiResult = null;                  /* v2.8 — 지난 차례의 AI 결과 강조 지우기 */
   if (!S.riverDeck.length && !S.deck.length){ endGame(); return; }
   S.cur = (S.cur + 1) % S.players.length;
@@ -1655,18 +1694,22 @@ function aiPlayTurn(){
   var typeId = S.current.typeId;
   var plan = cgAiChoosePlan(typeId, level);
   if (!plan){
-    S.aiResult = { x:null, y:null, node:null, gainAI:0, gainOpp:0, summary:'AI가 놓을 수 있는 자리가 없어 차례를 넘겨요' };
+    S.aiResult = { x:null, y:null, node:null, kind:null, gainAI:0, gainOpp:0, summary:'AI가 놓을 수 있는 자리가 없어 차례를 넘겨요', events:[] };
     beginTurnEnd();
     return;
   }
   S.rot = plan.rot;
   placeTile(plan.x, plan.y);
+  var placedMeeple = null;
   if (S.step === 'meeple'){
-    if (plan.meeple && S.opts && S.opts.some(function(o){ return o.node === plan.meeple.node; })) placeMeeple(plan.meeple.node);
+    if (plan.meeple && S.opts && S.opts.some(function(o){ return o.node === plan.meeple.node; })){ placedMeeple = plan.meeple; placeMeeple(plan.meeple.node); }
     else skipMeeple();
   }
-  S.aiResult = { x:plan.x, y:plan.y, rot:plan.rot, kind:plan.meeple ? plan.meeple.kind : null, node:plan.meeple ? plan.meeple.node : null,
-                 gainAI:plan.gainAI, gainOpp:plan.gainOpp, summary:plan.summary, level:level };
+  /* v2.8.1: AI가 건드린 영역 강조용 — 방금 놓은 타일(x,y) · 미플(node) · 완성 영역(events) · 점수 칸(winners) */
+  var evs = (S.turnEvents || []).filter(function(ev){ return ev.kind !== 'field'; });
+  S.aiResult = { x:plan.x, y:plan.y, rot:plan.rot, typeId:typeId, kind:placedMeeple ? placedMeeple.kind : null, node:placedMeeple ? placedMeeple.node : null,
+                 meeplePlaced: !!placedMeeple,
+                 gainAI:plan.gainAI, gainOpp:plan.gainOpp, summary:plan.summary, level:level, events:evs };
   updateAll();
   keepView();
   fitNow();
@@ -1969,13 +2012,38 @@ function injectStyle(){
     '.cg-ai-ico{font-size:14px;line-height:1;}',
     '.cg-ai-lv{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:900;border-radius:999px;padding:1px 8px;background:#5b4a8a;color:#fff;}',
     '.cg-ai-msg{font-size:12.5px;font-weight:900;color:#2F2358;line-height:1.32;word-break:keep-all;overflow-wrap:anywhere;}',
-    '.cg-tile.ai-hl::before{content:"";position:absolute;inset:1px;border:3px solid #ffd23f;border-radius:4px;box-shadow:0 0 0 1.5px rgba(60,40,0,.55) inset,0 0 0 3px rgba(91,74,138,.6);z-index:7;pointer-events:none;}',
-    '.cg-ai-tag{position:absolute;left:2px;top:1px;z-index:8;font-size:9px;font-weight:900;line-height:1;padding:2px 4px;border-radius:6px;background:rgba(91,74,138,.94);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap;}',
-    '.cg-meeple.ai-new{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #ffd23f) drop-shadow(0 0 8px rgba(255,210,63,.95));z-index:9;}'
+    /* v2.8.1: AI 행동 영역 강조 — 포켓몬 스플렌더와 같은 선명한 색 테두리(정적 · 애니메이션 0).
+       --aihi = AI 미플 색, --aihsoft = 같은 색 반투명(테두리 안쪽 채움·바깥 번짐) */
+    '.cg-tile.ai-hl{overflow:visible;outline:3px solid var(--aihi,#2f70d9);outline-offset:2px;border-radius:3px;z-index:4;box-shadow:0 0 0 2px #fff,0 0 12px 4px var(--aihsoft,rgba(47,112,217,.45));}',
+    '.cg-tile.ai-hl::before{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.95);z-index:7;pointer-events:none;}',
+    '.cg-ai-tag{position:absolute;left:2px;top:1px;z-index:9;font-size:9px;font-weight:900;line-height:1;padding:2px 4px;border-radius:6px;background:var(--aihi,#2f70d9);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.45),0 0 0 1.5px #fff;pointer-events:none;white-space:nowrap;}',
+    '.cg-meeple.ai-new{z-index:10;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px var(--aihi,#2f70d9)) drop-shadow(0 0 9px var(--aihsoft,rgba(47,112,217,.8)));}',
+    '.cg-meeple.ai-new::before{content:"";position:absolute;inset:-5px;border:3px solid var(--aihi,#2f70d9);border-radius:11px;box-shadow:0 0 0 2px #fff,0 0 9px 2px var(--aihsoft,rgba(47,112,217,.55));pointer-events:none;}',
+    /* 점수 칸 강조 — AI 차례에서 점수가 바뀐 플레이어 줄 */
+    '.cg-prow.ai-hl{box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--aihi,#2f70d9),0 0 10px 3px var(--aihsoft,rgba(47,112,217,.4));}',
+    '.cg-prow.ai-hl .cg-score{background:var(--aihi,#2f70d9);color:#fff;border-radius:9px;padding:1px 7px;box-shadow:inset 0 0 0 1.5px #fff;}',
+    /* 완성 영역 강조 — 보드 위 오버레이(AI가 완성한 성 · 길 · 수도원 3×3) */
+    '.cg-ai-fx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:5;}',
+    '.cg-ai-fx .cg-ai-cfill,.cg-ai-fx .cg-ai-mfill{fill:var(--aihsoft,rgba(47,112,217,.28));stroke:none;}',
+    '.cg-ai-fx .cg-ai-cunder,.cg-ai-fx .cg-ai-munder{fill:none;stroke:#fff;stroke-width:6.5;}',
+    '.cg-ai-fx .cg-ai-cline,.cg-ai-fx .cg-ai-mline{fill:none;stroke:var(--aihi,#2f70d9);stroke-width:3.4;stroke-linejoin:round;}',
+    '.cg-ai-fx .cg-ai-rfill{fill:none;stroke:var(--aihsoft,rgba(47,112,217,.28));stroke-width:22;stroke-linecap:round;stroke-linejoin:round;}',
+    '.cg-ai-fx .cg-ai-runder{fill:none;stroke:#fff;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;}',
+    '.cg-ai-fx .cg-ai-rline{fill:none;stroke:var(--aihi,#2f70d9);stroke-width:10;stroke-linecap:round;stroke-linejoin:round;}',
+    '.cg-ai-fx .cg-ai-badge rect{fill:var(--aihi,#2f70d9);stroke:#fff;stroke-width:1.6;}',
+    '.cg-ai-fx .cg-ai-badge text{font-size:12px;font-weight:900;fill:#fff;font-family:inherit;}',
+    /* AI 차례 결과 배너 — 완성된 지형 목록 줄 */
+    '.cg-ai-evs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}',
+    '.cg-ai-ev{font-size:11px;font-weight:900;border-radius:8px;padding:2px 6px;background:#fff;border:1.5px solid #B7A2E8;color:#3A2A5C;white-space:nowrap;}',
+    '.cg-ai-ev.win{background:var(--aihsoft,rgba(47,112,217,.22));}'
   ].join('\n');
   document.head.appendChild(style);
 }
 
+function cgFirstFreeColor(used){
+  for (var i = 0; i < COLOR_ORDER.length; i++) if (used.indexOf(COLOR_ORDER[i]) < 0) return COLOR_ORDER[i];
+  return COLOR_ORDER[0];
+}
 function ensurePrefsColors(){
   if (prefs.vsAI) prefs.n = 2;   /* v2.8 — 1인 (vs AI) = 사람 1 + AI 1 */
   if (!CG_AI_LV[prefs.aiLevel]) prefs.aiLevel = 'normal';
@@ -1986,6 +2054,8 @@ function ensurePrefsColors(){
     }
   }
   if (prefs.colors.length > prefs.n) prefs.colors = prefs.colors.slice(0, prefs.n);
+  /* v2.8.1: 1인 vs AI — 사람과 AI 색이 겹치면 AI를 남은 다른 색으로 자동 교체 */
+  if (prefs.vsAI && prefs.colors[0] === prefs.colors[1]) prefs.colors[1] = cgFirstFreeColor([prefs.colors[0]]);
   if (!Array.isArray(prefs.names)) prefs.names = [];
   while (prefs.names.length < prefs.n) prefs.names.push('');
 }
@@ -2170,9 +2240,18 @@ function renderSetup(){
         if (prefs.colors[i] === ck) b.textContent = '✓';
         (function(pi){
           b.addEventListener('click', function(){
-            var j = prefs.colors.indexOf(ck);
-            if (j >= 0 && j !== pi){ var t = prefs.colors[pi]; prefs.colors[pi] = ck; prefs.colors[j] = t; }
-            else prefs.colors[pi] = ck;
+            if (prefs.vsAI){
+              /* v2.8.1: 1인 vs AI — 사람이 AI와 같은 색을 고르면 AI가 남은 다른 색으로 자동 교체 */
+              if (pi === 0){
+                prefs.colors[0] = ck;
+                if (prefs.colors[1] === ck) prefs.colors[1] = cgFirstFreeColor([ck]);
+              } else prefs.colors[pi] = ck;
+              if (prefs.colors[0] === prefs.colors[1]) prefs.colors[1] = cgFirstFreeColor([prefs.colors[0]]);
+            } else {
+              var j = prefs.colors.indexOf(ck);
+              if (j >= 0 && j !== pi){ var t = prefs.colors[pi]; prefs.colors[pi] = ck; prefs.colors[j] = t; }
+              else prefs.colors[pi] = ck;
+            }
             drawPlayers();
           });
         })(i);
@@ -2499,11 +2578,92 @@ function updateAll(){
   updatePanel();
 }
 
+/* =========================================================
+   6b. v2.8.1 AI 행동 영역 강조 — 완성된 성 · 길 · 수도원 3×3 오버레이
+   ========================================================= */
+function cgRoadCenterline(nodes){
+  var out = [];
+  (nodes || []).forEach(function(nid){
+    var parts = String(nid).slice(1).split(',');
+    var x = +parts[0], y = +parts[1], ri = +parts[2];
+    var t = S.board.get(key(x, y)); if (!t) return;
+    var st = fxStrokeSamples(t.typeId);
+    var line = st.roads[ri]; if (!line) return;
+    var rp = fxRot(line, t.rot);
+    var pts = rp.map(function(p){ return [(x + p[0] / 100) * CELL, (y + p[1] / 100) * CELL]; });
+    if (!out.length){ out = pts; return; }
+    var last = out[out.length - 1];
+    var d0 = Math.hypot(last[0] - pts[0][0], last[1] - pts[0][1]);
+    var d1 = Math.hypot(last[0] - pts[pts.length - 1][0], last[1] - pts[pts.length - 1][1]);
+    if (d1 < d0) pts = pts.slice().reverse();
+    out = out.concat(pts);
+  });
+  return out;
+}
+function cgAiFxHTML(aiR){
+  if (!aiR || !aiR.events || !aiR.events.length) return '';
+  var paths = '', badges = '';
+  function badge(cx, cy, ev){
+    return '<g class="cg-ai-badge" transform="translate(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ')">' +
+      '<rect x="-23" y="-11" width="46" height="22" rx="11"/><text x="0" y="4.4" text-anchor="middle">+' + ev.pts + '점</text></g>';
+  }
+  aiR.events.forEach(function(ev){
+    if (ev.kind === 'city'){
+      var cp = fxCityShapePath(ev.nodes || []);
+      if (!cp.d) return;
+      paths += '<path class="cg-ai-cfill" d="' + cp.d + '" fill-rule="evenodd"/>' +
+               '<path class="cg-ai-cunder" d="' + cp.d + '" fill-rule="evenodd"/>' +
+               '<path class="cg-ai-cline" d="' + cp.d + '" fill-rule="evenodd"/>';
+      badges += badge(cp.cx, cp.cy, ev);
+    } else if (ev.kind === 'road'){
+      var pts = cgRoadCenterline(ev.nodes || []);
+      if (pts.length < 2) return;
+      var d = 'M' + pts.map(function(p){ return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L');
+      paths += '<path class="cg-ai-rfill" d="' + d + '"/>' +
+               '<path class="cg-ai-runder" d="' + d + '"/>' +
+               '<path class="cg-ai-rline" d="' + d + '"/>';
+      var mid = pts[Math.floor(pts.length / 2)];
+      badges += badge(mid[0], mid[1], ev);
+    } else if (ev.kind === 'cloister'){
+      var m = String(ev.root).slice(1).split(',');
+      var mx = +m[0], my = +m[1];
+      var bx = (mx - 1) * CELL, by = (my - 1) * CELL, bs = CELL * 3;
+      paths += '<rect class="cg-ai-mfill" x="' + bx + '" y="' + by + '" width="' + bs + '" height="' + bs + '" rx="14"/>' +
+               '<rect class="cg-ai-munder" x="' + bx + '" y="' + by + '" width="' + bs + '" height="' + bs + '" rx="14"/>' +
+               '<rect class="cg-ai-mline" x="' + bx + '" y="' + by + '" width="' + bs + '" height="' + bs + '" rx="14"/>';
+      badges += badge((mx + 0.5) * CELL, (my + 0.5) * CELL, ev);
+    }
+  });
+  if (!paths && !badges) return '';
+  return '<svg class="cg-fx cg-ai-fx" id="cgAiFx" xmlns="http://www.w3.org/2000/svg" width="1" height="1" aria-hidden="true">' + paths + badges + '</svg>';
+}
+function cgAiEventsHTML(evs){
+  if (!evs || !evs.length) return '';
+  var ico = { city:'🏰', road:'🛣️', cloister:'⛪' };
+  var nm = { city:'성 완성', road:'길 완성', cloister:'수도원 완성' };
+  return '<div class="cg-ai-evs">' + evs.map(function(ev){
+    var winAi = (ev.winners || []).indexOf(1) >= 0;
+    return '<span class="cg-ai-ev' + (winAi ? ' win' : '') + '">' + (ico[ev.kind] || '') + ' ' + (nm[ev.kind] || '') +
+      ' +' + ev.pts + '점 · ' + htmlEsc((ev.winners || []).map(playerName).join(' · ')) + '</span>';
+  }).join('') + '</div>';
+}
+
 function updateBoard(){
   if (!ui.plane) return;
   var html = '';
   var legal = (S.step === 'place' && S.current) ? legalCells(S.current.typeId, S.rot) : [];
   var aiR = S.aiResult;
+  /* v2.8.1: AI 강조 색 = AI 미플 색 (보드·점수 칸 공통) */
+  if (ui.root){
+    if (S.vsAI && S.players[1]){
+      var acol = COLORS[S.players[1].color].main;
+      ui.root.style.setProperty('--aihi', acol);
+      ui.root.style.setProperty('--aihsoft', hexToRgba(acol, .30));
+    } else {
+      ui.root.style.removeProperty('--aihi');
+      ui.root.style.removeProperty('--aihsoft');
+    }
+  }
   S.board.forEach(function(t, k){
     var p = k.split(','), x = +p[0], y = +p[1];
     var isLast = S.lastPlaced && S.lastPlaced.x === x && S.lastPlaced.y === y;
@@ -2518,9 +2678,10 @@ function updateBoard(){
     });
   }
   S.meeples.forEach(function(m){
-    var ex = (aiR && aiR.node && m.node === aiR.node) ? { cls: 'ai-new' } : null;   /* v2.8 — AI가 방금 놓은 미플 강조 */
+    var ex = (aiR && aiR.node && isAISeat(m.p) && m.node === aiR.node) ? { cls: 'ai-new' } : null;   /* v2.8 — AI가 방금 놓은 미플 강조 */
     html += meepleHTML(m, ex);
   });
+  html += cgAiFxHTML(aiR);   /* v2.8.1 — AI가 완성한 성 · 길 · 수도원 3×3 강조 */
   ui.plane.innerHTML = html;
 }
 
@@ -2582,13 +2743,16 @@ function updatePanel(){
 
   /* ② 각 플레이어별 점수 상황 — 이름 아랫줄에 남은 미플 그림을 나란히 */
   var ph = '';
+  var aiEvW = {};
+  if (S.aiResult && S.aiResult.events) S.aiResult.events.forEach(function(ev){ (ev.winners || []).forEach(function(w){ aiEvW[w] = 1; }); });
   S.players.forEach(function(p, i){
     var c = COLORS[p.color];
     var isCur = (i === S.cur);
+    var aiHL = !!aiEvW[i];   /* v2.8.1 — AI 차례로 점수가 바뀐 플레이어의 점수 칸 강조 */
     var pm = '';
     for (var k = 0; k < p.meeples; k++) pm += '<span class="cg-pm">' + svgMeeple(p.color) + '</span>';
     if (!p.meeples) pm = '<span class="cg-mytempty">남은 미플 없음</span>';
-    ph += '<div class="cg-prow' + (isCur ? ' cur' : '') + '" data-p="' + i + '" title="' + c.name + '"' +
+    ph += '<div class="cg-prow' + (isCur ? ' cur' : '') + (aiHL ? ' ai-hl' : '') + '" data-p="' + i + '" title="' + c.name + '"' +
         (isCur ? ' style="border-color:' + c.main + ';background:' + hexToRgba(c.main, .10) + '"' : '') + '>' +
       '<div class="cg-pline">' +
         '<span class="cg-dot" style="background:' + c.main + '"></span>' +
@@ -2617,7 +2781,7 @@ function updatePanel(){
       var aiv = CG_AI_LV[S.aiLevel] || CG_AI_LV.normal;
       ui.aiBanner.hidden = false;
       ui.aiBanner.innerHTML = '<div class="cg-ai-head"><span class="cg-ai-ico" aria-hidden="true">🤖</span><b>AI 차례 결과</b><span class="cg-ai-lv">' + htmlEsc(aiv.label) + '</span></div>' +
-        '<div class="cg-ai-msg">' + htmlEsc(S.aiResult.summary) + '</div>';
+        '<div class="cg-ai-msg">' + htmlEsc(S.aiResult.summary) + '</div>' + cgAiEventsHTML(S.aiResult.events);
     } else {
       ui.aiBanner.hidden = true;
       ui.aiBanner.innerHTML = '';
@@ -3010,100 +3174,6 @@ function renderOver(){
 }
 
 /* =========================================================
-   9. 설명서 (오프라인 내장 — 보드게임메이트 규칙 기준)
-   ========================================================= */
-var MANUAL_HTML = '' +
-'<div class="note"><b>이 설명서는 보드게임메이트(boardgamemate.com) 카르카손 규칙을 이 앱에서 바로 볼 수 있게 요약한 오프라인 내장 설명서입니다.</b> 기준 판본: 코리아보드게임즈 한국어판(©2014)·Z-Man 3판. 이 앱은 기본판 72장(시작 타일 포함)과 강 확장 12장을 씁니다. 수도원장(수도승과 별개인 피스)은 쓰지 않아요.</div>' +
-
-'<h2>🎯 게임 목표</h2><p>타일을 하나씩 이어 붙여 중세 도시 카르카손 주변을 만들어 가요. 길·성·수도원을 완성하면 그 자리에서 점수를 얻고, 들판에 누인 농부는 게임이 끝날 때 점수를 받아요. 최종 점수가 가장 높은 사람이 이깁니다(동점이면 공동 우승).</p>' +
-
-'<h2>🧩 구성물과 준비</h2><ul>' +
-'<li><b>지형 타일 72장</b>(시작 타일 1장 포함) — 시작 타일은 뒷면이 어두워요.</li>' +
-'<li><b>강 타일 12장</b> — 샘·호수 포함. 강을 쓰면 시작 타일 대신 <b>샘 타일</b>을 시작 자리에 놓고, 시작 타일은 상자에 넣습니다.</li>' +
-'<li>미플은 색마다 8개지만 1개는 점수 표시용이라 <b>실제로 놓을 수 있는 미플은 각자 7개</b>입니다. 이 앱에서는 7개로 시작해요.</li>' +
-'<li>인원수는 2~5명. 이 앱은 <b>빨강·파랑·노랑·초록·검정</b> 5색 중 색을 고르고, 플레이어 이름도 바꿀 수 있어요(기본 이름: 플레이어 1, 2, 3…).</li></ul>' +
-
-'<h2>🔄 내 턴에 하는 일 (항상 이 순서)</h2><ol>' +
-'<li><b>타일 1장 놓기</b> — 뽑은 타일을 이미 놓인 타일에 변을 맞대어 놓아요. 반드시 놓아야 해요. 놓을 수 없는 타일이면 상자에 넣고 새로 뽑아요.</li>' +
-'<li><b>미플 1개 놓기 (선택)</b> — 방금 놓은 타일 위의 길·성·수도원·들판 중 한 곳에 놓아요. 놓지 않고 넘어가도 돼요.</li>' +
-'<li><b>점수 계산</b> — 이번 타일로 완성된 지형은 점수를 주고 미플을 돌려줘요. 이 앱은 타일을 놓는 순간 완성된 지형의 점수를 바로 올려요.</li></ol>' +
-'<div class="tip">이 앱에서는 ① 타일 놓기 → ② 미플 놓기(또는 건너뛰기) → 다음 사람 순서로 진행되고, 점수판은 오른쪽에 항상 보여요. 방금 놓은 타일로 미완성 지형이 완성되면 곧바로 점수가 오르고 미플이 자동으로 돌아와요. 완성됐는데 미플이 없던 지형은 그 턴에 미플을 놓아 바로 점수 받을 수 있어요.</div>' +
-
-'<h2>1단계 — 타일 놓기</h2><ul>' +
-'<li>새 타일은 이미 놓인 타일과 변을 맞대야 해요.</li>' +
-'<li>맞닿는 모든 변의 지형이 같아야 해요 — <b>길은 길과, 성은 성과, 들판은 들판과, 강은 강과</b> 만나야 해요. 한 변이라도 어긋나면 놓을 수 없어요.</li>' +
-'<li>이 앱에서는 놓을 수 있는 칸이 반짝여요. 타일을 누르면 90°씩 회전해요(⟳ 회전).</li></ul>' +
-
-'<h2>2단계 — 미플 놓기</h2><ul>' +
-'<li>미플은 <b>방금 놓은 타일 위에만</b> 놓을 수 있어요. 이전에 놓인 타일에는 못 놓아요.</li>' +
-'<li>자리에 따라 역할이 정해져요: 도로 = <b>강도</b>, 성 = <b>기사</b>, 수도원 = <b>수도승</b>, 들판 = <b>농부</b>(눕혀 놓음).</li>' +
-'<li>그 지형(이어진 도로 전체·성 전체·들판 전체)에 미플이 하나라도 있으면 놓을 수 없어요. 내 미플이어도 마찬가지예요.</li>' +
-'<li>미플이 다 나가 있으면 놓지 않고 넘어가요. 완성된 지형에서 돌아온 미플은 다시 쓸 수 있어요.</li></ul>' +
-
-'<h2>3단계 — 점수: 도로 · 성 · 수도원</h2>' +
-'<table><tr><th>지형</th><th>완성 조건</th><th>게임 중 점수</th></tr>' +
-'<tr><td>도로</td><td>양쪽 끝이 모두 막힘(마을·성·수도원에 닿거나 고리로 닫힘)</td><td>타일 1장당 1점</td></tr>' +
-'<tr><td>성</td><td>성벽으로 완전히 둘러싸이고 안에 빈칸이 없음</td><td>타일 1장당 2점 + 방패 문장 1개당 2점</td></tr>' +
-'<tr><td>수도원</td><td>상하좌우·대각선 8칸이 모두 채워짐</td><td>9점 (주변 8칸 + 자기 1)</td></tr></table>' +
-'<p>누가 완성시켰는지는 상관없어요. 다른 사람이 놓은 타일로 내 길·성이 완성돼도 내가 점수를 받아요.</p>' +
-
-'<h2>👥 여러 미플이 한 지형에 있을 때</h2><ul>' +
-'<li>가장 많은 미플을 놓은 사람이 점수를 전부 받아요.</li>' +
-'<li>가장 많은 수가 같으면(동수) 그 사람들 모두가 전부 받아요. 나누지 않아요.</li>' +
-'<li>점수를 받았든 못 받았든, 완성된 지형의 미플은 모두 주인에게 돌아가요.</li></ul>' +
-
-'<h2>🌾 농부와 들판 (게임 끝에만)</h2><ul>' +
-'<li>초록 지형이 들판이에요. 도로·성·강이 들판을 나눠요.</li>' +
-'<li>들판에 미플을 눕혀 놓으면 농부예요. 농부는 게임 중에는 점수가 없고 <b>게임이 끝날 때만</b> 셉니다: <b>그 들판에 닿아 있는 완성된 성 1개당 3점</b>.</li>' +
-'<li>한 들판에 농부가 여럿이면 도로·성과 같은 다수결을 써요. <b>이미 미플이 있는 들판과 연결된 들판</b>에는 새 농부를 놓을 수 없어요.</li>' +
-'<li>강 확장을 켜면 강이 들판을 갈라요. 강을 사이에 둔 양쪽 들판은 서로 다른 들판이고, <b>강의 같은 기슭을 따라 이어진 들판</b>은 같은 들판이에요. 샘·호수 둘레는 호수를 돌아갈 수 있어 하나로 이어져요.</li>' +
-'<li>놓을 때는 끊어져 있던 들판도 나중에 타일을 이어 붙여 하나로 이어질 수 있어요(규칙대로 허용). 이어지면 한 들판으로 세요.</li>' +
-'<li>설정 화면에서 <b>농부 규칙</b>을 끄면 들판에는 미플을 놓지 않고 농부 점수도 세지 않아요.</li>' +
-'<li>농부는 게임이 끝날 때까지 회수되지 않아요. 미플 7개 중 몇 개를 농부로 묶어 둘지가 전략의 핵심!</li></ul>' +
-
-'<h2>🌊 강 (The River) — 강 확장을 켜면</h2><ul>' +
-'<li>강 타일 12장(샘 1 + 가운데 10 + 호수 1)은 시작 타일을 대신해요.</li>' +
-'<li>샘 타일을 가운데에 놓고, 나머지 강 타일 10장을 섞어 뒤에 <b>호수</b>를 맨 아래 둬요. 강 타일 12장을 다 놓을 때까지는 일반 타일이 아니라 <b>강 더미</b>에서 뽑아요.</li>' +
-'<li>강 타일은 마지막에 놓인 강 타일의 <b>열린 강 끝</b>에 이어서 놓아요(강은 강과 만나야 해요). 이 앱에서는 강이 <b>옆이나 아래로만</b> 이어지고, 위로 거슬러 오르는 칸에는 놓을 수 없어요.</li>' +
-'<li>굽이 타일 두 장이 <b>같은 쪽으로 연달아 꺾여</b> 강이 되돌아오는 모양도 놓을 수 없어요.</li>' +
-'<li>미플은 평소처럼 강 타일의 도로·성·들판에 놓을 수 있어요. 강 위에는 못 놓아요.</li>' +
-'<li><b>강과 들판</b>: 강은 들판을 갈라요. 강 건너 편(반대 기슭)의 들판은 서로 다른 들판이지만, 강 타일과 변을 맞대면 <b>같은 기슭의 들판끼리</b> 이어져요. 샘·호수는 둘레를 돌아갈 수 있어 양쪽 기슭이 하나의 들판으로 이어져요.</li></ul>' +
-
-'<h2>🏁 게임 종료와 최종 점수</h2><ul>' +
-'<li>타일을 모두 놓고 더 뽑을 수 없으면 게임이 끝나요.</li>' +
-'<li>이미 완성된 지형은 게임 중에 점수를 받았으니, 최종 점수에서는 <b>판에 남은 미플의 미완성 지형과 들판(농부)</b>만 셉니다.</li></ul>' +
-'<table><tr><th>지형</th><th>게임 중 (완성 시)</th><th>게임 끝 (미완성)</th></tr>' +
-'<tr><td>도로</td><td>타일 1장당 1점</td><td>타일 1장당 1점 (같음)</td></tr>' +
-'<tr><td>성</td><td>타일 1장당 2점 + 방패 1개당 2점</td><td>타일 1장당 1점 + 방패 1개당 1점 (절반)</td></tr>' +
-'<tr><td>수도원</td><td>9점 (주변 8 + 자기 1)</td><td>자기 1점 + 채워진 주변 칸당 1점</td></tr>' +
-'<tr><td>들판 (농부)</td><td>— (게임 중엔 점수 없음)</td><td>들판에 닿은 완성된 성 1개당 3점</td></tr></table>' +
-'<p>최종 점수까지 더해 가장 높은 사람이 승리해요. 동점이면 공동 우승이에요.</p>' +
-
-'<h2>❓ 자주 헷갈리는 규칙</h2><ul>' +
-'<li><b>다른 사람이 놓은 타일로 내 성이 완성됐어요.</b> 미플을 놓은 사람이 받아요.</li>' +
-'<li><b>도로가 고리처럼 이어져 시작점과 만났어요.</b> 완성이에요.</li>' +
-'<li><b>성벽은 다 이어졌는데 성 안에 빈칸이 하나 있어요.</b> 완성이 아니에요. 빈칸이 채워지는 순간 완성!</li>' +
-'<li><b>수도원 옆 타일을 놓았는데 수도원에 미플을 놓을 수 있나요?</b> 아니요. 미플은 방금 놓은 타일에만 놓아요.</li>' +
-'<li><b>미플이 하나도 남지 않았어요.</b> 미플 놓기는 선택이라 그냥 타일만 놓고 넘어가요. 완성된 지형에서 미플이 돌아오면 다시 쓸 수 있어요.</li>' +
-'<li><b>강도·수도승이라는 말이 낯설어요.</b> 도둑·수도사와 같은 역할이에요. 이 설명서는 한국어판 설명서의 말(강도·기사·수도승·농부)을 따라요.</li></ul>' +
-
-'<h2>🤖 1인 (vs AI)</h2><ul>' +
-'<li>설정 화면 인원수에서 <b>1인 (vs AI)</b>를 고르면 사람 1명과 AI 1명이 2명 규칙으로 겨루어요. AI 난이도는 <b>쉬움 · 보통 · 어려움</b> 중 고를 수 있어요.</li>' +
-'<li>AI가 타일과 미플을 놓으면 보드에 <b>금색 테두리와 🤖 AI 표시</b>로 강조되고, 오른쪽에 한 줄 요약이 보여요. 확인한 뒤 <b>「차례 넘기기 ➜」</b>를 누르면 내 차례가 돼요.</li>' +
-'<li>AI는 기기 안에서만 도는 오프라인 규칙 판단이라 인터넷 연결이 필요 없어요.</li></ul>' +
-
-'<h2>📱 이 앱 사용법</h2><ul>' +
-'<li><b>타일 옮기기</b>: 게임판을 손가락으로 끌면(드래그) 판이 움직여요. 두 손가락으로 벌리면(핀치) 확대·축소, 오른쪽 아래 <b>＋ － ⤢</b> 버튼으로도 조절할 수 있어요.</li>' +
-'<li><b>회전</b>: 오른쪽 「뽑은 타일」 옆의 회전 버튼을 누를 때마다 타일이 90°씩 돌아가요. 반짝이는 칸을 누르면 그 자리에 타일이 놓여요.</li>' +
-'<li><b>미플</b>: 타일을 놓으면 오른쪽 <b>「뽑은 타일」</b> 112px 타일 위에 놓을 수 있는 지형의 실제 자리(길·성·수도원·들판)가 <b>흰색 고스트 미플 마커</b>로 보여요(들판 자리는 농부처럼 옆으로 누운 모양). 바로 옆의 <b>큼직한 미플 1개를 뽑은 타일 위 원하는 자리로 짧게 끌어다 놓으면</b> 가까운 자리에 자석처럼 붙어요. 자리에 닿으면 미플 아래에 역할(<b>성·기사 / 길·강도 / 수도원·수도승 / 들판·농부</b>)이 미리 보이고, 손을 떼면 보드의 같은 자리에 미플이 놓여요. 안 놓으려면 「미플 건너뛰기」를 눌러요. 놓은 미플은 플레이어 색 입체 미플에 역할 배지가 붙고, 농부는 옆으로 눕혀 보여요. 오른쪽 점수판의 이름 아랫줄에 남은 미플이 그림으로 보여요.</li>' +
-'<li><b>배치 취소 · 되돌리기</b>: 타일을 놓은 직후에는 오른쪽 차례 칸의 「타일 배치 취소」 버튼으로 놓기 전으로 돌아가 다른 칸에 놓을 수 있어요. 같은 자리의 「되돌리기」 버튼은 미플 놓기·건너뛰기·점수·게임 종료 직후까지 모든 상황에서 직전으로 되돌려요.</li>' +
-'<li><b>차례 넘기기 ➜</b>: 미플을 놓거나 건너뛰면(점수 계산까지 끝나면) 바로 다음 사람으로 넘어가지 않고, 오른쪽 「남은 타일」 줄에 <b>「차례 넘기기 ➜」</b> 버튼이 보여요. 결과를 확인한 뒤 누르면 다음 플레이어 차례로 넘어가요. 잘못 눌렀거나 고치고 싶으면 「되돌리기」로 직전으로 돌아가면 돼요.</li>' +
-'<li><b>이어서 하기</b>: 진행 중인 게임은 이 기기에 자동으로 저장돼요. 홈으로 갔다가 다시 들어오거나 페이지를 새로고침해도 하던 게임이 그대로 이어져요. 새로 시작하려면 상단 「새 게임」을 누르세요.</li>' +
-'<li><b>강 확장 · 농부 규칙</b>: 설정 화면의 확장 규칙에서 각각 켜고 끌 수 있어요. 농부 규칙을 끄면 들판에 미플을 놓지 않아요.</li>' +
-'<li><b>점수</b>: 오른쪽 점수판에 항상 실시간 점수가 보여요. 완성된 길·성·수도원은 즉시 점수가 오르고 미플이 돌아와요. 상단 「점수표」 버튼을 누르면 지형별 점수를 한눈에 볼 수 있어요. 오른쪽 아래 「점수·완성 기록」은 최신 기록이 맨 위에 쌓이고, 스크롤하면 이전 기록도 다 볼 수 있어요.</li>' +
-'<li><b>농부 점수</b>: 들판의 농부 점수는 게임이 끝난 뒤 마지막 종료 화면에서 합산해요. 🏁 게임 종료 화면에서 <b>👁 마지막 플레이 상황 보기</b>를 누르면 플레이 중 완성되어 치워진 강도·기사·수도승은 빼고 <b>미완성 미플과 모든 농부가 마지막 자리 그대로</b> 남아 있어요. 농부 규칙을 켰다면 오른쪽 <b>🌾 농부 점수</b> 목록에 들판별 점수(예: 빨강 농부 · 완성된 성 2개 = 6점)가 보이고, 목록 항목이나 보드의 농부 미플을 누르면 그 농부의 들판 전체가 <b>금색 점선 테두리</b>로, 그 들판과 맞닿은 완성된 성이 <b>파란 테두리와 +3점 배지</b>로 강조돼요. 「전체 보기」를 누르면 강조가 풀려요.</li></ul>';
-
-/* =========================================================
    10. 등록
    ========================================================= */
 function mount(container, callbacks){
@@ -3142,7 +3212,6 @@ window.BG_GAMES.carcassonne = {
   mount: mount,
   newGame: newGame,
   unmount: unmount,
-  manual: MANUAL_HTML,
   /* 테스트용 내부 접근 (검증 스크립트에서만 사용) */
   _debug: {
     getState: function(){ return S; },
@@ -3191,6 +3260,8 @@ window.BG_GAMES.carcassonne = {
     _fxFieldMask: fxFieldMask,
     _fxFieldPath: fxFieldPath,
     _fxCityShapePath: fxCityShapePath,
+    _fxStroke: fxStrokeSamples,
+    _roadCenterline: cgRoadCenterline,
     _fxSelect: fxSelect,
     _fxState: function(){ return FX; }
   }

@@ -149,7 +149,8 @@
 
   // 업그레이드 타일 아이콘 (앞면 빨간 타일에 흰 그림)
   var UP_PATH = {
-    pawn2: '<rect x="2.5" y="5" width="11" height="13.5" rx="2" fill="none" stroke="#fff" stroke-width="1.2" opacity=".9"/><circle cx="6.6" cy="10" r="1.5" fill="#fff"/><path d="M4.4 15.6 c0-2 1-3.1 2.2-3.1 s2.2 1.1 2.2 3.1 z" fill="#fff"/><circle cx="10.6" cy="10" r="1.5" fill="#fff"/><path d="M8.4 15.6 c0-2 1-3.1 2.2-3.1 s2.2 1.1 2.2 3.1 z" fill="#fff"/><text x="14.6" y="14.6" font-size="7.6" font-weight="900" fill="#fff" font-family="Arial,sans-serif">×2</text>',
+    /* v2.8.1 — ×2 가 상자 오른쪽에서 잘리지 않게: 말 카드를 왼쪽으로 줄이고 ×2 는 가운데 정렬로 안쪽에 */
+    pawn2: '<rect x="2" y="4.2" width="9.3" height="15.6" rx="2" fill="none" stroke="#fff" stroke-width="1.25" opacity=".92"/><circle cx="5.2" cy="9.2" r="1.4" fill="#fff"/><path d="M3.2 15.8 c0-1.95 0.88-3.05 1.95-3.05 s1.95 1.1 1.95 3.05 z" fill="#fff"/><circle cx="8.5" cy="9.2" r="1.4" fill="#fff"/><path d="M6.5 15.8 c0-1.95 0.88-3.05 1.95-3.05 s1.95 1.1 1.95 3.05 z" fill="#fff"/><text x="17" y="15" font-size="6" font-weight="900" fill="#fff" font-family="Arial,sans-serif" text-anchor="middle">×2</text>',
     dest2: '<path d="M4.5 19.5 V 4.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 5.5 H13.5 L11.4 8.8 L13.5 12 H4.5 Z" fill="#fff"/><circle cx="17.2" cy="10.4" r="2.1" fill="#fff"/><path d="M13.8 18 c0-2 1.4-3.3 3.4-3.3 s3.4 1.3 3.4 3.3 z" fill="#fff"/>',
     corner2: '<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="4" y="4" width="5" height="5" fill="#fff"/><rect x="15" y="4" width="5" height="5" fill="#fff"/><rect x="4" y="15" width="5" height="5" fill="#fff"/><rect x="15" y="15" width="5" height="5" fill="#fff"/><text x="8.4" y="14.7" font-size="7" font-weight="900" fill="#fff" font-family="Arial,sans-serif">×2</text>',
     spec2: '<rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M5 9.5 L9.5 5 M5 15 L15 5 M9.5 19 L19 9.5 M14.5 19 L19 14.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><text x="8.4" y="14.4" font-size="7" font-weight="900" fill="#fff" font-family="Arial,sans-serif">×2</text>',
@@ -199,6 +200,17 @@
   function aiLevelDef(id) { for (var i = 0; i < AI_LEVELS.length; i++) if (AI_LEVELS[i].id === id) return AI_LEVELS[i]; return AI_LEVELS[1]; }
   function cfgIsAI() { return CFG.numPlayers === 1; }
   function cfgCount() { return CFG.numPlayers === 1 ? 2 : CFG.numPlayers; }
+  /* v2.8.1 — 1인 vs AI: 사람이 AI 색을 고르면 AI는 남는 다른 색으로 자동 교체.
+     ① 사람이 쓰던 색(맞교환)이 남아 있으면 그 색 ② 아니면 누구도 안 쓰는 첫 색 ③ 그래도 없으면 다른 아무 색 */
+  function pickFreeAIColor(humanNew, humanOld) {
+    var used = {};
+    /* 지금 안 쓰는 자리(2·3번)의 색도 겹치지 않게 피한다 */
+    for (var k = 2; k < COLORS.length; k++) { if (CFG.colors[k] != null) used[CFG.colors[k]] = true; }
+    /* ① 사람이 쓰던 색으로 맞교환 ② 아무도 안 쓰는 첫 색 ③ 그 밖의 다른 색 */
+    if (humanOld != null && humanOld !== humanNew && !used[humanOld]) return humanOld;
+    for (var c = 0; c < COLORS.length; c++) { if (c !== humanNew && !used[c]) return c; }
+    return (humanNew + 1) % COLORS.length;
+  }
 
   var S = null;                 // 진행 중인 게임 상태 (null = 설정 화면)
   var rootEl = null;            // 마운트된 컨테이너
@@ -430,6 +442,8 @@
       var pos = Math.min(S.placement.pos, S.placement.order.length - 1);
       return S.placement.order[pos];
     }
+    /* v2.8.1 — AI 차례 내역을 보는 동안에는 AI의 패널(대기열·컵·업그레이드)을 보여 준다 */
+    if (S.aiReport) return S.aiReport.seat;
     if (S.phase === 'end' && S.finalSeat !== null && S.finalSeat !== undefined) return S.finalSeat;
     return S.current;
   }
@@ -716,6 +730,7 @@
       if (!chk.ok) { flash(chk.msg); render(); return; }
     }
     if (!skipPush) pushUndo();
+    S.rushHi = null;   /* v2.8.1 — 차례가 끝나면 AI 쇄도 칸 강조 해제 */
     if (t.step <= 2) applyMoveEnd();
     if (t.step === 3) {
       var leftN = collectedCount();
@@ -1250,14 +1265,14 @@
     S.aiPlaceHi = null;
     pickCup = null;
 
-    var rep = { seat: S.ai.seat, level: lv, path: [], end: null, cookie: 0, jump: false, steps: 0, pawnNo: 1, moved: false, activated: null, completed: [], spCount: 0, cupLines: [], rush: 0, disDelta: 0, leftover: 0 };
+    var rep = { seat: S.ai.seat, level: lv, path: [], end: null, cookie: 0, jump: false, steps: 0, pawnNo: 1, moved: false, activated: null, activatedId: null, completed: [], spCount: 0, cupLines: [], rush: 0, rushUids: [], disDelta: 0, leftover: 0 };
     var summary = [];
     aiRunning = true;
     try {
       /* 1단계 — 업그레이드 */
       if (S.turn.step === 1) {
         var pick = aiChooseUpgrade(p, lv);
-        if (pick) { doActivate(pick); rep.activated = UP_BY_ID[pick].name; }
+        if (pick) { doActivate(pick); rep.activated = UP_BY_ID[pick].name; rep.activatedId = pick; }
         else skipStep1();
       }
       /* 2~4단계 — 이동 · 담기 · 주문 처리 */
@@ -1299,7 +1314,7 @@
             if (idx < 0) continue;
             if (matchingCups(p, qslot[idx]).indexOf(comp.cupIdx) < 0) continue;
             processOrder(comp.slot, idx, comp.cupIdx);
-            rep.completed.push({ name: comp.name, sp: comp.sp, slot: comp.slot });
+            rep.completed.push({ name: comp.name, sp: comp.sp, slot: comp.slot, cup: comp.cupIdx });
             if (comp.sp) rep.spCount++;
           }
         }
@@ -1309,6 +1324,11 @@
       var disBefore = p.dislikes;
       doTimeFlow(true);
       rep.rush = Math.max(0, human.queue[0].length - humanQ0Before);
+      /* v2.8.1 — 쇄도로 사람 1번 대기열에 새로 들어온 카드 uid (「내 차례 시작」 후 그 칸을 강조) */
+      if (rep.rush > 0) {
+        var hq0 = human.queue[0];
+        rep.rushUids = hq0.slice(Math.max(0, hq0.length - rep.rush)).map(function (cc) { return cc.uid; });
+      }
       rep.disDelta = Math.max(0, p.dislikes - disBefore);
     } finally {
       aiRunning = false;
@@ -1334,7 +1354,8 @@
       S.aiReport = {
         seat: rep.seat, level: lv, path: rep.path, end: rep.end,
         summary: summary.join(' · ') || '차례를 마쳤어요',
-        completed: rep.completed, activated: rep.activated
+        completed: rep.completed, activated: rep.activated, activatedId: rep.activatedId,
+        cupLines: rep.cupLines, rush: rep.rush, rushUids: rep.rushUids
       };
       flash('🤖 ' + p.name + ' 차례 완료 — 내역을 확인한 뒤 「내 차례 시작 ➜」를 누르면 내 차례가 시작돼요');
     } else {
@@ -1734,7 +1755,7 @@
     return h;
   }
 
-  function orderCardHTML(card, slot, idx, owner) {
+  function orderCardHTML(card, slot, idx, owner, aiCls) {
     var T = ORDER_TYPES[card.tid];
     /* v2.7: 재료를 다 담은(step 4, collected 0) 뒤에만 조건 맞는 주문 카드가 초록 테두리로 뜬다 */
     var canProcess = (S.phase === 'play' && S.turn.step >= 4 && collectedCount() === 0 && owner === S.players[S.current]);
@@ -1748,7 +1769,7 @@
     if (matches.length) {
       go = '<span class="cr-oc-go">' + (matches.length > 1 ? '👆 탭해서 처리 (컵 ' + matches.length + '개 중 선택)' : '👆 탭해서 처리 → 컵 ' + (matches[0] + 1)) + '</span>';
     }
-    return '<button type="button" class="cr-ocard' + (T.sp ? ' sp' : '') + (matches.length ? ' match' : '') + '"' +
+    return '<button type="button" class="cr-ocard' + (T.sp ? ' sp' : '') + (matches.length ? ' match' : '') + (aiCls || '') + '"' +
       (matches.length ? ' data-act="processcard" data-slot="' + slot + '" data-idx="' + idx + '"' : ' disabled') +
       ' title="' + esc(T.name) + ' (' + esc(T.en) + ')">' +
       (T.sp ? '<span class="cr-oc-s">★S</span>' : '') +
@@ -1759,23 +1780,37 @@
   }
 
   function queueHTML() {
-    var vp = S.players[viewSeat()];
+    var vs = viewSeat();
+    var vp = S.players[vs];
+    var rush = (S.rushHi && S.rushHi.seat === vs) ? S.rushHi : null;   /* v2.8.1 — AI 주문 쇄도로 카드가 들어온 대기열 칸 */
+    var rushMap = {};
+    if (rush && rush.uids) rush.uids.forEach(function (u) { rushMap[u] = 1; });
+    /* v2.8.1 — AI가 완성한 주문: 카드는 이미 대기열에서 빠졌으니 대기열 머리글에 강조 칩으로 보여 준다 */
+    var doneHtml = '';
+    if (S.aiReport && S.aiReport.completed && S.aiReport.completed.length) {
+      doneHtml = '<span class="cr-aidone">' + S.aiReport.completed.map(function (cc) {
+        return '<span class="cr-aidone-c">✅ ' + (cc.sp ? '★S ' : '') + esc(cc.name) + '</span>';
+      }).join('') + '</span>';
+    }
     var cols = '';
     for (var s = 0; s < 4; s++) {
       var cards = vp.queue[s];
+      var slotRush = !!(rush && rush.slot === s);
       var inner = '';
       if (cards.length === 0) {
         inner = '<div class="cr-empty">비어 있어요</div>';
       } else {
-        for (var i = 0; i < cards.length; i++) inner += orderCardHTML(cards[i], s, i, vp);
+        for (var i = 0; i < cards.length; i++) inner += orderCardHTML(cards[i], s, i, vp, (slotRush && rushMap[cards[i].uid]) ? ' cr-aicard' : '');
       }
-      cols += '<div class="cr-slot' + (s === 3 ? ' last' : '') + '">' +
-        '<div class="cr-slot-h"><b>' + (s + 1) + '번</b>' + (s === 3 ? '<span>⚠ 밀리면 싫어요</span>' : '') + '</div>' +
+      cols += '<div class="cr-slot' + (s === 3 ? ' last' : '') + (slotRush ? ' cr-rushslot' : '') + '">' +
+        '<div class="cr-slot-h"><b>' + (s + 1) + '번</b>' +
+        (slotRush ? '<span class="cr-rush-tag">🤖 AI 쇄도 +' + rush.uids.length + '</span>' : (s === 3 ? '<span>⚠ 밀리면 싫어요</span>' : '')) +
+        '</div>' +
         '<div class="cr-slot-c">' + inner + '</div>' +
         '</div>';
     }
     return '<div class="cr-panel cr-queue">' +
-      '<div class="cr-ph"><b>' + esc(vp.name) + '의 주문 대기열</b><span>1번 → 4번 · 시간의 흐름이 지나면 오른쪽으로 한 칸씩 밀려요</span>' +
+      '<div class="cr-ph"><b>' + esc(vp.name) + '의 주문 대기열</b><span>1번 → 4번 · 시간의 흐름이 지나면 오른쪽으로 한 칸씩 밀려요</span>' + doneHtml +
       '<span class="cr-spec-legend"><b>★S</b> 스페셜티 · 완성 시 🍪+1</span></div>' +
       '<div class="cr-slots">' + cols + '</div>' +
       '</div>';
@@ -1791,6 +1826,12 @@
     /* v2.7: 단계 구분 없이 — 재료가 1개라도 생기면(또는 담는 중이면) 바로 컵에 담기 가능 */
     var canAdd = isPlay && vs === S.current && (t.step === 3 || (t.step === 2 && t.pawnIdx !== null && collectedCount() > 0));
     var canEmpty = isPlay && t.step >= 2 && t.step <= 4 && vs === S.current;
+    /* v2.8.1 — AI가 재료를 담거나 완성 주문에 쓴 컵 강조 */
+    var aiCupSet = {};
+    if (S.aiReport) {
+      (S.aiReport.cupLines || []).forEach(function (cl) { aiCupSet[cl.cup - 1] = 1; });
+      (S.aiReport.completed || []).forEach(function (cc) { if (cc.cup != null) aiCupSet[cc.cup] = 1; });
+    }
 
     var cups = '';
     for (var i = 0; i < vp.cups.length; i++) {
@@ -1808,7 +1849,7 @@
         }
       }
       var act = (canAdd || canPlaceCup) ? ' data-act="cupclick" data-i="' + i + '"' : '';
-      cups += '<div class="cr-cup' + (canAdd ? ' addable' : '') + (canPlaceCup ? ' pickable' : '') + '"' + act + '>' +
+      cups += '<div class="cr-cup' + (canAdd ? ' addable' : '') + (canPlaceCup ? ' pickable' : '') + (aiCupSet[i] ? ' cr-aicup' : '') + '"' + act + '>' +
         '<div class="cr-cup-h"><b>컵 ' + (i + 1) + '</b>' +
         ((canEmpty && cup.length) ? '<button type="button" class="cr-mini" data-act="emptycup" data-i="' + i + '">비우기</button>' : '') +
         '</div>' +
@@ -1856,16 +1897,19 @@
     var isPlay = S.phase === 'play';
     var t = S.turn;
     var canAct = isPlay && t && t.step === 1 && vs === S.current;
+    var aiUpId = (S.aiReport && S.aiReport.activatedId) ? S.aiReport.activatedId : null;   /* v2.8.1 — AI가 활성화한 업그레이드 타일 강조 */
 
     var tiles = '';
     for (var i = 0; i < vp.upgrades.length; i++) {
       var u = vp.upgrades[i];
       var def = UP_BY_ID[u.id];
       var can = canAct && !u.active;
-      tiles += '<button type="button" class="cr-up' + (u.active ? ' on' : '') + (can ? ' can' : '') + '"' + (can ? ' data-act="activate" data-id="' + u.id + '"' : '') +
+      var isAIup = !!(aiUpId && aiUpId === u.id);
+      tiles += '<button type="button" class="cr-up' + (u.active ? ' on' : '') + (can ? ' can' : '') + (isAIup ? ' cr-aiup' : '') + '"' + (can ? ' data-act="activate" data-id="' + u.id + '"' : '') +
         ' title="' + esc(def.name + ' — ' + def.short) + '">' +
-        '<span class="cr-up-ic">' + upgradeIcon(u.id, 30) + '</span>' +
-        '<span class="cr-up-nm">' + def.name + '</span>' +
+        '<span class="cr-up-ic">' + upgradeIcon(u.id, 46) + '</span>' +
+        /* v2.8.1 — 긴 이름은 보기 좋게 두 줄로 정돈 (스페셜티 / 재료×2) */
+        '<span class="cr-up-nm">' + esc(def.name).replace(def.name.length >= 8 ? / /g : /$^/, '<br>') + '</span>' +
         '<span class="cr-up-tag">' + (u.active ? '+5' : '뒷면') + '</span>' +
         '</button>';
     }
@@ -2144,6 +2188,19 @@
       if (act === 'color') {
         var i = +el.getAttribute('data-i'), c = +el.getAttribute('data-c');
         if (i >= cfgCount()) return;
+        var vsAICfg = cfgIsAI();
+        /* v2.8.1 — 1인 vs AI 색 충돌: 사람이 AI 색을 고르면 AI가 남는 다른 색으로 자동 교체 */
+        if (vsAICfg && i === 0 && c === CFG.colors[1]) {
+          var hOld = CFG.colors[0];
+          CFG.colors[0] = c;
+          CFG.colors[1] = pickFreeAIColor(c, hOld);
+          render(); return;
+        }
+        /* AI 줄에서 사람 색을 누르면 AI는 그 색을 가질 수 없어 남는 다른 색으로 */
+        if (vsAICfg && i === 1 && c === CFG.colors[0]) {
+          CFG.colors[1] = pickFreeAIColor(CFG.colors[0], c);
+          render(); return;
+        }
         for (var k = 0; k < cfgCount(); k++) if (k !== i && CFG.colors[k] === c) CFG.colors[k] = CFG.colors[i];
         CFG.colors[i] = c; render(); return;
       }
@@ -2209,7 +2266,10 @@
     if (act === 'aiGo') { runAiTurn(); return; }
     if (act === 'aiNext') {
       if (S.aiReport) {
+        var rp = S.aiReport;
         S.aiReport = null;
+        /* v2.8.1 — AI 주문 쇄도로 카드가 들어온 사람 1번 대기열 칸을 내 차례 동안 강조 */
+        S.rushHi = (rp.rush > 0 && rp.rushUids && rp.rushUids.length) ? { seat: S.current, slot: 0, uids: rp.rushUids.slice() } : null;
         flash('☕ ' + S.players[S.current].name + ' 차례 — 시작해요!');
         render();
       }
@@ -2688,10 +2748,11 @@
 .cr-ups .cr-ph{min-height:18px; margin-bottom:2px; font-size:12px;}
 .cr-uprow{gap:5px;}
 /* v2.8 — 업그레이드 타일 확대: 53px → 68px, 아이콘·글자도 시원하게 */
-.cr-up{height:68px; padding:3px 8px 3px 7px; gap:8px; border-radius:12px;}
-.cr-up-ic{width:38px; height:38px; border-radius:10px;}
-.cr-up-nm{font-size:15px;}
-.cr-up-tag{font-size:10.5px; right:4px; top:4px; padding:0 5px;}
+/* v2.8.1 — 빨간 아이콘 상자를 타일 높이(68px)에 맞춰 56px 로 확대 · 긴 이름은 2줄 정돈 */
+.cr-up{height:68px; padding:3px 7px 3px 6px; gap:8px; border-radius:12px;}
+.cr-up-ic{width:56px; height:56px; border-radius:14px;}
+.cr-up-nm{font-size:15px; line-height:1.14; white-space:normal; word-break:keep-all; overflow:visible; text-overflow:clip;}
+.cr-up-tag{font-size:10.5px; right:4px; top:3px; padding:0 5px;}
 .cr-actions{justify-content:flex-end;}
 .cr-btn.cr-undo{margin-left:0;}
 
@@ -2713,9 +2774,10 @@
 .cr-btn.ai{background:linear-gradient(180deg,#8E5FD0,#6B3FB0); color:#fff; border-color:#57308F; box-shadow:0 3px 0 #57308F;}
 .cr-player.ai-pend{border-color:#8E5FD0; border-style:dashed; background:#F4EEFC;}
 .cr-player.ai-done{border-color:#7C4DBE; background:#EFE6FB; box-shadow:0 0 0 2px rgba(124,77,190,.25);}
-.cr-cell.cr-aipath{outline:3px dashed #7C4DBE; outline-offset:-3px; z-index:2;}
-.cr-cell.cr-aiend{box-shadow:0 0 0 4px #5B2EA6,0 0 0 7px rgba(124,77,190,.28),inset 0 -3px 0 rgba(0,0,0,.07); z-index:3;}
-.cr-cell.cr-aiplace{box-shadow:0 0 0 4px #7C4DBE,0 0 0 7px rgba(124,77,190,.28),inset 0 -3px 0 rgba(0,0,0,.07); z-index:3;}
+/* v2.8.1 — AI 행동 영역 강조: 포켓몬 스플렌더(.ai-hi) 수준의 굵고 선명한 테두리 (흰 띠 + 진보라 링 + 번짐) */
+.cr-cell.cr-aipath{outline:3px solid #6B3FB0; outline-offset:-3px; box-shadow:inset 0 0 0 4px rgba(107,63,176,.28),inset 0 -3px 0 rgba(0,0,0,.07); z-index:2;}
+.cr-cell.cr-aiend{box-shadow:0 0 0 2px #fff,0 0 0 5px #6B3FB0,0 0 14px 2px rgba(107,63,176,.55),inset 0 -3px 0 rgba(0,0,0,.07); z-index:3;}
+.cr-cell.cr-aiplace{box-shadow:0 0 0 2px #fff,0 0 0 5px #6B3FB0,0 0 14px 2px rgba(107,63,176,.55),inset 0 -3px 0 rgba(0,0,0,.07); z-index:3;}
 
 /* ───── v2.7 시작 구분 팝업(카페 준비 · 카페 오픈) · 스페셜티 쿠키 팝업 ───── */
 .cr-prep{z-index:62;}
@@ -2749,6 +2811,16 @@
 .cr-cookie-note{font-size:12px; font-weight:600; color:var(--muted); line-height:1.35;}
 .cr-cookie-actions{display:flex; gap:6px; width:100%; margin-top:4px;}
 .cr-cookie-actions .cr-btn{flex:1 1 0; height:40px; font-size:14.5px; justify-content:center;}
+
+/* ═════════ v2.8.1 — AI 행동 영역 테두리 강조 (컵 · 완성 주문 · 업그레이드 · 쇄도 칸) ═════════ */
+.cr-cup.cr-aicup{border-color:#6B3FB0; background:#F6F0FE; box-shadow:0 0 0 2px #fff,0 0 0 5px #6B3FB0,0 0 12px 2px rgba(107,63,176,.4);}
+.cr-up.cr-aiup{border-color:#6B3FB0; box-shadow:0 0 0 2px #fff,0 0 0 5px #6B3FB0,0 0 12px 2px rgba(107,63,176,.4);}
+.cr-up.cr-aiup .cr-up-tag{background:#6B3FB0; color:#fff;}
+.cr-ocard.cr-aicard{border-color:#6B3FB0; outline:3px solid #6B3FB0; outline-offset:1px; box-shadow:0 0 0 4px rgba(107,63,176,.2); background:#F7F2FE;}
+.cr-slot.cr-rushslot{border:2.5px solid #6B3FB0; background:#F4EEFC; box-shadow:0 0 0 2px #fff,0 0 0 4px #6B3FB0,0 0 10px rgba(107,63,176,.4);}
+.cr-rush-tag{flex:0 0 auto; font-size:9px; font-weight:900; color:#fff; background:#6B3FB0; border-radius:6px; padding:1px 5px; white-space:nowrap; line-height:1.25;}
+.cr-ph>span.cr-aidone{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; overflow:visible; text-overflow:clip; margin-left:4px; font-size:11px;}
+.cr-aidone-c{display:inline-flex; align-items:center; gap:3px; height:22px; padding:0 9px; border-radius:999px; background:#F4EEFC; border:2px solid #6B3FB0; box-shadow:0 0 0 2px rgba(107,63,176,.22); font-size:11px; font-weight:900; color:#4F2E86; white-space:nowrap; line-height:1;}
 
 `;
 
@@ -3047,7 +3119,7 @@
 
   window.BG_GAMES['coffee-rush'] = {
     title: '커피 러시 : 겨울',
-    version: '2.8',
+    version: '2.8.1',
     manual: MANUAL,
     mount: mount,
     newGame: newGame,

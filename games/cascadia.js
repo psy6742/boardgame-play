@@ -46,6 +46,7 @@
   };
 
   var PLAYER_COLORS = ['#C8553D', '#3E78B2', '#D99A24', '#4F8A5B'];
+  var COLOR_NAMES = ['빨강', '파랑', '노랑', '초록'];
   /* v2.8 — 측면 패널 테두리 바깥 은은한 색 링(--pcolsoft)용: 플레이어 색 hex → rgba */
   function csSoft(hex, a) {
     var m = /^#([0-9a-fA-F]{6})$/.exec(String(hex || ''));
@@ -891,6 +892,7 @@
 
   function createGame(setup) {
     var count = clamp(parseInt(setup.count, 10) || 3, 1, 4);
+    var colors = (setup.colors && setup.colors.length === 4) ? setup.colors : PLAYER_COLORS;
     var names = [];
     for (var i = 0; i < count; i++) {
       var nm = (setup.names && setup.names[i]) ? String(setup.names[i]).trim().slice(0, 10) : '';
@@ -908,7 +910,7 @@
       board.set(keyOf(0, 0), { q: 0, r: 0, habs: [st.core.hab], animals: [st.core.ani], keystone: st.core.ani, rot: 0, token: null, starter: true, core: true, tileId: 'core' });
       board.set(keyOf(0, -1), { q: 0, r: -1, habs: st.out[0].habs.slice(), animals: st.out[0].animals.slice(), keystone: null, rot: 0, token: null, starter: true, tileId: 'out0' });
       board.set(keyOf(-1, 0), { q: -1, r: 0, habs: st.out[1].habs.slice(), animals: st.out[1].animals.slice(), keystone: null, rot: 0, token: null, starter: true, tileId: 'out1' });
-      players.push({ name: names[i], color: PLAYER_COLORS[i], pine: 0, turns: 0, board: board, starterId: st.id });
+      players.push({ name: names[i], color: colors[i] || PLAYER_COLORS[i], pine: 0, turns: 0, board: board, starterId: st.id });
     }
     var cards = {};
     ANI_KEYS.forEach(function (a) { cards[a] = (setup.cards && CARD_KEYS.indexOf(setup.cards[a]) >= 0) ? setup.cards[a] : 'A'; });
@@ -1453,7 +1455,7 @@
       var cx = x0 + cw * (i + 0.5);
       out += '<text x="' + scF(cx) + '" y="' + scF(yHead) + '" text-anchor="middle" font-size="' + (o.hfs || 13.4) + '" font-weight="800" fill="#4A3C2A">' + esc(labels[i]) + '</text>';
       out += scBadge(cx, yBadge, r, pts[i], (o.zero && o.zero[i]) ? 'zero' : null);
-      if (i > 0) out += '<line x1="' + scF(x0 + cw * i) + '" y1="' + scF(vTop) + '" x2="' + scF(x0 + cw * i) + '" y2="' + scF(yBadge + r + 4.2) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+      if (i > 0) out += '<line x1="' + scF(x0 + cw * i) + '" y1="' + scF(vTop) + '" x2="' + scF(x0 + cw * i) + '" y2="' + scF(yBadge + r + (o.vTail != null ? o.vTail : 0.2)) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
     }
     out += '<line x1="' + x0 + '" y1="' + scF(yLine) + '" x2="' + x1 + '" y2="' + scF(yLine) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
     return out;
@@ -1554,25 +1556,36 @@
       return out;
     }
     if (l === 'B') {
+      /* v2.8.1 — 4가지를 2×2 배열로: (1마리 · 나란히 2마리) / (삼각형 3마리 · 다이아몬드 4마리) */
       var names = ['1마리', '나란히 2마리', '삼각형 3마리', '다이아몬드 4마리'];
-      var sB = 11, cwB = SQ3 * sB;
-      [75, 105, 135].forEach(function (y) { out += '<line x1="14" y1="' + y + '" x2="286" y2="' + y + '" stroke="#E0D3B5" stroke-width="1.3"/>'; });
+      var sB = 9, cwB = SQ3 * sB, rB = 11.2;
+      out += '<line x1="150" y1="49" x2="150" y2="176" stroke="#E0D3B5" stroke-width="1.3"/>';
+      out += '<line x1="14" y1="111.5" x2="286" y2="111.5" stroke="#E0D3B5" stroke-width="1.3"/>';
+      var cellsB = [[16, 44.5], [152, 44.5], [16, 117], [152, 117]];
       for (var r = 0; r < 4; r++) {
-        var cy2 = 60 + 30 * r;
-        out += scBadge(34, cy2, 11.4, scPts(a, l, r));
+        var cellX = cellsB[r][0], cellY = cellsB[r][1], ccx = cellX + 66;
+        out += '<text x="' + ccx + '" y="' + scF(cellY + 13.5) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4A3C2A">' + names[r] + '</text>';
         var shape = SC_SHAPES[r + 1];
         var xs = shape.map(function (p) { return cwB * (p[0] + p[1] / 2); });
-        var x0 = 108 - (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
-        shape.forEach(function (p) { out += scAnimalHex(x0 + cwB * (p[0] + p[1] / 2), cy2 + 1.5 * sB * p[1], sB, 'elk', 1.34); });
-        out += '<text x="286" y="' + (cy2 + 5) + '" text-anchor="end" font-size="12.5" font-weight="800" fill="#4A3C2A">' + names[r] + '</text>';
+        var ys = shape.map(function (p) { return 1.5 * sB * p[1]; });
+        var minXs = Math.min.apply(null, xs), maxXs = Math.max.apply(null, xs);
+        var minYs = Math.min.apply(null, ys), maxYs = Math.max.apply(null, ys);
+        var clusterW = (maxXs - minXs) + cwB;
+        var groupW = rB * 2 + 7 + clusterW;
+        var gx = cellX + (132 - groupW) / 2;
+        var cyC = cellY + 39.5;
+        var bx = gx + rB, hxC = gx + rB * 2 + 7 + clusterW / 2;
+        var offX = hxC - (minXs + maxXs) / 2, offY = cyC - (minYs + maxYs) / 2;
+        out += scBadge(bx, cyC, rB, scPts(a, l, r));
+        shape.forEach(function (p) { out += scAnimalHex(offX + cwB * (p[0] + p[1] / 2), offY + 1.5 * sB * p[1], sB, 'elk', 1.34); });
       }
       out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
       return out;
     }
     if (l === 'C') {
-      /* 이어진 무리 — 5마리 연결 그림 + 8칸 표 */
-      out += scCluster([[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]], 150, 76, 13, 'elk', false);
-      out += '<text x="150" y="106" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">이어져 있으면 한 무리로 세요</text>';
+      /* 이어진 무리 — 5마리 연결 그림 + 8칸 표 (v2.8.1: 그림을 위로 올려 설명 글씨와 겹침 해소) */
+      out += scCluster([[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]], 150, 64, 12, 'elk', false);
+      out += '<text x="150" y="111" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">이어져 있으면 한 무리로 세요</text>';
       var labelsC = [], ptsC = [];
       for (i = 0; i < 8; i++) { labelsC.push(scKey(a, l, i).replace(/마리/g, '')); ptsC.push(scPts(a, l, i)); }
       out += scColTable(labelsC, ptsC, 14, 286, 138, 164, { r: 11.4, hfs: 13.2, vTop: 124, yLine: 144.5 });
@@ -1636,17 +1649,20 @@
     out += scCluster([[0, 0], [1, 0]], 240, 76, 9.2, 'salmon', true);
     out += '<text x="240" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8C6A2A">1~2마리 떼 0점</text>';
     out += '<line x1="14" y1="110" x2="286" y2="110" stroke="#E0D3B5" stroke-width="1.3"/>';
-    out += '<text x="16" y="124" font-size="11" font-weight="800" fill="#7C6C52">점수 기준</text>';
-    out += '<text x="286" y="124" text-anchor="end" font-size="11" font-weight="800" fill="#7C6C52">점수</text>';
+    out += '<text x="16" y="123.5" font-size="11" font-weight="800" fill="#7C6C52">점수 기준</text>';
+    /* v2.8.1 — 머리글 아래 가로선 추가 · ‘점수’ 글자를 초록 배지 열(중심 x=262)에 세로 중앙 정렬 */
+    out += '<line x1="14" y1="129.5" x2="286" y2="129.5" stroke="#E0D3B5" stroke-width="1.3"/>';
+    out += '<text x="262" y="123.5" text-anchor="middle" font-size="11" font-weight="800" fill="#7C6C52">점수</text>';
+    var rowCy = [142, 164.5];
     for (i = 0; i < 2; i++) {
-      var ry = 138 + i * 22;
+      var cyD2 = rowCy[i];
       var miniA = i === 0 ? 'salmon' : 'elk';
-      out += scAnimalHex(27, ry + 1, 8, miniA, 1.35);
-      out += '<text x="44" y="' + (ry + 5) + '" font-size="12.5" font-weight="800" fill="#4A3C2A">' + esc(scKey(a, l, i)) + '</text>';
-      if (i === 0) out += '<line x1="14" y1="150" x2="286" y2="150" stroke="#EADFC8" stroke-width="1.2"/>';
-      out += scBadge(262, ry + 1, 10, scPts(a, l, i));
+      out += scAnimalHex(27, cyD2, 8, miniA, 1.35);
+      out += '<text x="44" y="' + scF(cyD2 + 4) + '" font-size="12.5" font-weight="800" fill="#4A3C2A">' + esc(scKey(a, l, i)) + '</text>';
+      if (i === 0) out += '<line x1="14" y1="153" x2="286" y2="153" stroke="#EADFC8" stroke-width="1.2"/>';
+      out += scBadge(262, cyD2, 10, scPts(a, l, i));
     }
-    out += '<text x="150" y="186" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    out += '<text x="150" y="187" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
     return out;
   }
 
@@ -1939,8 +1955,34 @@
       return '<button class="cs-cntbtn ' + (count === n ? 'on' : '') + '" data-act="setup-count" data-v="' + n + '"><b>' + lb + '</b><small>' + sub + '</small></button>';
     }).join('');
     var nameInputs = '';
+    var colsNow = playerColors(s);
     for (var i = 0; i < count; i++) {
-      nameInputs += '<label class="cs-namebox"><span class="cs-namedot" style="background:' + PLAYER_COLORS[i] + '"></span><input data-name="' + i + '" type="text" maxlength="10" value="' + esc(nameVal(i, s, count)) + '" placeholder="이름"><small>' + (i === 0 ? '시작 플레이어' : '차례 ' + (i + 1)) + '</small></label>';
+      var colNow = colsNow[i] || PLAYER_COLORS[i];
+      var openC = (s.pickColor === i);
+      var popC = '';
+      if (openC) {
+        var sws = PLAYER_COLORS.map(function (c, ci) {
+          var owner = colsNow.indexOf(c);
+          var isCur = (colsNow[i] === c);
+          var oTxt = (owner !== i && owner >= 0 && owner < count) ? '<span class="cs-csw-o">' + (owner + 1) + '</span>' : '';
+          var tip = COLOR_NAMES[ci] + (owner !== i && owner >= 0 && owner < count ? ' — ' + nameVal(owner, s, count) + ' 색과 서로 바뀜' : (owner === i ? ' — 지금 색' : ''));
+          return '<button type="button" class="cs-csw' + (isCur ? ' on' : '') + '" data-act="setup-color" data-p="' + i + '" data-c="' + ci + '" style="--sw:' + c + '" title="' + esc(tip) + '" aria-label="' + COLOR_NAMES[ci] + (isCur ? ' (지금 색)' : '') + '">' +
+            '<i></i>' + (isCur ? '<em>' + ic('ico-check') + '</em>' : '') + oTxt + '</button>';
+        }).join('');
+        popC = '<div class="cs-colorpop' + (i >= 2 ? ' right' : '') + '" data-colorpop="1">' +
+        '<div class="cs-cpop-h"><b>' + esc(nameVal(i, s, count)) + ' 색깔</b><small>다른 사람 색을 고르면 서로 바뀌어요</small></div>' +
+          '<div class="cs-cpop-row">' + sws + '</div>' +
+          '<span class="cs-cpop-legend">숫자 = 그 색을 쓰는 플레이어 차례</span>' +
+          '</div>';
+      }
+      nameInputs += '<div class="cs-namebox' + (openC ? ' pick' : '') + '">' +
+        '<div class="cs-nameline">' +
+        '<button type="button" class="cs-colordot' + (openC ? ' on' : '') + '" data-act="setup-colors" data-v="' + i + '" style="--pd:' + colNow + '" title="색깔 바꾸기" aria-label="' + esc(nameVal(i, s, count)) + ' 색깔 고르기"><i></i></button>' +
+        '<input data-name="' + i + '" type="text" maxlength="10" value="' + esc(nameVal(i, s, count)) + '" placeholder="이름" aria-label="플레이어 ' + (i + 1) + ' 이름">' +
+        '</div>' +
+        '<small>' + (i === 0 ? '시작 플레이어' : '차례 ' + (i + 1)) + '</small>' +
+        popC +
+        '</div>';
     }
     var modeBtns = [['standard', '표준 A~D'], ['family', '초심자'], ['intermediate', '중급자']].map(function (m) {
       return '<button class="cs-modebtn ' + (s.mode === m[0] ? 'on' : '') + '" data-act="setup-mode" data-v="' + m[0] + '">' + m[1] + '</button>';
@@ -2126,7 +2168,7 @@
       return '<div class="' + cls + '" style="--ac:' + an.color + ';--acs:' + an.soft + '">' +
         '<span class="cs-pair-no">' + (i + 1) + '</span>' +
         tileBlock + '<span class="cs-plus">+</span>' + tokBlock +
-        '<div class="cs-pair-info"><b>' + names + '</b><span>' + an.name + ' 토큰</span><small>타일 위 동물 · ' + anames + '</small></div>' +
+        '<div class="cs-pair-info"><b>' + names + '</b><span>' + an.name + ' 토큰</span><small>타일 동물 · ' + anames + '</small></div>' +
         flags + pickBtn +
         '</div>';
     }).join('');
@@ -2177,7 +2219,7 @@
     var bigPick = g.step === 'tile' && !!g.sel;
 
     var hasBanner = isSolo || (g.step === 'select' && (!!supply || !!lockMsg));
-    var side = '<aside class="cs-side" style="--pcol:' + p.color + ';--pcolsoft:' + csSoft(p.color, .18) + '">' +
+    var side = '<aside class="cs-side' + (hasBanner ? ' tightbar' : '') + '" style="--pcol:' + p.color + ';--pcolsoft:' + csSoft(p.color, .18) + '">' +
       '<div class="cs-side-h"><b>공용 선택지</b><span>' + (g.freeMode ? '자유 조합 — 따로따로 고르기' : g.replMode ? '바꿀 토큰 고르기' : supply4Lock ? '같은 토큰 4개 — 먼저 4개 교체' : g.step === 'select' ? (isSolo ? '4쌍 중 1쌍 · 맨 아래(덱에서 가장 먼 쪽)' : '4쌍 중 1쌍을 고르세요') : g.step === 'tile' ? '타일 놓는 중' : g.step === 'token' ? '동물 토큰 놓기' : '차례 넘기기만 남음') + '</span></div>' +
       soloNote + supply + lockMsg +
       '<div class="cs-pairs' + (bigPick ? ' tilepick' : '') + (supply4Lock ? ' locked' : '') + (hasBanner ? ' tight' : '') + '">' + pairHTML + '</div>' +
@@ -2453,6 +2495,8 @@
         count: 3,
         names: DEFAULT_NAMES.slice(),
         custom: [false, false, false, false],
+        colors: PLAYER_COLORS.slice(),
+        pickColor: null,
         mode: 'standard',
         cards: { bear: 'A', elk: 'A', salmon: 'A', hawk: 'A', fox: 'A' },
         corridor: true
@@ -2466,6 +2510,33 @@
   function nameVal(i, s, count) {
     if (s.custom && s.custom[i]) return s.names[i] || '';
     return DEFAULT_NAMES[i] || ('플레이어 ' + (i + 1));
+  }
+  /* v2.8.1 — 플레이어 색깔 고르기 (4색은 항상 서로 다른 네 색을 한 바퀴 돌도록 유지 · 이미 쓰는 색을 고르면 서로 교체) */
+  function playerColors(s) {
+    if (!s.colors || s.colors.length !== 4) s.colors = PLAYER_COLORS.slice();
+    return s.colors;
+  }
+  function setPlayerColor(i, ci) {
+    if (!app || !app.setup) return false;
+    var s = app.setup, cols = playerColors(s);
+    if (i < 0 || i >= s.count || ci < 0 || ci >= PLAYER_COLORS.length) return false;
+    var next = PLAYER_COLORS[ci], cur = cols[i];
+    s.pickColor = null;
+    if (next === cur) return false;
+    var j = cols.indexOf(next);
+    cols[i] = next;
+    if (j >= 0 && j !== i) cols[j] = cur;
+    return true;
+  }
+  function closeColorPick() {
+    if (!app || !app.setup || app.setup.pickColor == null) return false;
+    app.setup.pickColor = null;
+    if (root) {
+      var pop = root.querySelector('.cs-colorpop'); if (pop && pop.parentNode) pop.parentNode.removeChild(pop);
+      var onDots = root.querySelectorAll('.cs-colordot.on'); for (var i = 0; i < onDots.length; i++) onDots[i].classList.remove('on');
+      var picks = root.querySelectorAll('.cs-namebox.pick'); for (var j = 0; j < picks.length; j++) picks[j].classList.remove('pick');
+    }
+    return true;
   }
 
   /* ---------- 1인 모드 명예의 전당 (localStorage 오프라인 저장) ---------- */
@@ -2605,6 +2676,30 @@
     var h = root.clientHeight || 0;
     root.classList.toggle('cs-compact', h > 0 && h < 676);
     root.classList.toggle('cs-tiny', h > 0 && h < 590);
+    fitPrevGrid();
+  }
+  /* v2.8.1 — 설정 화면 2×3 점수 카드 칸을 카드 비율(300:197)로 맞춰 서식지·야생동물 마크 안내 틀과 세로 높이를 똑같이 통일 */
+  function fitPrevGrid() {
+    if (!root) return;
+    var grid = root.querySelector('.cs-prevgrid');
+    if (!grid) return;
+    var cards = grid.querySelectorAll('.cs-scard');
+    if (cards.length !== 5) {
+      grid.style.gridTemplateColumns = ''; grid.style.gridTemplateRows = '';
+      grid.style.justifyContent = ''; grid.style.alignContent = '';
+      return;
+    }
+    var cs = window.getComputedStyle ? window.getComputedStyle(grid) : null;
+    var rg = cs ? parseFloat(cs.rowGap) : NaN, cg = cs ? parseFloat(cs.columnGap) : NaN;
+    if (!isFinite(rg)) rg = 8; if (!isFinite(cg)) cg = 8;
+    var aw = grid.clientWidth, ah = grid.clientHeight;
+    if (aw < 20 || ah < 20) return;
+    var cw = Math.min((aw - cg) / 2, ((ah - 2 * rg) / 3) * (300 / 197));
+    var ch = cw * 197 / 300;
+    grid.style.gridTemplateColumns = 'repeat(2,' + cw.toFixed(2) + 'px)';
+    grid.style.gridTemplateRows = 'repeat(3,' + ch.toFixed(2) + 'px)';
+    grid.style.justifyContent = 'center';
+    grid.style.alignContent = 'center';
   }
   function render() {
     if (!root) return;
@@ -2642,7 +2737,8 @@
     var s = app.setup;
     var names = [];
     for (var i = 0; i < s.count; i++) names.push(nameVal(i, s, s.count));
-    var g = createGame({ count: s.count, names: names, mode: s.mode, cards: s.cards, corridor: s.corridor });
+    var g = createGame({ count: s.count, names: names, mode: s.mode, cards: s.cards, corridor: s.corridor, colors: playerColors(s).slice() });
+    s.pickColor = null;
     app.game = g; app.result = null; app.modal = null; app.finalBoard = null; app.screen = 'game';
     resetView();
     startTurn(g);
@@ -2700,10 +2796,15 @@
       return;
     }
     var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    var g = app.game;
+    if (app.screen === 'setup' && app.setup.pickColor != null) {
+      var inPop = ev.target.closest ? ev.target.closest('.cs-colorpop, .cs-colordot') : null;
+      if (!inPop) closeColorPick();
+    }
     if (!el || !root.contains(el)) return;
     var act = el.getAttribute('data-act');
     var v = el.getAttribute('data-v');
-    var g = app.game;
+    g = app.game;
 
     if (act === 'modal-bg') { if (ev.target === el) { app.modal = null; render(); } return; }
     if (act === 'modal-close') { app.modal = null; render(); return; }
@@ -2717,7 +2818,16 @@
     if (act === 'manual') { doManual(); return; }
     if (act === 'newgame') { handleNewGame(); return; }
 
-    if (act === 'setup-count') { app.setup.count = clamp(parseInt(v, 10) || 3, 1, 4); render(); return; }
+    if (act === 'setup-count') { app.setup.count = clamp(parseInt(v, 10) || 3, 1, 4); app.setup.pickColor = null; render(); return; }
+    if (act === 'setup-colors') {
+      var pci = clamp(parseInt(v, 10) || 0, 0, app.setup.count - 1);
+      app.setup.pickColor = (app.setup.pickColor === pci) ? null : pci;
+      render(); return;
+    }
+    if (act === 'setup-color') {
+      setPlayerColor(parseInt(el.getAttribute('data-p'), 10), parseInt(el.getAttribute('data-c'), 10));
+      render(); return;
+    }
     if (act === 'setup-mode') { app.setup.mode = (v === 'family' || v === 'intermediate') ? v : 'standard'; render(); return; }
     if (act === 'setup-card') {
       var a = el.getAttribute('data-a'), c = el.getAttribute('data-c');
@@ -2940,6 +3050,16 @@
           if (typeof sv.count === 'number') app.setup.count = clamp(parseInt(sv.count, 10) || 3, 1, 4);
           if (Array.isArray(sv.names)) for (var si = 0; si < 4; si++) if (typeof sv.names[si] === 'string') app.setup.names[si] = sv.names[si];
           if (Array.isArray(sv.custom)) for (var ci = 0; ci < 4; ci++) app.setup.custom[ci] = !!sv.custom[ci];
+          if (Array.isArray(sv.colors) && sv.colors.length === 4) {
+            var colsSave = [], colsSeen = {};
+            for (var ck = 0; ck < 4; ck++) {
+              var cv = String(sv.colors[ck] || '').toUpperCase();
+              if (PLAYER_COLORS.indexOf(cv) < 0 || colsSeen[cv]) { colsSave = null; break; }
+              colsSeen[cv] = 1; colsSave.push(cv);
+            }
+            if (colsSave) app.setup.colors = colsSave;
+          }
+          app.setup.pickColor = null;
           if (sv.mode === 'standard' || sv.mode === 'family' || sv.mode === 'intermediate') app.setup.mode = sv.mode;
           if (sv.cards && typeof sv.cards === 'object') ANI_KEYS.forEach(function (a) { if (CARD_KEYS.indexOf(sv.cards[a]) >= 0) app.setup.cards[a] = sv.cards[a]; });
           if (typeof sv.corridor === 'boolean') app.setup.corridor = sv.corridor;
@@ -3547,23 +3667,40 @@
     '.cs-fbs-more b{color:#2B4436;font-weight:800;}' +
     '.cs-side{border:2.5px solid var(--pcol,#3E8663);box-shadow:0 0 0 2px var(--pcolsoft,rgba(62,134,99,.18));}' +
     '.cs-side-help{display:none;}' +
-    '.cs-pairs{gap:5px;}' +
-    '.cs-pair{min-height:0;max-height:none;gap:6px;padding:0 7px 0 5px;}' +
-    '.cs-pair-tile,.cs-pairbtn.tile-btn{width:84px;height:84px;}' +
+    '.cs-side{padding-top:8px;padding-bottom:8px;gap:4px;}' +
+    '.cs-pairs{gap:4px;}' +
+    '.cs-pair{min-height:0;max-height:none;gap:5px;padding:0 6px 0 5px;}' +
+    '.cs-pair-tile,.cs-pairbtn.tile-btn{width:96px;height:96px;}' +
     '.cs-pair-tok,.cs-pairbtn.tok-btn{width:56px;height:56px;}' +
     '.cs-pair .cs-tok{width:50px;height:50px;font-size:29px;}' +
     '.cs-pairbtn.tok-btn .cs-tok{width:52px;height:52px;font-size:30px;}' +
     '.cs-pair-info{padding-left:2px;}' +
     '.cs-pair-info b{font-size:16px;}' +
     '.cs-pair-info span{font-size:12.8px;}' +
-    '.cs-pair-info small{font-size:11.2px;}' +
-    '.cs-pairs.tight .cs-pair-tile,.cs-pairs.tight .cs-pairbtn.tile-btn{width:74px;height:74px;}' +
-    '.cs-pairs.tight .cs-pair-tok,.cs-pairs.tight .cs-pairbtn.tok-btn{width:54px;height:54px;}' +
-    '.cs-pairs.tight .cs-tok{width:46px;height:46px;font-size:27px;}' +
-    '.cs-pairs.tight .cs-pairbtn.tok-btn .cs-tok{width:48px;height:48px;font-size:28px;}' +
-    '.cs-pinehead{font-size:14px;gap:5px;margin-bottom:6px;}' +
+    '.cs-pair-info small{font-size:11px;}' +
+    '.cs-pair-no{width:18px;height:18px;}' +
+    /* v2.8.1 — 과잉공급 3·4개 배너가 뜰 때(.tight)도 96px 타일 유지: 다른 칸을 세로로 접어 자리를 만든다 */
+    '.cs-pairs.tight .cs-pair-tile,.cs-pairs.tight .cs-pairbtn.tile-btn{width:96px;height:96px;}' +
+    '.cs-pairs.tight .cs-pair-tok,.cs-pairs.tight .cs-pairbtn.tok-btn{width:56px;height:56px;}' +
+    '.cs-pairs.tight .cs-tok{width:50px;height:50px;font-size:29px;}' +
+    '.cs-pairs.tight .cs-pairbtn.tok-btn .cs-tok{width:52px;height:52px;font-size:30px;}' +
+    '.cs-side.tightbar .cs-side-foot{display:none;}' +
+    '.cs-side.tightbar .cs-supply{padding:3px 4px 3px 8px;}' +
+    '.cs-side.tightbar .cs-supply .cs-btn{height:27px;font-size:12.5px;}' +
+    '.cs-side.tightbar .cs-supply.used{padding:3px 8px;}' +
+    '.cs-side.tightbar .cs-lockmsg{padding:3px 8px;font-size:10.5px;}' +
+    '.cs-side.tightbar .cs-pinebar{display:flex;align-items:center;gap:6px;padding:3px 6px 3px 8px;}' +
+    '.cs-side.tightbar .cs-pinehead{margin-bottom:0;flex:none;font-size:13px;gap:4px;white-space:nowrap;}' +
+    '.cs-side.tightbar .cs-pinecnt{height:22px;padding:0 8px;font-size:11.5px;margin-left:0;}' +
+    '.cs-side.tightbar .cs-pinebtns{flex:1 1 auto;min-width:0;grid-template-columns:1fr 1fr;gap:4px;}' +
+    '.cs-side.tightbar .cs-pbtn{height:30px;font-size:12.5px;gap:4px;padding:0 4px;white-space:nowrap;}' +
+    '.cs-side.tightbar .cs-endturn{min-height:52px;}' +
+    '.cs-pinebar{padding:5px 8px 6px;}' +
+    '.cs-pinehead{font-size:14px;gap:5px;margin-bottom:4px;}' +
     '.cs-pinecnt{margin-left:auto;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:#F6C33B;border:1.5px solid #C99B1E;color:#5A3E0C;font-size:12.5px;font-weight:800;white-space:nowrap;}' +
     '.cs-pbtn b{display:none;}' +
+    '.cs-pbtn{height:36px;}' +
+    '.cs-endturn{min-height:56px;}' +
     '.cs-set-main{grid-template-columns:520px minmax(0,1fr);gap:14px;padding:2px 14px 12px;}' +
     '.cs-set-left{gap:7px;}' +
     '.cs-block{padding:9px 12px 10px;}' +
@@ -3633,6 +3770,46 @@
     '.cs-root.cs-compact .cs-litem i{width:26px;height:26px;font-size:14px;}' +
     '.cs-root.cs-compact .cs-litem b{font-size:11px;}' +
     '.cs-root.cs-compact .cs-prevtitle b{font-size:14px;}' +
-    '.cs-root.cs-compact .cs-prevtitle small{font-size:11px;}';
+    '.cs-root.cs-compact .cs-prevtitle small{font-size:11px;}' +
+
+    /* ===== v2.8.1 — 플레이어 색깔 고르기 (이름 칸 안 색깔 단추 + 색 선택 팝오버) ===== */
+    '.cs-namebox{position:relative;flex:1 1 0;min-width:0;height:auto;min-height:51px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;padding:3px 8px 3px 6px;}' +
+    '.cs-nameline{display:flex;align-items:center;gap:6px;min-width:0;}' +
+    '.cs-namebox input{height:26px;padding:0;}' +
+    '.cs-namebox small{padding-left:32px;line-height:1.2;}' +
+    '.cs-colordot{width:26px;height:26px;flex:none;border-radius:50%;padding:4px;border:1.5px solid #D9D1BD;background:#FFFDF7;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 0 #E3DCC9;}' +
+    '.cs-colordot i{display:block;width:100%;height:100%;border-radius:50%;background:var(--pd,#C8553D);}' +
+    '.cs-colordot:hover,.cs-colordot.on{border-color:var(--pd,#C8553D);box-shadow:0 0 0 2px color-mix(in srgb,var(--pd,#C8553D) 26%,transparent);}' +
+    '.cs-namebox.pick{border-color:#3E8663;box-shadow:0 0 0 2px rgba(62,134,99,.14);}' +
+    '.cs-colorpop{position:absolute;left:0;top:calc(100% + 6px);z-index:25;width:214px;padding:7px 9px 8px;border-radius:13px;background:#FFFDF7;border:1.5px solid #D9C98E;box-shadow:0 8px 22px rgba(70,55,20,.24);display:flex;flex-direction:column;gap:6px;}' +
+    '.cs-colorpop.right{left:auto;right:0;}' +
+    '.cs-cpop-h{display:flex;flex-direction:column;gap:1px;min-width:0;}' +
+    '.cs-cpop-h b{font-size:12.5px;font-weight:800;color:#2B4436;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.cs-cpop-h small{font-size:10.2px;font-weight:600;color:#7B8B80;line-height:1.25;white-space:nowrap;}' +
+    '.cs-cpop-row{display:flex;justify-content:space-between;gap:6px;padding:2px 3px 1px;}' +
+    '.cs-csw{position:relative;width:38px;height:38px;border-radius:50%;padding:0;border:none;background:transparent;flex:none;box-shadow:0 0 0 2px #FFFDF7,0 0 0 3.5px #DCCBAE;}' +
+    '.cs-csw i{display:block;width:100%;height:100%;border-radius:50%;background:var(--sw);}' +
+    '.cs-csw.on{box-shadow:0 0 0 2px #FFFDF7,0 0 0 4.5px #3E8663;}' +
+    '.cs-csw em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#FFFDF4;font-style:normal;font-size:18px;text-shadow:0 1px 2px rgba(0,0,0,.28);}' +
+    '.cs-csw .cs-csw-o{position:absolute;right:-4px;bottom:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;background:#2B4436;color:#FFFDF4;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px #FFFDF7;}' +
+    '.cs-cpop-legend{font-size:9.6px;font-weight:600;color:#8A998E;white-space:nowrap;}' +
+    '.cs-root.cs-compact .cs-namebox{min-height:46px;padding:2px 7px 2px 5px;}' +
+    '.cs-root.cs-compact .cs-colordot{width:22px;height:22px;padding:3px;}' +
+    '.cs-root.cs-compact .cs-namebox input{height:22px;}' +
+    '.cs-root.cs-compact .cs-namebox small{padding-left:28px;}' +
+    /* 좁은 높이(호스트 상단 바 포함 690px, 모듈 영역 ~646px)에서는 기존처럼 타일을 줄여 넘침을 막는다 */
+    '.cs-root.cs-compact .cs-pair-tile,.cs-root.cs-compact .cs-pairbtn.tile-btn{width:84px;height:84px;}' +
+    '.cs-root.cs-compact .cs-pairs.tight .cs-pair-tile,.cs-root.cs-compact .cs-pairs.tight .cs-pairbtn.tile-btn{width:74px;height:74px;}' +
+    '.cs-root.cs-compact .cs-pairs.tight .cs-pair-tok,.cs-root.cs-compact .cs-pairs.tight .cs-pairbtn.tok-btn{width:54px;height:54px;}' +
+    '.cs-root.cs-compact .cs-pairs.tight .cs-tok{width:46px;height:46px;font-size:27px;}' +
+    '.cs-root.cs-compact .cs-pairs.tight .cs-pairbtn.tok-btn .cs-tok{width:48px;height:48px;font-size:28px;}' +
+    /* 2×3 칸이 카드 비율로 줄어든 만큼 마크 안내 칸 내용도 좁혀 넘침 없이 맞춘다 */ +
+    '.cs-lcell{padding-bottom:5px;}' +
+    '.cs-root.cs-compact .cs-lrow{gap:2px;margin:1px 0;}' +
+    '.cs-root.cs-compact .cs-litem i{width:22px;height:22px;font-size:12px;border-width:1.5px;}' +
+    '.cs-root.cs-compact .cs-litem b{font-size:10px;}' +
+    '.cs-root.cs-compact .cs-lcell-h{margin-top:0;font-size:10px;}' +
+    '.cs-root.cs-compact .cs-lcell-t{font-size:11.5px;margin-bottom:1px;}' +
+    '.cs-root.cs-compact .cs-lcell{padding:3px 6px 3px;}';
 
 })();

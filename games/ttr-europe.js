@@ -1,8 +1,10 @@
-/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.8 (Ticket to Ride: Europe) — 독립 게임 모듈
+/* 보드게임 플레이 ⑥ 티켓 투 라이드: 유럽 v2.8.1 (Ticket to Ride: Europe) — 독립 게임 모듈
  * window.BG_GAMES['ttr-europe'] = { id, title, icon, manual, mount(container,{onHome,openManual,onNewGame}), newGame(), _debug }
  * 실물 게임판 사진(2026-12-25) 그대로: 47개 도시 · 101개 노선(도시 쌍 90 + 이중 노선 11쌍) · 목적지 46장(장거리 6 + 일반 40).
  * v2.8: 지도 전수 정리(라벨 반경 16.5~34px 최적화 · 노선 trim/bow 조정 · 브레스트↔팜플로나 육지 경유 · 기차역 오프셋)
  *       + 상황판 테두리 통일(2.5px + 2px 옅은 링) + 오프라인 AI 1인 모드(쉬움·보통·어려움)
+ * v2.8.1: 1인 vs AI 설정 배치(AI 색 원=플레이어 1과 같은 세로줄 · 난이도 버튼=AI 행 오른쪽) + AI 색 충돌 자동 교체
+ *         + AI 행동 영역 테두리 강조(노선·뽑은 카드 자리·기차역·목적지 덱)
  * 아이패드 가로 1180×690(자체 1줄 헤더 포함, 스크롤 0). 진행 자동 저장 키: ttr_europe_save_v1
  */
 (function () {
@@ -330,15 +332,13 @@
     '.tt-count-btn small{font-size:10.5px; font-weight:800; color:#9C8562;}',
     '.tt-count-btn.on{border-color:#C98643; background:linear-gradient(180deg,#FFF4DA,#FBE6BC); box-shadow:0 2px 0 #C08A4C, inset 0 0 0 1.5px #E9C88E;}',
     '.tt-count-btn.on b{color:#8A4E1C;}',
-    /* v2.8 — 1인 vs AI 난이도 선택 */
-    '.tt-ai-bar{display:flex; align-items:center; gap:8px; height:36px; padding:0 10px; border-radius:11px; border:1.5px solid #E4D5BC; background:#FFF9EC;}',
-    '.tt-ai-bar>span{font-size:12.5px; font-weight:900; color:#6B4A1E; white-space:nowrap;}',
-    '.tt-ai-bar small{font-size:11px; font-weight:800; color:#9B8463;}',
-    '.tt-ai-seg{margin-left:auto; display:flex; gap:4px;}',
+    /* v2.8.1 — 1인 vs AI: AI 색 원은 플레이어 1과 같은 세로줄, 난이도 버튼은 AI 행 오른쪽 (위쪽 난이도 줄 제거) */
     '.tt-ai-btn{height:26px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:900; border:1.5px solid #E0CDB0; background:#FFFDF7; color:#7A6446; white-space:nowrap;}',
     '.tt-ai-btn.on{background:linear-gradient(180deg,#E8A84C,#D0812E); color:#fff; border-color:#B36A20; box-shadow:0 2px 0 #9C5A19;}',
-    '.tt-ai-name{flex:1 1 auto; font-size:14px; font-weight:900; color:#4A331C; white-space:nowrap;}',
+    '.tt-ai-name{flex:0 0 120px; width:120px; font-size:14px; font-weight:900; color:#4A331C; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}',
+    '.tt-ai-lvset{margin-left:auto; display:flex; align-items:center; gap:4px; flex:none;}',
     '.tt-prow.tt-ai-row{background:linear-gradient(180deg,#FFF9EC,#FBF1DC); border-color:#E2C892;}',
+    '.tt-prow.tt-ai-row .tt-pright{margin-left:6px;}',
     '.tt-dash{height:1.5px; background:repeating-linear-gradient(90deg,#E2D2B6 0 7px,transparent 7px 13px); margin:2px 0;}',
     '.tt-sub-title{font-size:14.5px; font-weight:900; color:#5B4326; display:flex; align-items:baseline; gap:6px;}',
     '.tt-sub-title small{font-size:11px; font-weight:700; color:#9B8463;}',
@@ -425,6 +425,18 @@
     '.tt-map-svg .claimed{pointer-events:none;}',
     '.tt-map-svg .claimed.dim{opacity:.16;}',
     '.tt-map-svg .claim-glow{fill:none; stroke:#FFD34E; stroke-width:14; opacity:.85; pointer-events:none;}',
+    /* v2.8.1 — AI가 건드린 영역 강조(정적 · 애니메이션 0 · AI 기차 색): 노선·뽑은 카드 자리·기차역·목적지 덱 */
+    '.tt-map-svg .ai-frame-tint{fill:var(--aihi,#C9453E); opacity:.2; pointer-events:none;}',
+    '.tt-map-svg .ai-frame-bg{fill:none; stroke:#FFFDF6; stroke-width:11; stroke-linejoin:round; opacity:.97; pointer-events:none;}',
+    '.tt-map-svg .ai-frame{fill:none; stroke:var(--aihi,#C9453E); stroke-width:6.5; stroke-linejoin:round; pointer-events:none;}',
+    '.tt-map-svg .ai-st-bg{fill:none; stroke:#FFFDF6; stroke-width:11; opacity:.96; pointer-events:none;}',
+    '.tt-map-svg .ai-st-ring{fill:none; stroke:var(--aihi,#C9453E); stroke-width:6; pointer-events:none;}',
+    '.tt-root .ai-hi{outline:4px solid var(--aihi,#C9453E); outline-offset:2px; box-shadow:0 0 0 6px var(--aihi-soft,rgba(201,69,62,.22));}',
+    '.tt-root .tt-ocard.ai-hi{outline-offset:1.5px; overflow:visible; z-index:3; opacity:1 !important; filter:none !important;}',
+    '.tt-root .tt-deck-card.ai-hi{outline-offset:1.5px; opacity:1 !important; filter:none !important;}',
+    '.tt-root .tt-bbtn.ai-hi[disabled]{opacity:1; pointer-events:none;}',
+    '.tt-root .tt-ai-tag{position:absolute; top:-9px; left:50%; transform:translateX(-50%); height:17px; padding:0 4px; border-radius:999px; background:#FFFDF6; border:1.5px solid var(--aihi,#C9453E); font-size:10px; font-weight:900; line-height:14px; color:var(--aihi,#C9453E); white-space:nowrap; z-index:6; pointer-events:none; box-shadow:0 1px 2px rgba(60,35,10,.25);}',
+    '.tt-root .tt-deck-card .tt-ai-tag{left:auto; right:-6px; transform:none;}',
     '.tt-map-svg .station{pointer-events:none;}',
     '.tt-map-svg .map-compass-lbl{font-size:30px; font-weight:900; fill:#8B6A42;}',
 
@@ -1964,18 +1976,27 @@
     out += '<circle cx="' + (x + w - 6).toFixed(2) + '" cy="7.4" r="2.1" fill="' + p.d + '"/>';
     return out;
   }
-  function claimedRouteSVG(ri, dim, assist) {
+  /* v2.8.1 — AI가 연결한 노선 테두리 강조(정적): AI 기차 색 테두리 + 흰 바탕선 + 옅은 색 채움 */
+  function aiRouteFrameSVG(len) {
+    var x = (-len / 2 - 8).toFixed(2), w = (len + 16).toFixed(2), hh = 44;
+    return '<rect class="ai-frame-tint" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="16"/>' +
+      '<rect class="ai-frame-bg" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="16"/>' +
+      '<rect class="ai-frame" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="16"/>';
+  }
+  function claimedRouteSVG(ri, dim, assist, aiHi) {
     var r = ROUTES[ri];
     var pi = S.owners[ri];
     var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
     var h = 28;
+    var isAi = !!(aiHi && aiHi.route === ri);
     if (routeCurved(r)) {
       var cg = curveGeom(r);
-      var cs = '<g class="claimed' + (dim ? ' dim' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '">';
+      var cs = '<g class="claimed' + (dim ? ' dim' : '') + (isAi ? ' ai-hi' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '">';
       cg.cells.forEach(function (cell) {
         var w = cell.len + 2.2;
         cs += '<g transform="translate(' + cell.cx.toFixed(2) + ',' + cell.cy.toFixed(2) + ') rotate(' + cell.ang.toFixed(2) + ')">';
         if (assist) cs += '<rect class="claim-glow" x="' + (-cell.len / 2 - 6).toFixed(2) + '" y="' + (-h / 2 - 6) + '" width="' + (cell.len + 12).toFixed(2) + '" height="' + (h + 12) + '" rx="14"/>';
+        if (isAi) cs += aiRouteFrameSVG(cell.len);
         cs += trainCellInner(w, h, p) + '</g>';
       });
       cs += '</g>';
@@ -1983,10 +2004,11 @@
     }
     var g = routeGeom(r);
     var w = g.slotLen + 2.2;
-    var out = '<g class="claimed' + (dim ? ' dim' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
+    var out = '<g class="claimed' + (dim ? ' dim' : '') + (isAi ? ' ai-hi' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
     if (assist) {
       out += '<rect class="claim-glow" x="' + (-g.total / 2 - 6).toFixed(2) + '" y="' + (-h / 2 - 6) + '" width="' + (g.total + 12).toFixed(2) + '" height="' + (h + 12) + '" rx="14"/>';
     }
+    if (isAi) out += aiRouteFrameSVG(g.total);
     for (var i = 0; i < r.n; i++) {
       var cx = -g.total / 2 + g.slotLen / 2 + i * (g.slotLen + g.gap);
       out += '<g transform="translate(' + cx.toFixed(2) + ',0)">' + trainCellInner(w, h, p) + '</g>';
@@ -1997,11 +2019,12 @@
 
   /* v2.8 — 기차역 아이콘 도시별 오프셋 [dx, dy, scale] : 도시 이름(라벨)을 가리지 않는 빈 방향으로 자동 배치 */
   var ST_POS = [[22,5,1.28],[-21,17,1.28],[-33,-18,1.28],[-14,29,1.28],[11,1,1.28],[25,21,1.28],[21,17,1.28],[-12,-4,1.28],[-22,-13,1.28],[11,24,1.28],[12,-4,1.28],[11,24,1.28],[-31,27,1.28],[28,7,1.28],[21,17,1.28],[-5,7,1.28],[-21,17,1.28],[31,27,1.28],[0,26,1.28],[-11,1,1.18],[-28,7,1.28],[14,29,1.28],[8,-12,1.28],[24,-4,1.28],[-33,-18,1.28],[11,1,1.28],[11,1,1.18],[-22,-13,1.28],[-17,-11,1.28],[41,-21,1.28],[-17,37,1.28],[18,-4,1.28],[-18,-4,1.28],[0,-34,1.28],[-13,-17,1.28],[8,4,1.28],[0,-48,1.28],[-25,21,1.28],[-22,5,1.28],[0,26,1.28],[0,-28,1.28],[-21,17,1.28],[17,-11,1.28],[0,-16,1.28],[11,24,1.28],[-22,5,1.28],[0,-40,1.28]];
-  function stationSVG(ci, pi) {
+  function stationSVG(ci, pi, aiHi) {
     var c = CITIES[ci];
     var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
     var o = ST_POS[ci] || [0, -4, 1.28];
-    return '<g class="station" data-owner="' + pi + '" data-ci="' + ci + '" transform="translate(' + (c.x + o[0]).toFixed(1) + ',' + (c.y + o[1]).toFixed(1) + ') scale(' + o[2] + ')">' +
+    return '<g class="station' + (aiHi ? ' ai-hi' : '') + '" data-owner="' + pi + '" data-ci="' + ci + '" transform="translate(' + (c.x + o[0]).toFixed(1) + ',' + (c.y + o[1]).toFixed(1) + ') scale(' + o[2] + ')">' +
+      (aiHi ? '<circle class="ai-st-bg" cx="0" cy="-6" r="42"/><circle class="ai-st-ring" cx="0" cy="-6" r="42"/>' : '') +
       '<ellipse cx="0" cy="16" rx="26" ry="9" fill="#3A2812" opacity=".2"/>' +
       '<path d="M-24,-2 L0,-25 L24,-2 Z" fill="' + p.d + '" stroke="#FFF9EC" stroke-width="4" stroke-linejoin="round"/>' +
       '<rect x="-19" y="-3" width="38" height="25" rx="4.5" fill="' + p.c + '" stroke="#FFF9EC" stroke-width="4"/>' +
@@ -2028,10 +2051,11 @@
       '</g>';
   }
 
-  /* opt: { interactive, stationMode, scorePi, assist:[ri], hl:{ai,bi} } */
+  /* opt: { interactive, stationMode, scorePi, assist:[ri], hl:{ai,bi}, aiHi:{route,open,deck,station,tickets} } */
   function buildMapSVG(opt) {
     opt = opt || {};
     var hl = opt.hl || null;
+    var aiHi = opt.aiHi || null;
     var hlSet = {};
     if (hl) { hlSet[hl.ai] = 1; hlSet[hl.bi] = 1; }
     var s = '<svg class="map-svg tt-map-svg" viewBox="' + MAP_VIEW + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="티켓 투 라이드 유럽 노선 지도">';
@@ -2082,9 +2106,20 @@
       if (opt.scorePi !== undefined && opt.scorePi !== null) {
         dim = (S.owners[i] !== opt.scorePi) && !isAssist;
       }
-      s += claimedRouteSVG(i, dim, isAssist);
+      s += claimedRouteSVG(i, dim, isAssist, aiHi);
     }
     s += '</g>';
+
+    /* v2.8.1 — AI가 연결한 노선의 양 끝 도시 링(정적) */
+    if (aiHi && aiHi.route >= 0 && S.owners[aiHi.route] >= 0) {
+      var ari = ROUTES[aiHi.route];
+      s += '<g class="ai-route-ends">';
+      [ari.ai, ari.bi].forEach(function (ci) {
+        var c = CITIES[ci]; if (!c) return;
+        s += '<g transform="translate(' + c.x + ',' + c.y + ')"><circle class="ai-st-bg" r="25"/><circle class="ai-st-ring" r="25"/></g>';
+      });
+      s += '</g>';
+    }
 
     /* 도시 */
     s += '<g class="cities">';
@@ -2117,7 +2152,7 @@
 
     /* 기차역 — v2.8: 라벨보다 먼저 그려 도시 이름이 항상 위에 보이게 (오프셋도 라벨을 피해 배치) */
     s += '<g class="stations">';
-    Object.keys(S.stations).forEach(function (k) { s += stationSVG(+k, S.stations[k]); });
+    Object.keys(S.stations).forEach(function (k) { s += stationSVG(+k, S.stations[k], !!(aiHi && aiHi.station === +k)); });
     s += '</g>';
 
     /* 도시 이름 */
@@ -2186,6 +2221,19 @@
     '</div>';
   }
 
+  /* v2.8.1 — 활성 좌석 기차 색이 겹치지 않게 정리 (인원 변경·예전 저장 대비) */
+  function fixSeatColors(lim) {
+    var used = {}, i, k;
+    for (i = 0; i < lim && i < S.seats.length; i++) {
+      var ci = S.seats[i].colorIdx;
+      if (ci < 0 || ci >= PLAYER_COLORS.length || used[ci]) {
+        for (k = 0; k < PLAYER_COLORS.length; k++) if (!used[k]) { ci = k; break; }
+        S.seats[i].colorIdx = ci;
+      }
+      used[ci] = 1;
+    }
+  }
+
   function renderSetup() {
     var aiMode = S.n === 1;
     var counts = [1, 2, 3, 4, 5].map(function (n) {
@@ -2194,22 +2242,23 @@
       return '<button type="button" class="tt-count-btn' + (S.n === n ? ' on' : '') + '" data-act="count" data-n="' + n + '"><b>' + n + '명</b><small>' + sub + '</small></button>';
     }).join('');
     var lvNow = S.aiLevel || 'normal';
-    var aiBar = aiMode ? ('<div class="tt-ai-bar"><span>🤖 AI 난이도</span>' +
-      ['easy', 'normal', 'hard'].map(function (lv) {
-        return '<button type="button" class="tt-ai-btn' + (lvNow === lv ? ' on' : '') + '" data-act="aiLevel" data-lv="' + lv + '">' + AI_LEVELS[lv] + '</button>';
-      }).join('') + '</div>') : '';
+    /* v2.8.1 — 난이도 버튼은 AI 행 오른쪽(원래 색 원 자리)으로 이동, 위쪽 별도 줄 제거 */
+    var aiLvBtns = ['easy', 'normal', 'hard'].map(function (lv) {
+      return '<button type="button" class="tt-ai-btn' + (lvNow === lv ? ' on' : '') + '" data-act="aiLevel" data-lv="' + lv + '" aria-pressed="' + (lvNow === lv) + '">' + AI_LEVELS[lv] + '</button>';
+    }).join('');
     var seatRows = aiMode ? 2 : S.n;
 
     var rows = S.seats.map(function (seat, i) {
       var off = i >= seatRows;
       var pal = PLAYER_COLORS.map(function (pc0, ci) {
-        return '<button type="button" class="tt-sw' + (seat.colorIdx === ci ? ' on' : '') + '" data-act="swatch" data-p="' + i + '" data-c="' + ci + '" style="background:' + pc0.c + '" aria-label="' + pc0.ko + '"' + (off ? ' disabled' : '') + '></button>';
+        return '<button type="button" class="tt-sw' + (seat.colorIdx === ci ? ' on' : '') + '" data-act="swatch" data-p="' + i + '" data-c="' + ci + '" style="background:' + pc0.c + '" aria-label="' + (aiMode && i === 1 ? 'AI ' : '플레이어 ' + (i + 1) + ' ') + pc0.ko + '"' + (off ? ' disabled' : '') + '></button>';
       }).join('');
       if (aiMode && i === 1) {
         return '<div class="tt-prow tt-ai-row" data-seat="1">' +
           '<span class="tt-phue" style="--pc:' + PLAYER_COLORS[seat.colorIdx].c + '"></span>' +
           '<span class="tt-ai-name">🤖 AI (' + AI_LEVELS[lvNow] + ')</span>' +
           '<span class="tt-palette">' + pal + '</span>' +
+          '<span class="tt-ai-lvset" role="group" aria-label="AI 난이도">' + aiLvBtns + '</span>' +
           '<span class="tt-pright">' +
             '<button type="button" class="tt-seat-btn' + (S.first === i ? ' on' : '') + '" data-act="first" data-p="' + i + '">' + (S.first === i ? '🚩 선 플레이어' : '선 플레이어로') + '</button>' +
           '</span>' +
@@ -2230,11 +2279,10 @@
         '<div class="tt-setup-left tt-card">' +
           '<div class="tt-sc-head"><span class="tt-step">1</span><span class="tt-sc-title">함께할 인원</span><span class="tt-sc-hint">1인(AI)~5명 · 선 플레이어부터 차례가 돌아가요</span></div>' +
           '<div class="tt-count-row">' + counts + '</div>' +
-          aiBar +
           '<div class="tt-dash"></div>' +
           '<div class="tt-sub-title"><span class="tt-step" style="width:22px;height:22px;font-size:12px;">2</span>플레이어 · 기차 색<small>이름을 누르면 바꿀 수 있어요</small></div>' +
           '<div class="tt-plist">' + rows + '</div>' +
-          '<div class="tt-setup-note">🎨 기차 색은 빨강·파랑·초록·노랑·검정 5가지 — 색을 고르면 기존 플레이어와 서로 바뀌어요.<br>🚩 <b>선 플레이어</b>를 누르면 그 사람부터 첫 차례를 시작해요.</div>' +
+          '<div class="tt-setup-note">' + (aiMode ? '🎨 기차 색은 빨강·파랑·초록·노랑·검정 5가지 — 사람이 AI와 같은 색을 고르면 AI가 남는 다른 색으로 자동으로 바뀌어요.' : '🎨 기차 색은 빨강·파랑·초록·노랑·검정 5가지 — 색을 고르면 기존 플레이어와 서로 바뀌어요.') + '<br>🚩 <b>선 플레이어</b>를 누르면 그 사람부터 첫 차례를 시작해요.</div>' +
         '</div>' +
         '<div class="tt-setup-right">' +
           '<div class="tt-hero">' +
@@ -2332,15 +2380,18 @@
   }
 
   /* ================= 20. 플레이 화면 조각 ================= */
-  function pubHTML() {
+  function pubHTML(aiHi) {
     var locked = openReplaceNeeded();
     var locoLock = S.play.drawCount > 0 && !locked; /* 1장 뽑은 뒤 펼쳐진 기관차는 잠금 */
+    var hiOpen = (aiHi && aiHi.open) ? aiHi.open : [];
     var open = S.open.map(function (c, i) {
-      if (!c) return '<div class="tt-ocard empty" data-open="' + i + '"></div>';
+      var isHi = hiOpen.indexOf(i) >= 0;   /* v2.8.1 — AI가 뽑아 간 공개 카드 자리 */
+      if (!c) return '<div class="tt-ocard empty' + (isHi ? ' ai-hi' : '') + '" data-open="' + i + '"></div>';
       var cc = RC[c], have = cur().hand[c] || 0;
       var bg = c === 'loco' ? '' : ('background:' + cc.solid + ';color:' + cc.ink + ';border-color:' + cc.dk + ';');
       var lk = locoLock && c === 'loco';   /* 1장 뽑은 뒤 펼쳐진 기관차 — 흐림·자물쇠 없이 탭만 막고 안내 토스트만 */
-      return '<button type="button" class="tt-ocard' + (c === 'loco' ? ' loco' : '') + '" data-act="open" data-i="' + i + '" style="' + bg + '" aria-label="공개 카드 ' + (c === 'loco' ? '기관차' : cc.ko) + (lk ? ' — 지금은 뽑을 수 없음' : '') + '"' + (lk ? ' aria-disabled="true"' : '') + '>' +
+      return '<button type="button" class="tt-ocard' + (c === 'loco' ? ' loco' : '') + (isHi ? ' ai-hi' : '') + '" data-act="open" data-i="' + i + '" style="' + bg + '" aria-label="공개 카드 ' + (c === 'loco' ? '기관차' : cc.ko) + (lk ? ' — 지금은 뽑을 수 없음' : '') + '"' + (lk ? ' aria-disabled="true"' : '') + '>' +
+        (isHi ? '<span class="tt-ai-tag">🤖</span>' : '') +
         '<span class="oc-ic">' + trainGlyph() + '</span>' +
         '<span class="oc-nm">' + (c === 'loco' ? '기관차' : cc.ko) + '</span>' +
         (have > 0 ? '<span class="oc-cnt">' + have + '</span>' : '') +
@@ -2354,12 +2405,12 @@
       '</div>' +
       '<div class="tt-pub-row">' +
         '<div class="tt-deck">' +
-          '<button type="button" class="tt-deck-card' + (locked ? ' locked' : '') + '" data-act="deck" aria-label="기차 덱에서 1장 뽑기">' + cardBackHTML('train') + '<b>' + S.trainDeck.length + '</b></button>' +
+          '<button type="button" class="tt-deck-card' + (locked ? ' locked' : '') + (aiHi && aiHi.deck ? ' ai-hi' : '') + '" data-act="deck" aria-label="기차 덱에서 1장 뽑기">' + cardBackHTML('train') + '<b>' + S.trainDeck.length + '</b>' + (aiHi && aiHi.deck ? '<span class="tt-ai-tag">🤖</span>' : '') + '</button>' +
           '<span class="tt-deck-lab">기차 덱</span>' +
         '</div>' +
         '<div class="tt-open' + (locked ? ' locked' : '') + '">' + open + '</div>' +
         '<div class="tt-deck">' +
-          '<button type="button" class="tt-deck-card dest" data-act="tickets" aria-label="목적지 카드 3장 뽑기"' + (ticketsOk ? '' : ' style="opacity:.72"') + '>' + cardBackHTML('ticket') + '<b>' + S.destDeck.length + '</b></button>' +
+          '<button type="button" class="tt-deck-card dest' + (aiHi && aiHi.tickets ? ' ai-hi' : '') + '" data-act="tickets" aria-label="목적지 카드 3장 뽑기"' + (ticketsOk ? '' : ' style="opacity:.72"') + '>' + cardBackHTML('ticket') + '<b>' + S.destDeck.length + '</b>' + (aiHi && aiHi.tickets ? '<span class="tt-ai-tag">🤖</span>' : '') + '</button>' +
           '<span class="tt-deck-lab">목적지 덱</span>' +
         '</div>' +
       '</div>' +
@@ -2454,7 +2505,7 @@
     return '기차 2장 · 노선 · 목적지 덱 · 기차역 중 하나';
   }
 
-  function barHTML() {
+  function barHTML(aiHi) {
     var p = cur(), c = pc(S.turn);
     var pending = !!S.play.pendingEnd;
     var aiTurn = S.phase === 'play' && S.turn === aiSeat() && !pending;
@@ -2464,7 +2515,7 @@
       '<i class="bdot" style="background:' + c.c + '"></i>' +
       '<span class="' + mainCls + '">' + (aiTurn ? '🤖 ' : '') + esc(p.name) + ' 차례<span class="bhint">— ' + hintText() + '</span></span>' +
       '<span class="tt-bar-right">' +
-        '<button type="button" class="tt-bbtn' + (S.ui.stationMode ? ' on' : '') + '" data-act="station"' + (canBtn ? '' : ' disabled') + '>🏛️ 기차역 건설</button>' +
+        '<button type="button" class="tt-bbtn' + (S.ui.stationMode ? ' on' : '') + (aiHi && aiHi.station >= 0 ? ' ai-hi' : '') + '" data-act="station"' + (canBtn ? '' : ' disabled') + '>🏛️ 기차역 건설</button>' +
         '<button type="button" class="tt-bbtn" data-act="undo"' + (S.history && S.history.length && !S.ui.tunnel && !(pending && S.play.pendingEnd.by === aiSeat()) ? '' : ' disabled') + '>↩ 되돌리기</button>' +
         (pending ? '<button type="button" class="tt-bbtn pri tt-pass" data-act="passTurn">차례 넘기기 ➜</button>' : '') +
       '</span>' +
@@ -2664,16 +2715,16 @@
     var hiId = (S.ui && S.ui.tixHi !== undefined && S.ui.tixHi !== null) ? S.ui.tixHi : null;
     var hl = hiId !== null ? TICKETS[hiId] : null;
     var curCol = pc(S.turn);
-    var aiHl = (S.play && S.play.lastAi && S.play.lastAi.ri >= 0) ? [S.play.lastAi.ri] : [];
+    var aiHi = aiHiInfo();   /* v2.8.1 — AI가 건드린 영역 강조 정보 */
     return '<div class="tt-play">' +
       '<div class="tt-main">' +
         '<div class="tt-mapwrap">' +
-          '<div class="tt-mapbox">' + buildMapSVG({ interactive: true, stationMode: !!S.ui.stationMode, hl: hl, assist: aiHl }) + pops + zoomCtlHTML() + '</div>' +
+          '<div class="tt-mapbox">' + buildMapSVG({ interactive: true, stationMode: !!S.ui.stationMode, hl: hl, aiHi: aiHi }) + pops + zoomCtlHTML() + '</div>' +
           '<div class="tt-legend">' + legendHTML() + '</div>' +
         '</div>' +
-        '<aside class="tt-side" style="--pcol:' + curCol.c + ';--pcolsoft:' + hexToRgba(curCol.c, .18) + '">' + pubHTML() + oppsHTML() + mineHTML() + ticketsHTML() + (S.ui.ticketPick ? ticketPickPopHTML() : '') + '</aside>' +
+        '<aside class="tt-side" style="--pcol:' + curCol.c + ';--pcolsoft:' + hexToRgba(curCol.c, .18) + '">' + pubHTML(aiHi) + oppsHTML() + mineHTML() + ticketsHTML() + (S.ui.ticketPick ? ticketPickPopHTML() : '') + '</aside>' +
       '</div>' +
-      barHTML() + endPopupHTML() +
+      barHTML(aiHi) + endPopupHTML() +
     '</div>';
   }
 
@@ -2783,6 +2834,19 @@
   function render() {
     if (!els.root) return;
     finalCache = null;
+    /* v2.8.1 — AI 강조색 = AI 기차 색 */
+    try {
+      if (S && S.ai) {
+        var aS = aiSeat(), aP = (S.players && S.players[aS >= 0 ? aS : 1]) || null;
+        var aCi = aP ? aP.colorIdx : ((S.seats && S.seats[1]) ? S.seats[1].colorIdx : 1);
+        var aCol = PLAYER_COLORS[aCi] || PLAYER_COLORS[1];
+        els.root.style.setProperty('--aihi', aCol.c);
+        els.root.style.setProperty('--aihi-soft', hexToRgba(aCol.c, .24));
+      } else {
+        els.root.style.removeProperty('--aihi');
+        els.root.style.removeProperty('--aihi-soft');
+      }
+    } catch (e) { }
     /* 새로고침으로 ui가 비워졌을 때도, 아직 확인하지 않은 종료 조건 팝업은 다시 보여 준다 */
     if (S.screen === 'play' && S.phase === 'play' && S.play && S.play.pendingEnd && S.play.endRound && S.play.endRound.fresh && !S.play.endRound.acked && S.ui && S.ui.endPopup === undefined) {
       S.ui.endPopup = { by: S.play.endRound.by };
@@ -2810,6 +2874,7 @@
         S.n = +(el.getAttribute('data-n') || 4);
         S.aiLevel = S.aiLevel || 'normal';
         if (S.first >= (S.n === 1 ? 2 : S.n)) S.first = 0;
+        fixSeatColors(S.n === 1 ? 2 : S.n);
         save(); render(); break;
       case 'aiLevel':
         S.aiLevel = el.getAttribute('data-lv') || 'normal';
@@ -2818,10 +2883,16 @@
         var pi = +(el.getAttribute('data-p') || 0), ci = +(el.getAttribute('data-c') || 0);
         var lim = S.n === 1 ? 2 : S.n;
         if (pi >= lim) break;
+        if (ci < 0 || ci >= PLAYER_COLORS.length) break;
         var old = S.seats[pi].colorIdx, other = -1;
-        for (var j = 0; j < lim; j++) if (j !== pi && S.seats[j].colorIdx === ci) other = j;
+        /* v2.8.1 — 5좌석 전체에서 같은 색 주인과 서로 교체(쉼·비활성 좌석과도 맞바꿔 색이 절대 겹치지 않는다) */
+        for (var j = 0; j < S.seats.length; j++) if (j !== pi && S.seats[j].colorIdx === ci) { other = j; break; }
         S.seats[pi].colorIdx = ci;
         if (other >= 0) S.seats[other].colorIdx = old;
+        /* 1인 vs AI — 사람이 AI와 같은 색을 고르면 AI가 자동으로 남는 다른 색(사람이 쓰던 색)으로 교체 */
+        if (S.n === 1 && pi === 0 && other === 1 && old !== ci) {
+          toast('🤖 AI 기차 색을 ' + PLAYER_COLORS[old].ko + '로 바꿨어요');
+        }
         save(); render(); break;
       }
       case 'first': {
@@ -2956,6 +3027,20 @@
   var AI_LEVELS = { easy: '쉬움', normal: '보통', hard: '어려움' };
   function aiSeat() { return (S && S.ai && typeof S.ai.seat === 'number') ? S.ai.seat : -1; }
   function aiLevel() { return (S && S.ai && S.ai.level) || 'normal'; }
+  /* v2.8.1 — AI가 행동하며 건드린 영역: 노선 · 뽑은 카드 자리(open/deck) · 기차역 · 목적지 덱 */
+  function aiHiInfo() {
+    if (!S || !S.ai || S.screen !== 'play' || !S.play || !S.play.lastAi) return null;
+    var la = S.play.lastAi, h = la.hi || {};
+    var out = {
+      route: (typeof h.route === 'number') ? h.route : (la.ri >= 0 ? la.ri : -1),
+      open: h.open || [],
+      deck: !!h.deck,
+      station: (typeof h.station === 'number') ? h.station : -1,
+      tickets: !!h.tickets
+    };
+    if (out.route < 0 && !out.open.length && !out.deck && out.station < 0 && !out.tickets) return null;
+    return out;
+  }
   function countSel(arr) { var n = 0; for (var i = 0; i < arr.length; i++) if (arr[i]) n++; return n; }
 
   function aiFreeRoute(ri) {
@@ -3082,7 +3167,7 @@
     if (!r.tunnel) {
       toDiscard(o);
       S.owners[ri] = S.turn; p.trains -= r.n;
-      return { ri: ri, text: nm + ' 노선 연결 (+' + ROUTE_PTS[r.n] + '점)' };
+      return { ri: ri, hi: { route: ri }, text: nm + ' 노선 연결 (+' + ROUTE_PTS[r.n] + '점)' };
     }
     var cards = [];
     for (var k = 0; k < 3; k++) { var c = drawFromDeck(); if (!c) break; cards.push(c); }
@@ -3094,7 +3179,7 @@
       cards.forEach(function (cc) { S.trainDiscard.push(cc); });
       S.owners[ri] = S.turn; p.trains -= r.n;
       var extraTxt = (pay.c > 0 ? (RC[pay.card] || RC.grey).ko + ' ' + pay.c + '장' : '') + (pay.l > 0 ? (pay.c > 0 ? ' + ' : '') + '기관차 ' + pay.l + '장' : '');
-      return { ri: ri, text: '터널 ' + nm + ' 연결! 3장 중 ' + t.extra + '장 같은 색 → ' + extraTxt + ' 더 내고 (+' + ROUTE_PTS[r.n] + '점)' };
+      return { ri: ri, hi: { route: ri }, text: '터널 ' + nm + ' 연결! 3장 중 ' + t.extra + '장 같은 색 → ' + extraTxt + ' 더 내고 (+' + ROUTE_PTS[r.n] + '점)' };
     }
     /* 추가 카드 부족 → 포기: 낸 카드 손패로 복귀, 공개한 3장은 버림 덱으로 */
     if (o.c > 0) addCard(p.hand, o.card, o.c);
@@ -3154,7 +3239,7 @@
 
   /* 기차 카드 2장 뽑기 — drawCount 1일 때 공개 기관차 금지, 기관차 3장↑나오면 5장 교체 */
   function aiDrawCards(need) {
-    var drew = [], p = cur(), guard = 0;
+    var drew = [], pickOpen = [], pickDeck = 0, p = cur(), guard = 0;
     pushHist();
     while (S.play.drawCount < 2 && guard++ < 8) {
       if (openReplaceNeeded()) aiReplaceOpen();
@@ -3164,18 +3249,20 @@
         var c = S.open[pk.open];
         if (!c) break;
         if (c === 'loco' && S.play.drawCount > 0) break;
+        pickOpen.push(pk.open);   /* v2.8.1 — AI가 가져간 공개 카드 자리 */
         S.open[pk.open] = null; addCard(p.hand, c); S.play.drawCount++; fixOpen(); drew.push(c);
         if (c === 'loco') break;   /* 공개 기관차는 1장만 뽑고 차례 끝 */
       } else {
         var c2 = drawFromDeck();
         if (!c2) break;
+        pickDeck++;
         addCard(p.hand, c2); S.play.drawCount++; drew.push(c2);
       }
       if (openReplaceNeeded() && S.play.drawCount < 2) aiReplaceOpen();
     }
     if (!drew.length) { if (S.history && S.history.length) S.history.pop(); return null; }
     var names = drew.map(function (c) { return c === 'loco' ? '기관차' : (RC[c] || RC.grey).ko; }).join(', ');
-    return { ri: -1, text: '기차 카드 ' + drew.length + '장 뽑기 (' + names + ')' };
+    return { ri: -1, hi: { open: pickOpen, deck: pickDeck > 0 }, text: '기차 카드 ' + drew.length + '장 뽑기 (' + names + ')' };
   }
 
   /* 기차역 건설 — 지금 지으면 목적지 점수가 실제로 오르는 도시만 */
@@ -3208,7 +3295,7 @@
     pushHist();
     payOption(p, opt); toDiscard(opt);
     p.stationsLeft--; S.stations[best.ci] = me;
-    return { ri: -1, text: CITIES[best.ci].ko + '에 기차역 건설 (+' + best.gain + '점 목적지 도움)' };
+    return { ri: -1, hi: { station: best.ci }, text: CITIES[best.ci].ko + '에 기차역 건설 (+' + best.gain + '점 목적지 도움)' };
   }
 
   /* 목적지 카드 뽑기 — 이미 이었거나 가까운 것만 고른다 */
@@ -3231,7 +3318,7 @@
     if (!keep.length) keep.push(0);
     pushHist();
     cards.forEach(function (tid, k) { if (keep.indexOf(k) >= 0) p.tickets.push(tid); else S.destDeck.unshift(tid); });
-    return { ri: -1, text: '목적지 카드 ' + cards.length + '장 중 ' + keep.length + '장 받기' };
+    return { ri: -1, hi: { tickets: true }, text: '목적지 카드 ' + cards.length + '장 중 ' + keep.length + '장 받기' };
   }
 
   /* 어려움: 상대 네트워크에 닿은 노선 견제 + 대체 길이 없는 병목 노선 가점 */
@@ -3321,7 +3408,7 @@
     }
     if (!res) res = { ri: -1, text: '할 수 있는 행동이 없어 차례를 넘김' };
     finishAction();
-    S.play.lastAi = { ri: res.ri >= 0 ? res.ri : -1, text: res.text || '' };
+    S.play.lastAi = { ri: res.ri >= 0 ? res.ri : -1, text: res.text || '', hi: res.hi || null };
     toast('🤖 ' + res.text);
     save();
   }
@@ -3410,6 +3497,7 @@
       var saved = loadSaved();
       S = saved || blankState();
     }
+    if (S.screen === 'setup' && S.seats) fixSeatColors(S.n === 1 ? 2 : S.n);   /* v2.8.1 — 예전 저장에 색이 겹쳐 있어도 정리 */
     S.ui = S.ui || {};
     if (!S.history) S.history = [];
     if (!container.__ttBound) {

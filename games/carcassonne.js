@@ -7,6 +7,8 @@
              놓을 수 없는 타일(공식 규칙) = 사람은 「놓을 곳이 없어요 → 이 타일 버리고 다시 뽑기」 버튼, AI는 자동으로 버리고 다시 뽑기
    - v2.8.3: 배치 가능 자리 힌트 ON/OFF — 설정 화면 플레이어별 토글(기본 ON) · 플레이 중 상단 「🧭 도우미 표시」 알약을 누르면 즉시 ON/OFF
              (OFF면 보드 점선 마커·유령 타일 없이 빈 칸을 직접 눌러 놓기) · AI 행동 강조 테두리 전부 한 줄 실선으로 통일(흰 띠·겹친 링 제거)
+   - v2.8.4: AI 강조 — 놓은 미플 둘레의 중복 둥근 테두리(.ai-new::before) 제거, 놓은 타일 테두리 1개만 유지(AI 설명 문구의 미플 배치 설명은 그대로)
+             자리 힌트 OFF일 때 못 놓는 빈 칸(기존 타일과 인접)을 탭하면 0.8초 옅은 빨간 테두리 + 상단 알약 「여긴 놓을 수 없어요 · 짧은 이유」(회전 힌트 문구 없음)
 */
 (function(){
 'use strict';
@@ -2098,8 +2100,9 @@ function injectStyle(){
        --aihi = AI 미플 색, --aihsoft = 같은 색 반투명(번짐 그림자) */
     '.cg-tile.ai-hl{overflow:visible;outline:3px solid var(--aihi,#2f70d9);outline-offset:1px;border-radius:3px;z-index:4;box-shadow:0 2px 8px var(--aihsoft,rgba(47,112,217,.45));}',
     '.cg-ai-tag{position:absolute;left:2px;top:1px;z-index:9;font-size:9px;font-weight:900;line-height:1;padding:2px 4px;border-radius:6px;background:var(--aihi,#2f70d9);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;}',
+    /* v2.8.4: AI가 놓은 미플의 중복 둥근 테두리(.ai-new::before) 제거 — 강조 테두리는 놓은 타일(또는 완성 영역) 한 줄만 남긴다.
+       z-index만 높여 미플이 타일 테두리 위에 또렷하게 보이게 한다. */
     '.cg-meeple.ai-new{z-index:10;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));}',
-    '.cg-meeple.ai-new::before{content:"";position:absolute;inset:-6px;border:3px solid var(--aihi,#2f70d9);border-radius:11px;box-shadow:0 2px 8px var(--aihsoft,rgba(47,112,217,.55));pointer-events:none;}',
     /* 점수 칸 강조 — AI 차례에서 점수가 바뀐 플레이어 줄 (다른 AI 강조와 같은 3px 한 줄 실선 + 번짐) */
     '.cg-prow.ai-hl{border:3px solid var(--aihi,#2f70d9);box-shadow:0 2px 8px var(--aihsoft,rgba(47,112,217,.4));}',
     '.cg-prow.ai-hl .cg-score{background:var(--aihi,#2f70d9);color:#fff;border-radius:9px;padding:1px 7px;box-shadow:0 1px 2px rgba(0,0,0,.18);}',
@@ -2110,6 +2113,14 @@ function injectStyle(){
     '.cg-ai-fx .cg-ai-badge{filter:drop-shadow(0 2px 4px rgba(0,0,0,.25));}',
     '.cg-ai-fx .cg-ai-badge rect{fill:var(--aihi,#2f70d9);stroke:none;}',
     '.cg-ai-fx .cg-ai-badge text{font-size:12px;font-weight:900;fill:#fff;font-family:inherit;}',
+    /* v2.8.4: 자리 힌트 OFF일 때 못 놓는 빈 칸 탭 피드백 — 옅은 빨간 테두리가 0.8초 한 번(무한 반복 없음) 부드럽게 떴다 사라진다 */
+    '.cg-badtap{position:absolute;box-sizing:border-box;border-radius:8px;border:3px solid rgba(226,86,63,.55);background:rgba(226,86,63,.08);pointer-events:none;z-index:3;transform-origin:50% 50%;animation:cgBadTapFade .8s ease-out 1 both;}',
+    '@keyframes cgBadTapFade{0%{opacity:0;transform:scale(.92);}16%{opacity:1;transform:scale(1);}58%{opacity:1;transform:scale(1);}100%{opacity:0;transform:scale(1);}}',
+    /* 상단 작은 알약 — 「여긴 놓을 수 없어요 · 짧은 이유」 한 줄 (거창한 팝업/모달 아님) */
+    '.cg-badtap-pill{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:12;display:inline-flex;align-items:center;height:30px;max-width:calc(100% - 24px);padding:0 13px;border-radius:999px;background:rgba(255,251,248,.97);border:1.5px solid #E9AFA4;color:#A83B28;font-size:12.5px;font-weight:900;line-height:1;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 10px rgba(120,40,20,.18);pointer-events:none;}',
+    '.cg-badtap-pill[hidden]{display:none;}',
+    '.cg-badtap-pill.show{animation:cgBadTapPill 1.8s ease-out 1 both;}',
+    '@keyframes cgBadTapPill{0%{opacity:0;transform:translate(-50%,-4px);}10%{opacity:1;transform:translate(-50%,0);}78%{opacity:1;transform:translate(-50%,0);}100%{opacity:0;transform:translate(-50%,0);}}',
     /* v2.8.2: 놓을 수 없는 타일(공식 규칙) — 뽑은 타일 안내·버리기 버튼 */
     '.cg-preview.stuck{box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(226,86,63,.72),0 4px 12px rgba(20,40,20,.3);}',
     '.cg-stuck-note{font-size:11.5px;font-weight:900;color:#B23A22;white-space:nowrap;line-height:1.15;}',
@@ -2285,6 +2296,7 @@ function bindKeyOnce(){
 
 function renderSetup(){
   injectStyle();
+  cgClearBadTap();   /* v2.8.4: 설정으로 돌아가면 못 놓는 칸 피드백 정리 */
   S = null;
   ensurePrefsColors();
   var html = '' +
@@ -2625,6 +2637,7 @@ function endMeepleDrag(e){
 
 function renderGame(){
   injectStyle();
+  cgClearBadTap();   /* v2.8.4: 다시 그리기 전에 못 놓는 칸 피드백 타이머·알약 정리 */
   root.innerHTML = '' +
   '<div class="cg-root">' +
     cgHeader() +
@@ -2632,6 +2645,7 @@ function renderGame(){
     '<div class="cg-game">' +
       '<div class="cg-board-wrap" id="cgBoardWrap">' +
         '<div class="cg-plane" id="cgPlane"></div>' +
+        '<div class="cg-badtap-pill" id="cgBadTapPill" role="status" aria-live="polite" hidden></div>' +
         '<div class="cg-zoom">' +
           '<button type="button" data-z="in" aria-label="확대">＋</button>' +
           '<button type="button" data-z="out" aria-label="축소">－</button>' +
@@ -2679,6 +2693,7 @@ function renderGame(){
     aiBanner: root.querySelector('#cgAiBanner'),
     boardWrap: root.querySelector('#cgBoardWrap'),
     plane: root.querySelector('#cgPlane'),
+    badTapPill: root.querySelector('#cgBadTapPill'),
     turnDot: root.querySelector('#cgTurnDot'),
     turnName: root.querySelector('#cgTurnName'),
     undo: root.querySelector('#cgUndo'),
@@ -2738,7 +2753,13 @@ function renderGame(){
     }
     if (S.step === 'place' && S.current && !S.current.noPlace && typeof e.clientX === 'number'){
       var cell = cgCellAtClient(e.clientX, e.clientY);
-      if (cell && legalCells(S.current.typeId, S.rot).indexOf(key(cell.x, cell.y)) >= 0) placeTile(cell.x, cell.y);
+      if (!cell) return;
+      if (legalCells(S.current.typeId, S.rot).indexOf(key(cell.x, cell.y)) >= 0){ placeTile(cell.x, cell.y); return; }
+      /* v2.8.4: 자리 힌트 OFF일 때 — 못 놓는 빈 칸(기존 타일과 변을 맞댄 칸)을 탭하면 0.8초 빨간 테두리 + 상단 짧은 알약 이유 */
+      if (!cgPlayerHint(S.cur) && !S.board.has(key(cell.x, cell.y))){
+        var why = cgPlaceFailReason(S.current.typeId, S.rot, cell.x, cell.y);
+        if (why) cgShowBadTap(cell.x, cell.y, why);
+      }
     }
   });
 
@@ -2757,6 +2778,7 @@ function kindName(kind){ return kind === 'city' ? '기사' : kind === 'road' ? '
 
 function updateAll(){
   if (!S || S.screen !== 'game') return;
+  cgClearBadTap();   /* v2.8.4: 보드가 다시 그려지면(배치·회전·되돌리기·힌트 토글) 못 놓는 칸 피드백도 지운다 */
   updateBoard();
   updatePanel();
   refreshHintToggle();   /* v2.8.3: 플레이어 차례·되돌리기에도 상단 힌트 알약 표시를 맞춘다 */
@@ -2770,6 +2792,86 @@ function cgCellAtClient(clientX, clientY){
   var wx = (clientX - r.left - v.tx) / sc;
   var wy = (clientY - r.top - v.ty) / sc;
   return { x: Math.floor(wx / CELL), y: Math.floor(wy / CELL) };
+}
+
+/* =========================================================
+   v2.8.4 — 자리 힌트 OFF일 때 못 놓는 빈 칸 탭 피드백
+   - 기존 타일과 변을 맞댄 빈 칸만 「놓아 보려는 칸」으로 본다(보드와 떨어진 빈 잔디는 무시)
+   - 옅은 빨간 테두리 0.8초 한 번 + 상단 알약 「여긴 놓을 수 없어요 · 짧은 이유」
+   - 회전 안내 문구는 넣지 않는다
+   ========================================================= */
+var cgBadTapTimer = null, cgBadTapPillTimer = null;
+function cgClearBadTap(){
+  if (cgBadTapTimer){ clearTimeout(cgBadTapTimer); cgBadTapTimer = null; }
+  if (cgBadTapPillTimer){ clearTimeout(cgBadTapPillTimer); cgBadTapPillTimer = null; }
+  if (ui && ui.plane){
+    var old = ui.plane.querySelectorAll('.cg-badtap');
+    for (var i = 0; i < old.length; i++) if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+  }
+  var pill = root && root.querySelector ? root.querySelector('#cgBadTapPill') : null;
+  if (pill){ pill.hidden = true; pill.classList.remove('show'); pill.textContent = ''; }
+}
+/* 못 놓는 짧은 이유 — 맞댄 변끼리 지형이 다른 종류를 모아 「성이 안 이어져요」처럼 한 줄로.
+   인접 타일이 없으면 null(놓아 보려는 칸이 아님). */
+function cgPlaceFailReason(typeId, rot, x, y){
+  if (!S || S.board.has(key(x, y))) return null;        /* 이미 타일이 있는 칸 */
+  if (legalCells(typeId, rot).indexOf(key(x, y)) >= 0) return null;   /* 놓을 수 있는 칸은 이유 없음 */
+  var g = geom(typeId, rot);
+  var touch = 0, cats = [];
+  function addCat(c){ if (cats.indexOf(c) < 0) cats.push(c); }
+  for (var d = 0; d < 4; d++){
+    var n = S.board.get(key(x + DX[d], y + DY[d]));
+    if (!n) continue;
+    touch++;
+    var mine = g.edges[d], theirs = geom(n.typeId, n.rot).edges[OPP[d]];
+    if (mine === theirs) continue;
+    if (mine === 'V' || theirs === 'V') addCat('강');
+    else if (mine === 'C' || theirs === 'C') addCat('성');
+    else if (mine === 'R' || theirs === 'R') addCat('길');
+  }
+  if (!touch) return null;   /* 보드와 떨어진 빈 잔디 — 시도한 자리가 아님 */
+  if (cats.length){
+    var order = ['강','성','길'];
+    cats.sort(function(a, b){ return order.indexOf(a) - order.indexOf(b); });
+    return cats.slice(0, 2).join('·') + '이 안 이어져요';
+  }
+  if (TILE[typeId] && TILE[typeId].river && S.riverTip){
+    if (S.riverTip.x !== x || S.riverTip.y !== y) return '강 끝에 이어야 해요';
+    var rt = riverTurnInfo(typeId, rot, S.riverTip.inDir);
+    if (rt && rt.out === 0) return '강은 위로는 못 가요';
+    if (rt && rt.turn !== 0 && rt.turn === S.lastRiverTurn) return '강을 같은 쪽으로 또 꺾을 수 없어요';
+    return '강이 안 이어져요';
+  }
+  return '들판이 안 맞아요';
+}
+function cgShowBadTap(x, y, reason){
+  if (!S || !ui || !ui.plane) return;
+  cgClearBadTap();
+  var el = document.createElement('div');
+  el.className = 'cg-badtap';
+  el.setAttribute('data-cell', key(x, y));
+  el.style.left = (x * CELL) + 'px';
+  el.style.top = (y * CELL) + 'px';
+  el.style.width = CELL + 'px';
+  el.style.height = CELL + 'px';
+  ui.plane.appendChild(el);
+  cgBadTapTimer = setTimeout(function(){
+    cgBadTapTimer = null;
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }, 860);
+  var pill = ui.badTapPill || (root && root.querySelector('#cgBadTapPill'));
+  if (pill){
+    pill.textContent = '여긴 놓을 수 없어요 · ' + reason;
+    pill.hidden = false;
+    pill.classList.remove('show');
+    void pill.offsetWidth;   /* 연달아 탭해도 알약이 처음부터 다시 떠오르게 */
+    pill.classList.add('show');
+    cgBadTapPillTimer = setTimeout(function(){
+      cgBadTapPillTimer = null;
+      pill.hidden = true;
+      pill.classList.remove('show');
+    }, 1800);
+  }
 }
 
 /* =========================================================
@@ -3471,6 +3573,7 @@ function newGame(){
   renderSetup();
 }
 function unmount(){
+  cgClearBadTap();   /* v2.8.4 */
   clearDragNodes();
   closeScoreModal();
   root = null; S = null; ui = {}; history = [];
@@ -3496,6 +3599,9 @@ window.BG_GAMES.carcassonne = {
     hintOwnerIdx: cgHintOwnerIdx,
     toggleHint: toggleHint,
     cellAtClient: cgCellAtClient,
+    placeFailReason: cgPlaceFailReason,
+    showBadTap: cgShowBadTap,
+    clearBadTap: cgClearBadTap,
     placeMeeple: placeMeeple,
     skipMeeple: skipMeeple,
     nextTurn: nextTurn,

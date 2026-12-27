@@ -38,6 +38,8 @@
  * v2.8.3: AI 행동 강조(.ai-hi)를 전부 '한 줄 실선 3px · AI 색' 테두리 하나로 통일(outline·0 0 0 링 제거) ·
  *       진화 팝업을 실제 보드 카드(cardHtml) 디자인 그대로 재구성 — 동그라미 없는 화살표만, +점수·총점 문구 삭제,
  *       진화 성공 타이틀 배지 정돈, 확인 버튼 글씨 정중앙 정렬.
+ * v2.8.4: 보유 볼 + 고른 볼 합계가 10개에 닿으면 고른 게 1~2개뿐이어도 '여기까지 받기' 즉시 활성화 ·
+ *       예약 카드 비용 4종류 2×2 배치 점수 가림 없음 검증(레이아웃 유지).
  * 아이패드 가로 가용 높이 1180×690(자체 1줄 헤더 포함, 스크롤 0).
  */
 (function () {
@@ -1525,6 +1527,21 @@
     var avail = BALLS.filter(function (c) { return S.bank[c] >= 1; }).length;
     return colors.length === Math.min(3, avail) && colors.length >= 1;
   }
+  /* v2.8.4 — 보유 볼 + 고른 볼이 10개에 도달하면, 고른 게 1~2개뿐이어도 10개 한도까지 '여기까지 받기'로 받을 수 있다.
+     기존 3색 선택·2개 같은 색(공급처 4개 이상)·공급처 고갈 조건(pendingValid)은 그대로 유효하다. */
+  function pendingTakeUptoOk() {
+    if (pendingValid()) return true;
+    var p = S.pending; if (!p || p.mode === 'double') return false;
+    var colors = BALLS.filter(function (c) { return (p.picks[c] || 0) > 0; });
+    var total = 0;
+    for (var i = 0; i < colors.length; i++) {
+      var n = p.picks[colors[i]] || 0;
+      if (n !== 1 || S.bank[colors[i]] < 1) return false;
+      total += n;
+    }
+    if (total < 1) return false;
+    return totalTokens(curPlayer()) + total >= 10;
+  }
   function pendingTotal() {
     var p = S.pending; if (!p) return 0;
     var t = 0; BALLS.forEach(function (c) { t += (p.picks[c] || 0); }); return t;
@@ -1552,7 +1569,7 @@
   }
 
   function confirmTake(partial) {
-    if (!pendingValid()) return;
+    if (partial ? !pendingTakeUptoOk() : !pendingValid()) return;
     var p = curPlayer(), pk = S.pending;
     var have = totalTokens(p);
     var picks = {};
@@ -3108,7 +3125,8 @@
         /* v2.5 — 내 토큰 + 고른 토큰 === 10이 되는 순간 즉시 '여기까지 받기' 표시. 넘칠 때(>10)만 '넘치게 받고 반납' 함께 표시. */
         if (atCap) {
           var cap = 10 - have;
-          btns += '<button class="pk-btn primary" data-act="takeUpto"' + (cap > 0 && pendingValid() ? '' : ' disabled') + '>여기까지 받기 (' + Math.min(Math.max(cap, 0), tot) + '개)</button>';
+          /* v2.8.4: 고른 게 1~2개뿐이어도 10개에 도달하면 즉시 활성화 */
+          btns += '<button class="pk-btn primary" data-act="takeUpto"' + (cap > 0 && pendingTakeUptoOk() ? '' : ' disabled') + '>여기까지 받기 (' + Math.min(Math.max(cap, 0), tot) + '개)</button>';
           if (over) btns += '<button class="pk-btn gold" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>넘치게 받고 반납</button>';
         } else {
           btns += '<button class="pk-btn primary" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>받기 (' + tot + '개)</button>';

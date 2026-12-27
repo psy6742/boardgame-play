@@ -1445,17 +1445,65 @@
     });
     return out;
   }
-  /* 아래쪽 숫자 칸 표: 머리글(마리 수·줄 수) → 가로줄 → 초록 메달 배지 */
+  /* v2.8.4 — 동물 점수 카드 세로 확장 컨텍스트.
+     카드 폭은 논리 단위 300 그대로 두고, 카드 높이 H(논리)에 맞춰
+       · 본문 좌표(Y)는 y=44(머리줄 아래)부터 y=H-8 까지 늘려 간격을 키우고
+       · 그림·배지 크기(S)·글씨 크기(F)는 완만하게 키운다.
+     기준 설계 H=197(K=1)에서는 기존 카드 좌표·크기와 똑같다. */
+  var SC_V = { H: 197, K: 1, k: 1, kf: 1, Y: function (y) { return y; }, S: function (v) { return v; }, F: function (v) { return v; } };
+  function scSetCtx(H) {
+    H = (H && isFinite(H)) ? +H : 197;
+    H = Math.max(184, Math.min(250, H));
+    var K = (H - 52) / 145;              /* 세로 간격 배율 · 197→1.00 · 236→1.27 */
+    var k = 1 + (K - 1) * 0.42;          /* 육각·배지 크기 배율 · 236→1.11 */
+    var kf = 1 + (K - 1) * 0.30;         /* 글씨 크기 배율 · 236→1.08 */
+    SC_V = {
+      H: H, K: K, k: k, kf: kf,
+      Y: function (y) { return 44 + (y - 44) * K; },
+      S: function (v) { return v * k; },
+      F: function (v) { return v * kf; }
+    };
+    return SC_V;
+  }
+  /* 글자 폭 어림(em) — 카드 글씨가 가로로 넘치지 않게 최대 폭 안에 맞춘다 */
+  function scEm(txt) {
+    var w = 0, s = String(txt);
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === ' ') w += 0.32;
+      else if (ch === '(' || ch === ')') w += 0.42;
+      else if (ch >= '0' && ch <= '9') w += 0.58;
+      else if (ch === '+' || ch === '·' || ch === '.' || ch === ',' || ch === '~' || ch === '-') w += 0.45;
+      else if (ch >= 'A' && ch <= 'z') w += 0.6;
+      else w += 0.97;
+    }
+    return w;
+  }
+  /* 최대 폭(maxW) 안에 들어가는 글씨 크기 — baseFs 를 넘지 않는다 */
+  function scFitFs(txt, baseFs, maxW) {
+    return Math.max(8.2, Math.min(baseFs, maxW / Math.max(scEm(txt), 0.1)));
+  }
+  /* 점수 카드 본문 안내 문구(갈색 작은 글씨) — 세로 위치는 Y(), 크기는 F() 후 폭에 맞춰 줄임 */
+  function scNoteSVG(txt, cx, yOld, maxW) {
+    if (!txt) return '';
+    var fs = scFitFs(txt, SC_V.F(11.2), maxW || 268);
+    /* 짧은 카드(H<197)에서도 아래 테두리 안에 들어오도록 기준선을 H-10.2 아래로는 내리지 않는다 */
+    var yb = Math.min(SC_V.Y(yOld), SC_V.H - 10.2);
+    return '<text x="' + scF(cx) + '" y="' + scF(yb) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" font-weight="700" fill="#8C6A2A">' + esc(txt) + '</text>';
+  }
+  /* 아래쪽 숫자 칸 표: 머리글(마리 수·줄 수) → 가로줄 → 초록 메달 배지 (v2.8.4 세로 확장 대응) */
   function scColTable(labels, pts, x0, x1, yHead, yBadge, o) {
     o = o || {};
-    var n = labels.length, cw = (x1 - x0) / n, r = o.r || 11.2, out = '';
-    var yLine = o.yLine != null ? o.yLine : yHead + 7;
-    var vTop = o.vTop != null ? o.vTop : yHead - 13;
+    var n = labels.length, cw = (x1 - x0) / n, r = SC_V.S(o.r || 11.2), out = '';
+    var hfs = SC_V.F(o.hfs || 13.4);
+    var yHead2 = SC_V.Y(yHead), yBadge2 = SC_V.Y(yBadge);
+    var yLine = o.yLine != null ? SC_V.Y(o.yLine) : SC_V.Y(yHead + 7);
+    var vTop = o.vTop != null ? SC_V.Y(o.vTop) : SC_V.Y(yHead - 13);
     for (var i = 0; i < n; i++) {
       var cx = x0 + cw * (i + 0.5);
-      out += '<text x="' + scF(cx) + '" y="' + scF(yHead) + '" text-anchor="middle" font-size="' + (o.hfs || 13.4) + '" font-weight="800" fill="#4A3C2A">' + esc(labels[i]) + '</text>';
-      out += scBadge(cx, yBadge, r, pts[i], (o.zero && o.zero[i]) ? 'zero' : null);
-      if (i > 0) out += '<line x1="' + scF(x0 + cw * i) + '" y1="' + scF(vTop) + '" x2="' + scF(x0 + cw * i) + '" y2="' + scF(yBadge + r + (o.vTail != null ? o.vTail : 0.2)) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+      out += '<text x="' + scF(cx) + '" y="' + scF(yHead2) + '" text-anchor="middle" font-size="' + hfs.toFixed(1) + '" font-weight="800" fill="#4A3C2A">' + esc(labels[i]) + '</text>';
+      out += scBadge(cx, yBadge2, r, pts[i], (o.zero && o.zero[i]) ? 'zero' : null);
+      if (i > 0) out += '<line x1="' + scF(x0 + cw * i) + '" y1="' + scF(vTop) + '" x2="' + scF(x0 + cw * i) + '" y2="' + scF(yBadge2 + r + (o.vTail != null ? o.vTail : 0.2)) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
     }
     out += '<line x1="' + x0 + '" y1="' + scF(yLine) + '" x2="' + x1 + '" y2="' + scF(yLine) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
     return out;
@@ -1488,33 +1536,36 @@
   function scBearBody(a, l) {
     var note = CARD_RULES[a][l].note || '';
     var items = CARD_RULES[a][l].items;
-    var out = '';
+    var out = '', Y = SC_V.Y, S = SC_V.S, F = SC_V.F;
     if (l === 'A' || l === 'B') {
       var n = items.length;
-      var top = 63, bottom = 186.5, rh = (bottom - top) / n;
-      out += '<text x="44" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7C6C52">' + (l === 'A' ? '짝 수' : '무리 수') + '</text>';
-      out += '<text x="99" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7C6C52">점수</text>';
-      out += '<line x1="12" y1="63" x2="132" y2="63" stroke="#E0D3B5" stroke-width="1.3"/>';
-      out += '<line x1="71.5" y1="48" x2="71.5" y2="186.5" stroke="#E0D3B5" stroke-width="1.3"/>';
+      var top = Y(63), bottom = Y(186.5), rh = (bottom - top) / n;
+      var hfs = F(11.5).toFixed(1);
+      out += '<text x="44" y="' + scF(Y(58)) + '" text-anchor="middle" font-size="' + hfs + '" font-weight="800" fill="#7C6C52">' + (l === 'A' ? '짝 수' : '무리 수') + '</text>';
+      out += '<text x="99" y="' + scF(Y(58)) + '" text-anchor="middle" font-size="' + hfs + '" font-weight="800" fill="#7C6C52">점수</text>';
+      out += '<line x1="12" y1="' + scF(top) + '" x2="132" y2="' + scF(top) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+      out += '<line x1="71.5" y1="' + scF(Y(48)) + '" x2="71.5" y2="' + scF(bottom) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
       for (var i = 0; i < n; i++) {
         var cy = top + rh * (i + 0.5);
         if (i > 0) out += '<line x1="12" y1="' + scF(top + rh * i) + '" x2="132" y2="' + scF(top + rh * i) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
-        out += '<text x="44" y="' + scF(cy + 5.8) + '" text-anchor="middle" font-size="16.5" font-weight="800" fill="#4A3C2A">' + esc(scKey(a, l, i).replace(/쌍|무리/g, '').trim()) + '</text>';
-        out += scBadge(99, cy, 12.3, scPts(a, l, i));
+        out += '<text x="44" y="' + scF(cy + S(5.8)) + '" text-anchor="middle" font-size="' + S(16.5).toFixed(1) + '" font-weight="800" fill="#4A3C2A">' + esc(scKey(a, l, i).replace(/쌍|무리/g, '').trim()) + '</text>';
+        out += scBadge(99, cy, S(12.3), scPts(a, l, i));
       }
-      out += '<line x1="12" y1="186.5" x2="132" y2="186.5" stroke="#E0D3B5" stroke-width="1.3"/>';
+      out += '<line x1="12" y1="' + scF(bottom) + '" x2="132" y2="' + scF(bottom) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+      /* 카드가 세로로 길어질수록 오른쪽 그림을 살짝 오른쪽으로 밀어 왼쪽 표와의 사이를 유지 */
+      var artOx = 199.5 + (SC_V.K - 1) * 18;
       if (l === 'A') {
-        var s0 = 17, ox = 199.5, oy = 105;
+        var s0 = S(17), ox = artOx, oy = Y(105);
         var paleB = [[1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [2, 0], [2, -1]];
         paleB.forEach(function (p) { var c = hexCenter(p[0], p[1], s0); out += scAnimalPale(ox + c.x, oy + c.y, s0, 'bear'); });
         [[0, 0], [1, 0]].forEach(function (p) { var c = hexCenter(p[0], p[1], s0); out += scAnimalHex(ox + c.x, oy + c.y, s0, 'bear', 1.34); });
-        out += '<text x="214" y="172" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+        out += scNoteSVG(note, artOx + 14.5, 172, 132);
       } else {
         /* 정확히 3마리 — 삼각형 무리 + 옆에 붙으면 4마리가 되는 자리 2곳은 흐린 X */
-        var s1 = 16.5, ox1 = 200, oy1 = 100;
+        var s1 = S(16.5), ox1 = artOx + 0.5, oy1 = Y(100);
         [[1, 1], [-1, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], s1); out += scAnimalPale(ox1 + c.x, oy1 + c.y, s1, 'bear'); });
         [[0, 0], [1, 0], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], s1); out += scAnimalHex(ox1 + c.x, oy1 + c.y, s1, 'bear', 1.34); });
-        out += '<text x="214" y="174" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+        out += scNoteSVG(note, artOx + 14.5, 174, 132);
       }
       return out;
     }
@@ -1528,43 +1579,45 @@
       pts = ['0', scPts(a, l, 0), scPts(a, l, 1), scPts(a, l, 2)];
       labels = ['1마리', '2마리', '3마리', '4마리'];
     }
+    var labFs = Math.min(F(12.5), 56 / scEm('4마리+'));
     for (var ci = 0; ci < 4; ci++) {
       var zero = (ci === 3 && l === 'C') || (ci === 0 && l === 'D');
-      out += scCluster(SC_SHAPES[ci + 1], cols[ci], 86, 12, 'bear', zero);
-      out += scBadge(cols[ci], 132, 12, pts[ci], zero ? 'zero' : null);
-      out += '<text x="' + cols[ci] + '" y="157" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4A3C2A">' + labels[ci] + '</text>';
+      out += scCluster(SC_SHAPES[ci + 1], cols[ci], Y(86), S(12), 'bear', zero);
+      out += scBadge(cols[ci], Y(132), S(12), pts[ci], zero ? 'zero' : null);
+      out += '<text x="' + cols[ci] + '" y="' + scF(Y(159)) + '" text-anchor="middle" font-size="' + labFs.toFixed(1) + '" font-weight="800" fill="#4A3C2A">' + labels[ci] + '</text>';
     }
-    out += '<text x="150" y="185" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    out += scNoteSVG(note, 150, 185, 272);
     return out;
   }
 
   /* ---- 엘크 ---- */
   function scElkBody(a, l) {
     var note = CARD_RULES[a][l].note || '';
-    var out = '', i, k;
+    var out = '', i, k, Y = SC_V.Y, S = SC_V.S, F = SC_V.F;
     if (l === 'A') {
       /* ★ 피드백① — 1마리(2점) 줄 위 가로줄 삭제: 줄 사이 선 3개만 */
-      var sE = 13, colW = SQ3 * sE;
+      var sE = S(13), colW = SQ3 * sE;
       var total = 23 + 12 + 4 * colW, startX = (300 - total) / 2, bcx = startX + 11.5, hexLeft = startX + 35;
-      [78, 110, 142].forEach(function (y) { out += '<line x1="14" y1="' + y + '" x2="286" y2="' + y + '" stroke="#E0D3B5" stroke-width="1.3"/>'; });
+      [78, 110, 142].forEach(function (y) { out += '<line x1="14" y1="' + scF(Y(y)) + '" x2="286" y2="' + scF(Y(y)) + '" stroke="#E0D3B5" stroke-width="1.3"/>'; });
       for (i = 0; i < 4; i++) {
-        var cy = 62 + 32 * i;
-        out += scBadge(bcx, cy, 11.4, scPts(a, l, i));
+        var cy = Y(62 + 32 * i);
+        out += scBadge(bcx, cy, S(11.4), scPts(a, l, i));
         for (k = 0; k <= i; k++) out += scAnimalHex(hexLeft + colW / 2 + k * colW, cy, sE, 'elk', 1.34);
       }
-      out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scNoteSVG(note, 150, 187, 272);
       return out;
     }
     if (l === 'B') {
       /* v2.8.1 — 4가지를 2×2 배열로: (1마리 · 나란히 2마리) / (삼각형 3마리 · 다이아몬드 4마리) */
       var names = ['1마리', '나란히 2마리', '삼각형 3마리', '다이아몬드 4마리'];
-      var sB = 9, cwB = SQ3 * sB, rB = 11.2;
-      out += '<line x1="150" y1="49" x2="150" y2="176" stroke="#E0D3B5" stroke-width="1.3"/>';
-      out += '<line x1="14" y1="111.5" x2="286" y2="111.5" stroke="#E0D3B5" stroke-width="1.3"/>';
+      var sB = S(9), cwB = SQ3 * sB, rB = S(11.2);
+      var nameFs = Math.min(F(12.5), 122 / scEm('다이아몬드 4마리'));
+      out += '<line x1="150" y1="' + scF(Y(49)) + '" x2="150" y2="' + scF(Y(176)) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+      out += '<line x1="14" y1="' + scF(Y(111.5)) + '" x2="286" y2="' + scF(Y(111.5)) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
       var cellsB = [[16, 44.5], [152, 44.5], [16, 117], [152, 117]];
       for (var r = 0; r < 4; r++) {
         var cellX = cellsB[r][0], cellY = cellsB[r][1], ccx = cellX + 66;
-        out += '<text x="' + ccx + '" y="' + scF(cellY + 13.5) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4A3C2A">' + names[r] + '</text>';
+        out += '<text x="' + ccx + '" y="' + scF(Y(cellY + 13.5)) + '" text-anchor="middle" font-size="' + nameFs.toFixed(1) + '" font-weight="800" fill="#4A3C2A">' + names[r] + '</text>';
         var shape = SC_SHAPES[r + 1];
         var xs = shape.map(function (p) { return cwB * (p[0] + p[1] / 2); });
         var ys = shape.map(function (p) { return 1.5 * sB * p[1]; });
@@ -1573,46 +1626,46 @@
         var clusterW = (maxXs - minXs) + cwB;
         var groupW = rB * 2 + 7 + clusterW;
         var gx = cellX + (132 - groupW) / 2;
-        var cyC = cellY + 39.5;
+        var cyC = Y(cellY + 39.5);
         var bx = gx + rB, hxC = gx + rB * 2 + 7 + clusterW / 2;
         var offX = hxC - (minXs + maxXs) / 2, offY = cyC - (minYs + maxYs) / 2;
         out += scBadge(bx, cyC, rB, scPts(a, l, r));
         shape.forEach(function (p) { out += scAnimalHex(offX + cwB * (p[0] + p[1] / 2), offY + 1.5 * sB * p[1], sB, 'elk', 1.34); });
       }
-      out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scNoteSVG(note, 150, 187, 272);
       return out;
     }
     if (l === 'C') {
-      /* 이어진 무리 — 5마리 연결 그림 + 8칸 표 (v2.8.1: 그림을 위로 올려 설명 글씨와 겹침 해소) */
-      out += scCluster([[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]], 150, 64, 12, 'elk', false);
-      out += '<text x="150" y="111" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">이어져 있으면 한 무리로 세요</text>';
+      /* 이어진 무리 — 5마리 연결 그림 + 8칸 표 */
+      out += scCluster([[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]], 150, Y(64), S(12), 'elk', false);
+      out += '<text x="150" y="' + scF(Y(111)) + '" text-anchor="middle" font-size="' + F(11.2).toFixed(1) + '" font-weight="700" fill="#8C6A2A">이어져 있으면 한 무리로 세요</text>';
       var labelsC = [], ptsC = [];
       for (i = 0; i < 8; i++) { labelsC.push(scKey(a, l, i).replace(/마리/g, '')); ptsC.push(scPts(a, l, i)); }
       out += scColTable(labelsC, ptsC, 14, 286, 138, 164, { r: 11.4, hfs: 13.2, vTop: 124, yLine: 144.5 });
       return out;
     }
     /* D — 중심 타일 주위 고리 (최대 6마리) */
-    var sD = 12, cxD = 150, cyD = 78;
+    var sD = S(12), cxD = 150, cyD = Y(78);
     var ringD = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
     out += scContextHex(cxD, cyD, sD, 'hab-meadow', '#B5A58A', '#EFE6D2');
     ringD.forEach(function (p) { var c = hexCenter(p[0], p[1], sD); out += scAnimalHex(cxD + c.x, cyD + c.y, sD, 'elk', 1.34); });
     var labelsD = [], ptsD = [];
     for (i = 0; i < 6; i++) { labelsD.push(scKey(a, l, i).replace(/마리/g, '')); ptsD.push(scPts(a, l, i)); }
     out += scColTable(labelsD, ptsD, 14, 286, 137, 163, { r: 11.4, hfs: 13.2, vTop: 123, yLine: 143.5 });
-    out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    out += scNoteSVG(note, 150, 187, 272);
     return out;
   }
 
   /* ---- 연어 ---- */
   function scSalmonBody(a, l) {
     var note = CARD_RULES[a][l].note || '';
-    var out = '', i;
+    var out = '', i, Y = SC_V.Y, S = SC_V.S, F = SC_V.F;
     if (l === 'A') {
-      /* ★ 피드백② — 구불구불 꺾여서 이어지는 떼 (일직선이 아니어도 됨) */
-      var sS = 13.5, oxS = 120.8, oyS = 65.9;
+      /* ★ 피드백② — 구불구불 꺾여서 이어지는 떼 */
+      var sS = S(13.5), oxS = 120.8, oyS = Y(65.9);
       [[2, 0], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sS); out += scAnimalPale(oxS + c.x, oyS + c.y, sS, 'salmon'); });
       [[0, 0], [1, 0], [1, 1], [2, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sS); out += scAnimalHex(oxS + c.x, oyS + c.y, sS, 'salmon', 1.36); });
-      out += '<text x="150" y="121" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scNoteSVG(note, 150, 121, 272);
       var labelsA = [], ptsA = [];
       for (i = 0; i < 7; i++) { labelsA.push(scKey(a, l, i).replace(/마리/g, '')); ptsA.push(scPts(a, l, i)); }
       out += scColTable(labelsA, ptsA, 14, 286, 143, 168, { r: 11.2, hfs: 14.2, vTop: 131, yLine: 150 });
@@ -1620,10 +1673,10 @@
     }
     if (l === 'B') {
       /* 떼 크기 — 5마리 꺾인 사슬 */
-      var sB2 = 12, oxB = 118.8, oyB = 59;
+      var sB2 = S(12), oxB = 118.8, oyB = Y(59);
       [[2, 0], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sB2); out += scAnimalPale(oxB + c.x, oyB + c.y, sB2, 'salmon'); });
       [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]].forEach(function (p) { var c = hexCenter(p[0], p[1], sB2); out += scAnimalHex(oxB + c.x, oyB + c.y, sB2, 'salmon', 1.36); });
-      out += '<text x="150" y="121" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scNoteSVG(note, 150, 121, 272);
       var labelsB = [], ptsB = [];
       for (i = 0; i < 5; i++) { labelsB.push(scKey(a, l, i).replace(/마리/g, '')); ptsB.push(scPts(a, l, i)); }
       out += scColTable(labelsB, ptsB, 14, 286, 143, 167, { r: 11.6, hfs: 14.2, vTop: 131, yLine: 150 });
@@ -1631,47 +1684,49 @@
     }
     if (l === 'C') {
       /* 3마리+ 떼만 점수 — 왼쪽 4마리 떼(점수) · 오른쪽 2마리 떼(흐린 X) */
-      out += scCluster([[0, 0], [1, 0], [0, 1], [1, 1]], 84, 76, 13, 'salmon', false);
-      out += scCluster([[0, 0], [1, 0]], 208, 76, 12, 'salmon', true);
-      out += '<text x="84" y="113" text-anchor="middle" font-size="11.2" font-weight="800" fill="#2E7051">3마리+ 떼</text>';
-      out += '<text x="208" y="113" text-anchor="middle" font-size="11.2" font-weight="800" fill="#8C6A2A">1~2마리 떼 · 0점</text>';
+      var fsR = Math.min(F(11.2), 120 / scEm('1~2마리 떼 · 0점'));
+      out += scCluster([[0, 0], [1, 0], [0, 1], [1, 1]], 84, Y(76), S(13), 'salmon', false);
+      out += scCluster([[0, 0], [1, 0]], 208, Y(76), S(12), 'salmon', true);
+      out += '<text x="84" y="' + scF(Y(113)) + '" text-anchor="middle" font-size="' + Math.min(F(11.2), 112 / scEm('3마리+ 떼')).toFixed(1) + '" font-weight="800" fill="#2E7051">3마리+ 떼</text>';
+      out += '<text x="208" y="' + scF(Y(113)) + '" text-anchor="middle" font-size="' + fsR.toFixed(1) + '" font-weight="800" fill="#8C6A2A">1~2마리 떼 · 0점</text>';
       var labelsC = [], ptsC = [];
       for (i = 0; i < 3; i++) { labelsC.push(scKey(a, l, i)); ptsC.push(scPts(a, l, i)); }
-      out += scColTable(labelsC, ptsC, 14, 286, 139, 165, { r: 12.2, hfs: 14.5, vTop: 125, yLine: 145.5 });
-      out += '<text x="150" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scColTable(labelsC, ptsC, 14, 286, 139, 161, { r: 12.2, hfs: 14.5, vTop: 125, yLine: 145.5 });
+      out += scNoteSVG(note, 150, 188, 272);
       return out;
     }
     /* D — 3마리+ 떼 + 인접 다른 동물 */
-    var sD2 = 11.2, oxD = 145, oyD = 76;
+    var sD2 = S(11.2), oxD = 145, oyD = Y(76);
     var othersD = [[[1, -1], 'elk'], [[-1, 0], 'bear'], [[1, 1], 'fox']];
     othersD.forEach(function (it) { var c = hexCenter(it[0][0], it[0][1], sD2); out += scAnimalHex(oxD + c.x, oyD + c.y, sD2, it[1], 1.3); });
     [[0, 0], [1, 0], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sD2); out += scAnimalHex(oxD + c.x, oyD + c.y, sD2, 'salmon', 1.34); });
-    out += scCluster([[0, 0], [1, 0]], 240, 76, 9.2, 'salmon', true);
-    out += '<text x="240" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8C6A2A">1~2마리 떼 0점</text>';
-    out += '<line x1="14" y1="110" x2="286" y2="110" stroke="#E0D3B5" stroke-width="1.3"/>';
-    out += '<text x="16" y="123.5" font-size="11" font-weight="800" fill="#7C6C52">점수 기준</text>';
+    out += scCluster([[0, 0], [1, 0]], 240, Y(76), S(9.2), 'salmon', true);
+    out += '<text x="240" y="' + scF(Y(102)) + '" text-anchor="middle" font-size="' + Math.min(F(10.5), 92 / scEm('1~2마리 떼 0점')).toFixed(1) + '" font-weight="700" fill="#8C6A2A">1~2마리 떼 0점</text>';
+    out += '<line x1="14" y1="' + scF(Y(110)) + '" x2="286" y2="' + scF(Y(110)) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+    out += '<text x="16" y="' + scF(Y(123.5)) + '" font-size="' + F(11).toFixed(1) + '" font-weight="800" fill="#7C6C52">점수 기준</text>';
     /* v2.8.1 — 머리글 아래 가로선 추가 · ‘점수’ 글자를 초록 배지 열(중심 x=262)에 세로 중앙 정렬 */
-    out += '<line x1="14" y1="129.5" x2="286" y2="129.5" stroke="#E0D3B5" stroke-width="1.3"/>';
-    out += '<text x="262" y="123.5" text-anchor="middle" font-size="11" font-weight="800" fill="#7C6C52">점수</text>';
-    var rowCy = [142, 164.5];
+    out += '<line x1="14" y1="' + scF(Y(129.5)) + '" x2="286" y2="' + scF(Y(129.5)) + '" stroke="#E0D3B5" stroke-width="1.3"/>';
+    out += '<text x="262" y="' + scF(Y(123.5)) + '" text-anchor="middle" font-size="' + F(11).toFixed(1) + '" font-weight="800" fill="#7C6C52">점수</text>';
+    var rowTxtFs = Math.min(F(12.5), 186 / scEm('인접 다른 동물 1마리'));
+    var rowCy = [Y(142), Y(164.5)];
     for (i = 0; i < 2; i++) {
       var cyD2 = rowCy[i];
       var miniA = i === 0 ? 'salmon' : 'elk';
-      out += scAnimalHex(27, cyD2, 8, miniA, 1.35);
-      out += '<text x="44" y="' + scF(cyD2 + 4) + '" font-size="12.5" font-weight="800" fill="#4A3C2A">' + esc(scKey(a, l, i)) + '</text>';
-      if (i === 0) out += '<line x1="14" y1="153" x2="286" y2="153" stroke="#EADFC8" stroke-width="1.2"/>';
-      out += scBadge(262, cyD2, 10, scPts(a, l, i));
+      out += scAnimalHex(27, cyD2, S(8), miniA, 1.35);
+      out += '<text x="44" y="' + scF(cyD2 + S(4)) + '" font-size="' + rowTxtFs.toFixed(1) + '" font-weight="800" fill="#4A3C2A">' + esc(scKey(a, l, i)) + '</text>';
+      if (i === 0) out += '<line x1="14" y1="' + scF(Y(153)) + '" x2="286" y2="' + scF(Y(153)) + '" stroke="#EADFC8" stroke-width="1.2"/>';
+      out += scBadge(262, cyD2, S(10), scPts(a, l, i));
     }
-    out += '<text x="150" y="187" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    out += scNoteSVG(note, 150, 187, 272);
     return out;
   }
 
   /* ---- 매 ---- */
   function scHawkBody(a, l) {
     var note = CARD_RULES[a][l].note || '';
-    var out = '', i;
+    var out = '', i, Y = SC_V.Y, S = SC_V.S, F = SC_V.F;
     if (l === 'A') {
-      var sH = 13.5, oxH = 150, oyH = 76;
+      var sH = S(13.5), oxH = 150, oyH = Y(76);
       [[0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1]].forEach(function (p) { var c = hexCenter(p[0], p[1], sH); out += scAnimalPale(oxH + c.x, oyH + c.y, sH, 'hawk'); });
       out += scAnimalHex(oxH, oyH, sH, 'hawk', 1.34);
       var labelsA = [], ptsA = [];
@@ -1681,12 +1736,12 @@
     }
     if (l === 'B') {
       /* 인접하지 않고 가시선으로 이어진 매 — 매 · 다른 동물 · 매 · 다른 동물 · 매 한 줄 */
-      var sB = 12, oxB = 150 - 2 * SQ3 * sB, oyB = 74;
-      out += '<line x1="' + scF(oxB) + '" y1="' + oyB + '" x2="' + scF(oxB + 4 * SQ3 * sB) + '" y2="' + oyB + '" stroke="#9D6B5C" stroke-width="1.8" stroke-dasharray="3 2.4" stroke-linecap="round" opacity=".85"/>';
+      var sB = S(12), oxB = 150 - 2 * SQ3 * sB, oyB = Y(74);
+      out += '<line x1="' + scF(oxB) + '" y1="' + scF(oyB) + '" x2="' + scF(oxB + 4 * SQ3 * sB) + '" y2="' + scF(oyB) + '" stroke="#9D6B5C" stroke-width="1.8" stroke-dasharray="3 2.4" stroke-linecap="round" opacity=".85"/>';
       [[0, 'hawk'], [1, 'elk'], [2, 'hawk'], [3, 'bear'], [4, 'hawk']].forEach(function (it) {
         out += scAnimalHex(oxB + it[0] * SQ3 * sB, oyB, sB, it[1], 1.3);
       });
-      out += '<text x="150" y="119" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scNoteSVG(note, 150, 119, 272);
       var labelsB = [], ptsB = [];
       for (i = 0; i < 7; i++) { labelsB.push(scKey(a, l, i).replace(/마리/g, '')); ptsB.push(scPts(a, l, i)); }
       out += scColTable(labelsB, ptsB, 12, 288, 142, 167, { r: 11.3, hfs: 13.4, vTop: 129, yLine: 149 });
@@ -1694,45 +1749,45 @@
     }
     if (l === 'C') {
       /* 인접하지 않은 두 매 사이 가시선 — 가운데 매에서 여섯 방향으로 뻗은 선 */
-      var sC = 8.6, oxC = 150, oyC = 84;
+      var sC = S(8.6), oxC = 150, oyC = Y(84);
       var ringC = [[2, 0], [2, -2], [0, -2], [-2, 0], [-2, 2], [0, 2]];
       ringC.forEach(function (p) {
         var c = hexCenter(p[0], p[1], sC);
-        out += '<line x1="150" y1="84" x2="' + scF(oxC + c.x) + '" y2="' + scF(oyC + c.y) + '" stroke="#9D6B5C" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" opacity=".8"/>';
+        out += '<line x1="150" y1="' + scF(oyC) + '" x2="' + scF(oxC + c.x) + '" y2="' + scF(oyC + c.y) + '" stroke="#9D6B5C" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" opacity=".8"/>';
       });
       ringC.forEach(function (p) { var c = hexCenter(p[0], p[1], sC); out += scAnimalHex(oxC + c.x, oyC + c.y, sC, 'hawk', 1.34); });
       out += scAnimalHex(oxC, oyC, sC, 'hawk', 1.34);
       var labelsC = [], ptsC = [];
       for (i = 0; i < 4; i++) { labelsC.push(scKey(a, l, i)); ptsC.push(scPts(a, l, i)); }
-      out += scColTable(labelsC, ptsC, 14, 286, 141, 166, { r: 11.5, hfs: 14.5, vTop: 128, yLine: 148 });
-      out += '<text x="150" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scColTable(labelsC, ptsC, 14, 286, 141, 162, { r: 11.5, hfs: 14.5, vTop: 128, yLine: 148 });
+      out += scNoteSVG(note, 150, 188, 272);
       return out;
     }
     /* D — 짝지은 두 매 사이 가시선 위 다른 동물 */
-    var sD = 11, oxD = 150 - 2 * SQ3 * sD, oyD = 78;
-    out += '<line x1="' + scF(oxD) + '" y1="' + oyD + '" x2="' + scF(oxD + 4 * SQ3 * sD) + '" y2="' + oyD + '" stroke="#9D6B5C" stroke-width="1.8" stroke-dasharray="3 2.4" stroke-linecap="round" opacity=".85"/>';
+    var sD = S(11), oxD = 150 - 2 * SQ3 * sD, oyD = Y(78);
+    out += '<line x1="' + scF(oxD) + '" y1="' + scF(oyD) + '" x2="' + scF(oxD + 4 * SQ3 * sD) + '" y2="' + scF(oyD) + '" stroke="#9D6B5C" stroke-width="1.8" stroke-dasharray="3 2.4" stroke-linecap="round" opacity=".85"/>';
     [[0, 'hawk'], [1, 'elk'], [2, 'fox'], [3, 'bear'], [4, 'hawk']].forEach(function (it) {
       out += scAnimalHex(oxD + it[0] * SQ3 * sD, oyD, sD, it[1], 1.3);
     });
     var labelsD = [], ptsD = [];
     for (i = 0; i < 3; i++) { labelsD.push(scKey(a, l, i)); ptsD.push(scPts(a, l, i)); }
-    out += scColTable(labelsD, ptsD, 20, 280, 139, 165, { r: 12.2, hfs: 14.5, vTop: 126, yLine: 146 });
-    out += '<text x="150" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    out += scColTable(labelsD, ptsD, 20, 280, 139, 161, { r: 12.2, hfs: 14.5, vTop: 126, yLine: 146 });
+    out += scNoteSVG(note, 150, 188, 272);
     return out;
   }
 
   /* ---- 여우 ---- */
   function scFoxBody(a, l) {
     var note = CARD_RULES[a][l].note || '';
-    var out = '', i;
+    var out = '', i, Y = SC_V.Y, S = SC_V.S, F = SC_V.F;
     if (l === 'A') {
-      var sF = 13.5, oxF = 150, oyF = 77;
+      var sF = S(13.5), oxF = 150, oyF = Y(77);
       var ringF = [[[0, -1], 'elk'], [[1, -1], 'salmon'], [[-1, 0], 'hawk'], [[1, 0], 'bear'], [[-1, 1], 'fox']];
       var cSE = hexCenter(0, 1, sF);
       out += scAnimalPale(oxF + cSE.x, oyF + cSE.y, sF, 'bear');
       ringF.forEach(function (it) { var c = hexCenter(it[0][0], it[0][1], sF); out += scAnimalHex(oxF + c.x, oyF + c.y, sF, it[1], 1.3); });
       out += scAnimalHex(oxF, oyF, sF, 'fox', 1.32);
-      out += '<text x="150" y="124" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scNoteSVG(note, 150, 124, 272);
       var labelsA = [], ptsA = [];
       for (i = 0; i < 5; i++) { labelsA.push(scKey(a, l, i).replace(/종류/g, '')); ptsA.push(scPts(a, l, i)); }
       out += scColTable(labelsA, ptsA, 18, 282, 146, 171.5, { r: 12, hfs: 15.2, vTop: 134, yLine: 153 });
@@ -1740,7 +1795,7 @@
     }
     if (l === 'B') {
       /* 인접한 2마리+ 동물 종류 — 두 마리씩 있는 엘크·연어만 점수, 1마리 매·제외 여우는 흐림 */
-      var sB = 12.2, cxB = 150, cyB = 80;
+      var sB = S(12.2), cxB = 150, cyB = Y(80);
       var ringB = [
         [[0, -1], 'elk', 0], [[1, -1], 'elk', 0], [[1, 0], 'salmon', 0],
         [[0, 1], 'salmon', 0], [[-1, 1], 'hawk', 1], [[-1, 0], 'fox', 1]
@@ -1750,15 +1805,15 @@
         var c = hexCenter(it[0][0], it[0][1], sB);
         out += it[2] ? scMutedHex(cxB + c.x, cyB + c.y, sB, it[1]) : scAnimalHex(cxB + c.x, cyB + c.y, sB, it[1], 1.3);
       });
-      out += '<text x="150" y="122" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scNoteSVG(note, 150, 125, 272);
       var labelsB = [], ptsB = [];
       for (i = 0; i < 3; i++) { labelsB.push(scKey(a, l, i)); ptsB.push(scPts(a, l, i)); }
-      out += scColTable(labelsB, ptsB, 20, 280, 141, 166, { r: 11.8, hfs: 14.5, vTop: 128, yLine: 148 });
+      out += scColTable(labelsB, ptsB, 20, 280, 144, 168, { r: 11.8, hfs: 14.5, vTop: 130, yLine: 150 });
       return out;
     }
     if (l === 'C') {
       /* 인접한 동물 1종의 최대 마릿수 — 여우 둘레에 엘크 4마리 */
-      var sC = 11, cxC = 150, cyC = 78;
+      var sC = S(11), cxC = 150, cyC = Y(78);
       var ringC = [
         [[0, -1], 'elk'], [[1, -1], 'elk'], [[1, 0], 'elk'], [[0, 1], 'elk'], [[-1, 1], 'bear'], [[-1, 0], 'salmon']
       ];
@@ -1767,11 +1822,11 @@
       var labelsC = [], ptsC = [];
       for (i = 0; i < 6; i++) { labelsC.push(scKey(a, l, i).replace(/마리/g, '')); ptsC.push(scPts(a, l, i)); }
       out += scColTable(labelsC, ptsC, 14, 286, 130, 155, { r: 11.6, hfs: 14.2, vTop: 117, yLine: 137 });
-      out += '<text x="150" y="187" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+      out += scNoteSVG(note, 150, 187, 272);
       return out;
     }
     /* D — 짝지은 여우 주변 8칸의 2마리+ 동물 종류 */
-    var sD = 9.6, oxD = 141.6, oyD = 82;
+    var sD = S(9.6), oxD = 141.6, oyD = Y(82);
     var ringD = [
       [[0, -1], 'elk', 0], [[1, -1], 'bear', 0], [[-1, 0], 'salmon', 0], [[-1, 1], 'elk', 0],
       [[0, 1], 'salmon', 0], [[2, 0], 'hawk', 1], [[2, -1], 'fox', 1], [[1, 1], 'bear', 0]
@@ -1781,22 +1836,24 @@
       out += it[2] ? scMutedHex(oxD + c.x, oyD + c.y, sD, it[1]) : scAnimalHex(oxD + c.x, oyD + c.y, sD, it[1], 1.3);
     });
     [[0, 0], [1, 0]].forEach(function (p) { var c = hexCenter(p[0], p[1], sD); out += scAnimalHex(oxD + c.x, oyD + c.y, sD, 'fox', 1.34); });
-    out += '<text x="150" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#8C6A2A">' + esc(note) + '</text>';
+    out += scNoteSVG(note, 150, 121, 272);
     var labelsD = [], ptsD = [];
     for (i = 0; i < 4; i++) { labelsD.push(scKey(a, l, i)); ptsD.push(scPts(a, l, i)); }
-    out += scColTable(labelsD, ptsD, 16, 284, 139, 164, { r: 11.8, hfs: 14.2, vTop: 126, yLine: 146 });
+    out += scColTable(labelsD, ptsD, 16, 284, 141, 166, { r: 11.8, hfs: 14.2, vTop: 128, yLine: 148 });
     return out;
   }
 
-  function scoreCardSVG(a, letter) {
+  function scoreCardSVG(a, letter, H) {
     if (!CARD_RULES[a]) return '';
     letter = (CARD_RULES[a][letter]) ? letter : 'A';
     var an = ANI[a], rule = CARD_RULES[a][letter];
+    var ctx = scSetCtx(H);
+    var ch = ctx.H;
     var body = a === 'bear' ? scBearBody(a, letter) : a === 'elk' ? scElkBody(a, letter) : a === 'salmon' ? scSalmonBody(a, letter) : a === 'hawk' ? scHawkBody(a, letter) : scFoxBody(a, letter);
     var fs = scCaptionFit(rule.lead, an.name);
-    return '<svg class="cs-scard" viewBox="0 0 300 197" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(an.name + ' 점수 카드 ' + letter + ' — ' + rule.lead) + '" data-animal="' + a + '" data-letter="' + letter + '">' +
-      '<rect x="1" y="1" width="298" height="195" rx="15" fill="#FCF7EA" stroke="#D6CBAE" stroke-width="1.6"/>' +
-      '<rect x="5.6" y="5.6" width="288.8" height="185.8" rx="11" fill="none" stroke="#EEE5CF" stroke-width="1.1"/>' +
+    return '<svg class="cs-scard" viewBox="0 0 300 ' + ch.toFixed(2) + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(an.name + ' 점수 카드 ' + letter + ' — ' + rule.lead) + '" data-animal="' + a + '" data-letter="' + letter + '" data-h="' + ch.toFixed(1) + '">' +
+      '<rect x="1" y="1" width="298" height="' + scF(ch - 2) + '" rx="15" fill="#FCF7EA" stroke="#D6CBAE" stroke-width="1.6"/>' +
+      '<rect x="5.6" y="5.6" width="288.8" height="' + scF(ch - 11.2) + '" rx="11" fill="none" stroke="#EEE5CF" stroke-width="1.1"/>' +
       '<rect x="12" y="10" width="31" height="31" rx="9.5" fill="#2F6E50"/>' +
       '<text x="27.5" y="32.5" text-anchor="middle" font-size="19" font-weight="800" fill="#FFFDF4">' + letter + '</text>' +
       '<circle cx="60" cy="25.5" r="13" fill="' + an.soft + '" stroke="' + an.color + '" stroke-width="1.8"/>' +
@@ -2678,7 +2735,11 @@
     root.classList.toggle('cs-tiny', h > 0 && h < 590);
     fitPrevGrid();
   }
-  /* v2.8.1 — 설정 화면 2×3 점수 카드 칸을 카드 비율(300:197)로 맞춰 서식지·야생동물 마크 안내 틀과 세로 높이를 똑같이 통일 */
+  /* v2.8.4 — 설정 화면 2×3 점수 카드 칸을 남는 세로 공간까지 꽉 채운다.
+     열 폭(cw)을 먼저 채우고 행 높이는 그리드 높이를 3등분한 값(chRaw)을 그대로 쓴다.
+     그러면 카드 논리 높이 H = 300 * chRaw / cw (폭 300 논리 단위) 가 되어 위아래 여백이 사라지고,
+     H 는 184~250 사이로 제한한다(아주 길쭉한 화면에서는 비율을 지키며 가운데 정렬).
+     H 가 바뀌면 5장 SVG 의 viewBox·본문을 H 에 맞춰 다시 그리고, 안내 칸 배율(--lk)도 함께 맞춘다. */
   function fitPrevGrid() {
     if (!root) return;
     var grid = root.querySelector('.cs-prevgrid');
@@ -2687,6 +2748,7 @@
     if (cards.length !== 5) {
       grid.style.gridTemplateColumns = ''; grid.style.gridTemplateRows = '';
       grid.style.justifyContent = ''; grid.style.alignContent = '';
+      grid.style.removeProperty('--lk');
       return;
     }
     var cs = window.getComputedStyle ? window.getComputedStyle(grid) : null;
@@ -2694,12 +2756,28 @@
     if (!isFinite(rg)) rg = 8; if (!isFinite(cg)) cg = 8;
     var aw = grid.clientWidth, ah = grid.clientHeight;
     if (aw < 20 || ah < 20) return;
-    var cw = Math.min((aw - cg) / 2, ((ah - 2 * rg) / 3) * (300 / 197));
-    var ch = cw * 197 / 300;
+    var cwRaw = (aw - cg) / 2, chRaw = (ah - 2 * rg) / 3;
+    if (cwRaw < 20 || chRaw < 20) return;
+    var H = Math.max(184, Math.min(250, 300 * chRaw / cwRaw));
+    var cw = Math.min(cwRaw, chRaw * 300 / H);
+    var ch = cw * H / 300;
     grid.style.gridTemplateColumns = 'repeat(2,' + cw.toFixed(2) + 'px)';
     grid.style.gridTemplateRows = 'repeat(3,' + ch.toFixed(2) + 'px)';
     grid.style.justifyContent = 'center';
     grid.style.alignContent = 'center';
+    /* 안내 칸(서식지·야생동물 마크 안내) 배율: 기준 칸 높이 186px = 1, 카드가 커진 만큼 아이콘·글씨도 키운다 */
+    var lk = Math.max(1, Math.min(1.22, 1 + (ch - 186) / 186 * 0.9));
+    grid.style.setProperty('--lk', lk.toFixed(3));
+    var Hr = Math.round(H * 10) / 10;
+    if (grid.getAttribute('data-h') === String(Hr)) return;
+    grid.setAttribute('data-h', String(Hr));
+    var cells = grid.querySelectorAll('.cs-pcell');
+    for (var i = 0; i < cells.length; i++) {
+      var sv = cells[i].querySelector('.cs-scard');
+      if (!sv) continue;
+      var an = sv.getAttribute('data-animal'), lt = sv.getAttribute('data-letter');
+      sv.outerHTML = scoreCardSVG(an, lt, Hr);
+    }
   }
   function render() {
     if (!root) return;
@@ -3746,18 +3824,19 @@
     '.cs-scard{width:100%;height:100%;display:block;filter:drop-shadow(0 1.5px 1.2px rgba(70,60,30,.12));}' +
     '.cs-scard text{font-family:inherit;}' +
     '.cs-varcard{width:100%;padding:12px 14px;border-radius:14px;background:#FBF8EE;border:1.5px dashed #D8CEB4;}' +
-    '.cs-lcell{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:8px 11px;border-radius:14px;background:#FBF8EE;border:1.5px dashed #D8CEB4;overflow:hidden;}' +
+    /* v2.8.4 — 안내 칸도 카드와 같은 높이로 커진 만큼 아이콘·글씨·여백을 --lk 배율로 키운다 */
+    '.cs-lcell{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:calc(8px * var(--lk,1)) calc(11px * var(--lk,1)) calc(5px * var(--lk,1));border-radius:14px;background:#FBF8EE;border:1.5px dashed #D8CEB4;overflow:hidden;}' +
     '.cs-lcell.wide{grid-column:1/-1;}' +
-    '.cs-lcell-t{font-size:14.5px;font-weight:800;color:#2B4436;display:flex;align-items:center;gap:5px;margin-bottom:4px;white-space:nowrap;}' +
-    '.cs-lcell-t .cs-ic{font-size:15px;color:#3E8663;}' +
-    '.cs-lcell-h{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:#5E7466;margin-top:3px;white-space:nowrap;}' +
+    '.cs-lcell-t{font-size:calc(14.5px * var(--lk,1));font-weight:800;color:#2B4436;display:flex;align-items:center;gap:calc(5px * var(--lk,1));margin-bottom:calc(4px * var(--lk,1));white-space:nowrap;}' +
+    '.cs-lcell-t .cs-ic{font-size:calc(15px * var(--lk,1));color:#3E8663;}' +
+    '.cs-lcell-h{display:flex;align-items:center;gap:calc(7px * var(--lk,1));font-size:calc(12.5px * var(--lk,1));font-weight:800;color:#5E7466;margin-top:calc(3px * var(--lk,1));white-space:nowrap;}' +
     '.cs-lcell-h:after{content:\'\';flex:1 1 auto;height:1px;background:#E6DDC8;}' +
-    '.cs-lrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:3px 0 3px;}' +
-    '.cs-litem{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;}' +
-    '.cs-litem i{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none;}' +
+    '.cs-lrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(3px * var(--lk,1));margin:calc(3px * var(--lk,1)) 0;}' +
+    '.cs-litem{display:flex;flex-direction:column;align-items:center;gap:calc(2px * var(--lk,1));min-width:0;}' +
+    '.cs-litem i{width:calc(34px * var(--lk,1));height:calc(34px * var(--lk,1));border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:calc(19px * var(--lk,1));flex:none;}' +
     '.cs-litem.hab i{background:var(--hcl);color:var(--hcd);border:1.8px solid var(--hc);}' +
     '.cs-litem.ani i{background:var(--acs);color:var(--ac);border:1.8px solid var(--ac);}' +
-    '.cs-litem b{font-size:13px;font-weight:800;color:#33493C;line-height:1.2;white-space:nowrap;}' +
+    '.cs-litem b{font-size:calc(13px * var(--lk,1));font-weight:800;color:#33493C;line-height:1.2;white-space:nowrap;}' +
     '.cs-modal-card.cards{width:1000px;}' +
     '.cs-mh-sub{font-size:12px;font-weight:600;color:#7B8B80;}' +
     '.cs-mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:2px;}' +
@@ -3805,7 +3884,7 @@
     '.cs-root.cs-compact .cs-pairs.tight .cs-tok{width:46px;height:46px;font-size:27px;}' +
     '.cs-root.cs-compact .cs-pairs.tight .cs-pairbtn.tok-btn .cs-tok{width:48px;height:48px;font-size:28px;}' +
     /* 2×3 칸이 카드 비율로 줄어든 만큼 마크 안내 칸 내용도 좁혀 넘침 없이 맞춘다 */ +
-    '.cs-lcell{padding-bottom:5px;}' +
+    '.cs-lcell{padding-bottom:calc(5px * var(--lk,1));}' +
     '.cs-root.cs-compact .cs-lrow{gap:2px;margin:1px 0;}' +
     '.cs-root.cs-compact .cs-litem i{width:22px;height:22px;font-size:12px;border-width:1.5px;}' +
     '.cs-root.cs-compact .cs-litem b{font-size:10px;}' +

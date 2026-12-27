@@ -8,6 +8,8 @@
  * v2.8.2: 곡선(bow/via) 페리 노선(로마–팔레르모·브린디시–아테네·아테네–이즈미르)에도 기관차 칸 그림 누락 복구
  * v2.8.3: 기관차 실루엣 4곳(맵 페리·기차 덱 뒷면·기차 카드·목적지 덱 뒷면)을 목적지 덱 뒷면 모양 하나로 통일 + 목적지 덱 가로·세로 정중앙 정렬
  *         + 맵 페리 기관차 방향 교정(상하 뒤집힘 0 · 위치가 왼쪽이면 왼쪽 보기, 오른쪽이면 좌우 반전) + AI 행동/현재 영역 강조 테두리 한 줄 실선 통일
+ * v2.8.4: 최종 보드의 「유럽 익스프레스」 행·총점을 점수판과 같은 computeFinal 결과로 통일(수혜자 +10·총점 누락 버그 수정)
+ *         + 최종 보드에서 「유럽 익스프레스」 줄을 누르면 그 플레이어의 가장 긴 연속 노선을 지도에 정적 강조(다시 누르면 해제 · 비수혜자도 가능)
  * 아이패드 가로 1180×690(자체 1줄 헤더 포함, 스크롤 0). 진행 자동 저장 키: ttr_europe_save_v1
  */
 (function () {
@@ -745,7 +747,7 @@
     '.tt-final-hd{display:flex; align-items:center; gap:8px; font-size:16px; font-weight:900; color:#4A331C; flex:none;}',
     '.tt-final-hd .x{margin-left:auto; height:32px; padding:0 14px; border-radius:10px; border:1.5px solid #DECDB1; background:#FFF8EA; font-size:13px; font-weight:900; color:#5A4327;}',
     '.tt-final-body{flex:1 1 auto; min-height:0; display:flex; gap:10px;}',
-    '.tt-final-map{flex:1 1 auto; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center;}',
+    '.tt-final-map{position:relative; flex:1 1 auto; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center;}',
     '.tt-final-side{flex:0 0 250px; display:flex; flex-direction:column; gap:6px; overflow-y:auto; padding-right:2px;}',
     '.tt-final-side h4{margin:0; font-size:12px; font-weight:900; color:#8A6A3F;}',
     '.tt-fk{font-size:11.5px; font-weight:800; color:#5B4326; border:1.5px solid #EADCC5; border-radius:9px; padding:4px 7px; display:flex; gap:5px; align-items:baseline; background:#FFFCF5;}',
@@ -753,6 +755,25 @@
     '.tt-fk b{margin-left:auto; font-weight:900; white-space:nowrap;}',
     '.tt-fk.done b{color:#2E7A3E;}',
     '.tt-fk.miss b{color:#B03A2C;}',
+    /* v2.8.4 — 최종 보드 「유럽 익스프레스」 줄: 누르면 그 플레이어의 가장 긴 연속 노선을 지도에 정적 강조(토글) */
+    '.tt-fk.tt-exp-btn{width:100%; display:grid; grid-template-columns:1fr auto; align-items:baseline; column-gap:5px; row-gap:1px; font-family:inherit; text-align:left; cursor:pointer; padding:4px 7px 5px;}',
+    '.tt-fk.tt-exp-btn:hover{border-color:#D9AE5C; background:#FFF6DF;}',
+    '.tt-fk.tt-exp-btn.on{border-color:#E08A1E; background:#FFE9A8; box-shadow:0 0 0 2px rgba(224,138,30,.22);}',
+    '.tt-fk.tt-exp-btn:disabled{cursor:default; opacity:.55;}',
+    '.tt-fk.tt-exp-btn:disabled:hover{border-color:#EADCC5; background:#FFFCF5;}',
+    '.tt-fk.tt-exp-btn .tt-exp-sub{grid-column:1 / -1; font-size:10px; font-weight:800; color:#8A6A3F; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}',
+    '.tt-fk.tt-exp-btn.on .tt-exp-sub{color:#7A3E00;}',
+    '.tt-fk.tt-exp-btn b.plus{color:#2E7A3E;}',
+    '.tt-fk.tt-exp-btn b.zero{color:#A08A6A;}',
+    '.tt-fk.tt-final-total{border-color:#D9AE5C; background:#FFF6DF;}',
+    '.tt-fk.tt-final-total span{font-weight:900; color:#6B3E0E;}',
+    '.tt-fk.tt-final-total b{font-size:16px; color:#B3561E;}',
+    '.tt-exp-chip{flex:none; height:27px; padding:0 12px; border-radius:999px; background:#FFF3CC; border:2px solid #E08A1E; color:#7A3E00; font-size:12px; font-weight:900; display:inline-flex; align-items:center; gap:5px; box-shadow:0 1px 3px rgba(60,35,10,.15); white-space:nowrap;}',
+    /* 최장 연속 노선 강조(정적 · 애니메이션 0): 금색 후광 + 굵은 금색 프레임(트레인 아래에 깔아 기차는 그대로 보임) + 양 끝 도시 링 */
+    '.tt-map-svg .claimed.subdim{opacity:.26;}',
+    '.tt-map-svg .exp-glow{fill:#FFC640; opacity:.24; pointer-events:none;}',
+    '.tt-map-svg .exp-frame{fill:none; stroke:#E08A1E; stroke-width:13; stroke-linejoin:round; pointer-events:none;}',
+    '.tt-map-svg .exp-end{fill:none; stroke:#E08A1E; stroke-width:9; pointer-events:none;}',
 
     /* v2.7 점수표 모달 */
     '.tt-modal{position:absolute; inset:0; z-index:70; background:rgba(58,40,18,.5); display:flex; align-items:center; justify-content:center; padding:14px;}',
@@ -1683,33 +1704,36 @@
     rec(0);
     return { extra: best.extra, stats: best.st };
   }
-  function longestRoute(pi) {
+  /* v2.8.4 — 가장 긴 연속 노선: 길이(len)와 함께 경로(노선 인덱스 edges · 양 끝 도시 start/end)를 돌려준다.
+     최종 보드에서 유럽 익스프레스 줄을 누르면 이 경로를 지도에 강조한다. */
+  function longestRoutePath(pi) {
     var edges = [];
     for (var i = 0; i < N_ROUTES; i++) if (S.owners[i] === pi) edges.push(i);
-    if (!edges.length) return 0;
+    if (!edges.length) return { len: 0, edges: [], start: -1, end: -1 };
     var adj = {};
     edges.forEach(function (ri, k) {
       var r = ROUTES[ri];
       (adj[r.ai] = adj[r.ai] || []).push({ to: r.bi, len: r.n, k: k });
       (adj[r.bi] = adj[r.bi] || []).push({ to: r.ai, len: r.n, k: k });
     });
-    var best = 0, steps = 0, used = {};
+    var best = 0, bestPath = [], bestStart = -1, bestEnd = -1, steps = 0, used = {}, cur = [];
     var nodes = Object.keys(adj).map(Number);
     for (var s = 0; s < nodes.length; s++) {
-      (function dfs(node, sum) {
-        if (sum > best) best = sum;
+      (function dfs(node, sum, startNode) {
+        if (sum > best) { best = sum; bestPath = cur.slice(); bestStart = startNode; bestEnd = node; }
         if (++steps > 1500000) return;
         var es = adj[node] || [];
         for (var j = 0; j < es.length; j++) {
           var e = es[j];
           if (used[e.k]) continue;
-          used[e.k] = 1; dfs(e.to, sum + e.len); used[e.k] = 0;
+          used[e.k] = 1; cur.push(edges[e.k]); dfs(e.to, sum + e.len, startNode); cur.pop(); used[e.k] = 0;
           if (steps > 1500000) return;
         }
-      })(nodes[s], 0);
+      })(nodes[s], 0, nodes[s]);
     }
-    return best;
+    return { len: best, edges: bestPath, start: bestStart, end: bestEnd };
   }
+  function longestRoute(pi) { return longestRoutePath(pi).len; }
   function playerSummary(pi) {
     var routePts = 0, routeN = 0, routeCnt = 0;
     for (var i = 0; i < N_ROUTES; i++) if (S.owners[i] === pi) { routePts += ROUTE_PTS[ROUTES[i].n]; routeN += ROUTES[i].n; routeCnt++; }
@@ -2001,18 +2025,26 @@
     return '<rect class="ai-frame-tint" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="16"/>' +
       '<rect class="ai-frame" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="16"/>';
   }
-  function claimedRouteSVG(ri, dim, assist, aiHi) {
+  /* v2.8.4 — 최종 보드 최장 연속 노선 강조 프레임(정적): 옅은 금색 후광 + 굵은 금색 테두리. 기차 셈 위가 아니라 아래에 깔아 기차가 그대로 보인다 */
+  function expFrameSVG(len) {
+    var x = (-len / 2 - 10).toFixed(2), w = (len + 20).toFixed(2), hh = 48;
+    return '<rect class="exp-glow" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="17"/>' +
+      '<rect class="exp-frame" x="' + x + '" y="' + (-hh / 2) + '" width="' + w + '" height="' + hh + '" rx="17"/>';
+  }
+  function claimedRouteSVG(ri, dim, assist, aiHi, expHi, subDim) {
     var r = ROUTES[ri];
     var pi = S.owners[ri];
     var p = PLAYER_COLORS[S.players[pi].colorIdx] || PLAYER_COLORS[0];
     var h = 28;
     var isAi = !!(aiHi && aiHi.route === ri);
+    var cls = 'claimed' + (dim ? ' dim' : '') + (subDim ? ' subdim' : '') + (isAi ? ' ai-hi' : '') + (expHi ? ' exp-hi' : '');
     if (routeCurved(r)) {
       var cg = curveGeom(r);
-      var cs = '<g class="claimed' + (dim ? ' dim' : '') + (isAi ? ' ai-hi' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '">';
+      var cs = '<g class="' + cls + '" data-ri="' + ri + '" data-owner="' + pi + '">';
       cg.cells.forEach(function (cell) {
         var w = cell.len + 2.2;
         cs += '<g transform="translate(' + cell.cx.toFixed(2) + ',' + cell.cy.toFixed(2) + ') rotate(' + cell.ang.toFixed(2) + ')">';
+        if (expHi) cs += expFrameSVG(cell.len);
         if (assist) cs += '<rect class="claim-glow" x="' + (-cell.len / 2 - 6).toFixed(2) + '" y="' + (-h / 2 - 6) + '" width="' + (cell.len + 12).toFixed(2) + '" height="' + (h + 12) + '" rx="14"/>';
         if (isAi) cs += aiRouteFrameSVG(cell.len);
         cs += trainCellInner(w, h, p) + '</g>';
@@ -2022,7 +2054,8 @@
     }
     var g = routeGeom(r);
     var w = g.slotLen + 2.2;
-    var out = '<g class="claimed' + (dim ? ' dim' : '') + (isAi ? ' ai-hi' : '') + '" data-ri="' + ri + '" data-owner="' + pi + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
+    var out = '<g class="' + cls + '" data-ri="' + ri + '" data-owner="' + pi + '" transform="translate(' + g.mx.toFixed(2) + ',' + g.my.toFixed(2) + ') rotate(' + g.ang.toFixed(2) + ')">';
+    if (expHi) out += expFrameSVG(g.total);
     if (assist) {
       out += '<rect class="claim-glow" x="' + (-g.total / 2 - 6).toFixed(2) + '" y="' + (-h / 2 - 6) + '" width="' + (g.total + 12).toFixed(2) + '" height="' + (h + 12) + '" rx="14"/>';
     }
@@ -2069,7 +2102,7 @@
       '</g>';
   }
 
-  /* opt: { interactive, stationMode, scorePi, assist:[ri], hl:{ai,bi}, aiHi:{route,open,deck,station,tickets} } */
+  /* opt: { interactive, stationMode, scorePi, assist:[ri], hl:{ai,bi}, aiHi:{route,open,deck,station,tickets}, expHi:{edges:[ri], start, end} } */
   function buildMapSVG(opt) {
     opt = opt || {};
     var hl = opt.hl || null;
@@ -2103,6 +2136,10 @@
     s += compassSVG();
 
     var i;
+    /* v2.8.4 — 최종 보드 최장 연속 노선 강조 대상(expHi.edges) */
+    var expHi = opt.expHi || null;
+    var expSet = {};
+    if (expHi && expHi.edges) for (i = 0; i < expHi.edges.length; i++) expSet[+expHi.edges[i]] = 1;
     /* 빈 노선 */
     s += '<g class="routes-empty">';
     for (i = 0; i < N_ROUTES; i++) {
@@ -2120,11 +2157,14 @@
     for (i = 0; i < assist.length; i++) aidx.push(+assist[i]);
     for (i = 0; i < N_ROUTES; i++) {
       if (S.owners[i] < 0) continue;
-      var dim = false, isAssist = aidx.indexOf(i) >= 0;
+      var dim = false, isAssist = aidx.indexOf(i) >= 0, subDim = false;
+      var isExp = !!expSet[i];
       if (opt.scorePi !== undefined && opt.scorePi !== null) {
         dim = (S.owners[i] !== opt.scorePi) && !isAssist;
+        /* 최장 노선 강조 중에는 내 OTHER 노선을 옅게 낮춰 경로가 또렷하게 보이게 */
+        if (expHi && S.owners[i] === opt.scorePi && !isExp) subDim = true;
       }
-      s += claimedRouteSVG(i, dim, isAssist, aiHi);
+      s += claimedRouteSVG(i, dim, isAssist, aiHi, isExp, subDim);
     }
     s += '</g>';
 
@@ -2153,6 +2193,19 @@
       '</g>';
     });
     s += '</g>';
+
+    /* v2.8.4 — 최장 연속 노선 강조: 양 끝 도시 링 (도시 원 위에 그려 또렷하게) */
+    if (expHi && expHi.edges && expHi.edges.length) {
+      var expEnds = [];
+      if (expHi.start >= 0) expEnds.push(expHi.start);
+      if (expHi.end >= 0 && expHi.end !== expHi.start) expEnds.push(expHi.end);
+      s += '<g class="exp-ends">';
+      expEnds.forEach(function (ci) {
+        var c = CITIES[ci]; if (!c) return;
+        s += '<g transform="translate(' + c.x + ',' + c.y + ')"><circle class="exp-end" r="27"/></g>';
+      });
+      s += '</g>';
+    }
 
     /* 목적지 강조 링 — 도시 이름 아래에 깔아 글씨가 가리지 않게 */
     if (hl) {
@@ -2821,18 +2874,38 @@
 
   function finalBoardHTML(pi) {
     var p = S.players[pi], c = PLAYER_COLORS[p.colorIdx];
-    var s = playerSummary(pi);
+    /* v2.8.4 — 점수판(renderScore)과 같은 computeFinal 결과를 그대로 쓴다: 유럽 익스프레스(+10)·총점이 항상 일치 */
+    var fin = computeFinal(), row = null;
+    for (var k = 0; k < fin.rows.length; k++) if (fin.rows[k].pi === pi) { row = fin.rows[k]; break; }
+    var s = row ? row.s : playerSummary(pi);
+    var expOn = !!(row && row.express);
+    var total = row ? row.total : (s.routePts + s.ticket.ok - s.ticket.fail + s.stUnused * 4);
+    /* v2.8.4 — 익스프레스 줄을 누르면(S.ui.finalExpressHi) 이 플레이어의 가장 긴 연속 노선 경로를 지도에 정적 강조 */
+    var expCan = s.longest > 0;
+    var expHl = !!(S.ui && S.ui.finalExpressHi) && expCan;
+    var expPath = expHl ? longestRoutePath(pi) : null;
+    if (expPath && !expPath.edges.length) expPath = null;
     var tix = p.tickets.map(function (tid) {
       var t = TICKETS[tid], done = !!s.ticket.status[tid];
       return '<div class="tt-fk' + (done ? ' done' : ' miss') + '"><span>' + (t.long ? '장거리 ' : '') + esc(t.a) + ' → ' + esc(t.b) + '</span><b>' + (done ? '+' : '−') + t.pts + '</b></div>';
     }).join('');
     var helps = s.helpExtra.map(function (ri) { var r = ROUTES[ri]; return '<div class="tt-fk"><span>🏛️ ' + esc(CITIES[r.ai].ko) + ' ↔ ' + esc(CITIES[r.bi].ko) + ' (' + esc(S.players[S.owners[ri]].name) + ' 노선)</span><b>기차역으로 연결</b></div>'; }).join('');
+    var expSub = expHl
+      ? ('🚄 가장 긴 노선 ' + s.longest + '칸 강조 중 · 다시 누르면 끄기')
+      : ((expOn ? ('가장 긴 노선 ' + s.longest + '칸 · +10') : ('해당 없음 · 최장 ' + s.longest + '칸')) + (expCan ? ' · 눌러서 지도에 보기' : ''));
+    var expBtn = '<button type="button" class="tt-fk tt-exp-btn' + (expHl ? ' on' : '') + '" data-act="finalExpress" aria-pressed="' + (expHl ? 'true' : 'false') + '" aria-label="유럽 익스프레스 — 가장 긴 연속 노선 지도에 보기"' + (expCan ? '' : ' disabled') + '>' +
+        '<span>🚄 유럽 익스프레스</span><b class="' + (expOn ? 'plus' : 'zero') + '">' + (expOn ? '+10' : '—') + '</b>' +
+        '<small class="tt-exp-sub">' + expSub + '</small>' +
+      '</button>';
+    var mapOpt = { scorePi: pi, assist: s.helpExtra };
+    if (expPath) mapOpt.expHi = { edges: expPath.edges, start: expPath.start, end: expPath.end };
     return '<div class="tt-final"><div class="tt-final-in">' +
       '<div class="tt-final-hd"><i style="width:14px;height:14px;border-radius:50%;background:' + c.c + ';display:inline-block;"></i>' +
-        esc(p.name) + '의 최종 보드 <span style="font-size:12px;color:#8A7355;font-weight:800;">— 내 기차 ' + s.routeN + '칸 · 노선 ' + s.routePts + '점 · 최장 ' + s.longest + '칸' + (s.express ? ' (+10)' : '') + '</span>' +
+        esc(p.name) + '의 최종 보드 <span style="font-size:12px;color:#8A7355;font-weight:800;">— 내 기차 ' + s.routeN + '칸 · 노선 ' + s.routePts + '점 · 최장 ' + s.longest + '칸' + (expOn ? ' (+10)' : '') + '</span>' +
+        (expPath ? '<span class="tt-exp-chip">🚄 가장 긴 노선 ' + s.longest + '칸 강조 중</span>' : '') +
         '<button type="button" class="x" data-act="finalClose">닫기 ✕</button></div>' +
       '<div class="tt-final-body">' +
-        '<div class="tt-final-map">' + buildMapSVG({ scorePi: pi, assist: s.helpExtra }) + '</div>' +
+        '<div class="tt-final-map">' + buildMapSVG(mapOpt) + '</div>' +
         '<div class="tt-final-side">' +
           '<h4>🎫 목적지 카드 (' + p.tickets.length + '장)</h4>' + (tix || '<div class="tt-fk">목적지 카드가 없어요</div>') +
           (helps ? '<h4>🏛️ 기차역으로 이은 노선</h4>' + helps : '') +
@@ -2841,8 +2914,8 @@
           '<div class="tt-fk done"><span>🎫 목적지 성공</span><b>+' + s.ticket.ok + '</b></div>' +
           '<div class="tt-fk miss"><span>🎫 목적지 실패</span><b>−' + s.ticket.fail + '</b></div>' +
           '<div class="tt-fk"><span>🏛️ 안 쓴 기차역</span><b>+' + (s.stUnused * 4) + '</b></div>' +
-          '<div class="tt-fk"><span>🚄 유럽 익스프레스</span><b>' + (s.express ? '+10' : '—') + '</b></div>' +
-          '<div class="tt-fk" style="border-color:#D9AE5C;background:#FFF6DF;"><span style="font-weight:900;color:#6B3E0E;">총점</span><b style="font-size:16px;color:#B3561E;">' + (s.routePts + s.ticket.ok - s.ticket.fail + s.stUnused * 4 + (s.express ? 10 : 0)) + '점</b></div>' +
+          expBtn +
+          '<div class="tt-fk tt-final-total"><span>총점</span><b>' + total + '점</b></div>' +
         '</div>' +
       '</div>' +
     '</div></div>';
@@ -2973,8 +3046,11 @@
       case 'stCancel': cancelStation(); break;
       /* ---- 점수보기 ---- */
       case 'rankSel': S.ui.scoreSel = +(el.getAttribute('data-pi') || 0); render(); break;
-      case 'finalOpen': S.ui.finalFor = +(el.getAttribute('data-pi') || 0); render(); break;
-      case 'finalClose': S.ui.finalFor = null; render(); break;
+      case 'finalOpen': S.ui.finalFor = +(el.getAttribute('data-pi') || 0); S.ui.finalExpressHi = false; render(); break;
+      case 'finalClose': S.ui.finalFor = null; S.ui.finalExpressHi = false; render(); break;
+      case 'finalExpress':
+        if (S.ui.finalFor === undefined || S.ui.finalFor === null) break;
+        S.ui.finalExpressHi = !S.ui.finalExpressHi; render(); break;
     }
   }
 
@@ -3032,7 +3108,7 @@
     if (e.key === 'Escape') {
       if (revealCard) { hideReveal(); return; }
       if (S.ui && S.ui.scoreTable) { S.ui.scoreTable = false; render(); return; }
-      if (S.ui.finalFor !== undefined && S.ui.finalFor !== null) { S.ui.finalFor = null; render(); }
+      if (S.ui.finalFor !== undefined && S.ui.finalFor !== null) { S.ui.finalFor = null; S.ui.finalExpressHi = false; render(); }
       else if (S.ui.claim) { S.ui.claim = null; render(); }
       else if (S.ui.ticketPick) { cancelTicketPick(); }
       else if (S.ui.stationCity !== undefined && S.ui.stationCity !== null) { S.ui.stationCity = null; render(); }

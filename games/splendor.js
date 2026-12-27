@@ -8,6 +8,9 @@
  *       귀족 OFF면 조건을 채운 귀족 타일이어도 테두리 강조(qualready·호버 금색 링)·방문 가능 배지를 완전히 표시하지 않는다(직접 터치 방문은 유지).
  * v2.8.3: AI 행동 강조(.ai-hl/.ai-took/.ai-new)를 전부 '한 줄 실선 3px #6b4ba8' 테두리 하나로 통일 —
  *       outline·0 0 0 링·겹침 테두리·카드 안쪽 장식 프레임 제거(보라색 두 줄 제거).
+ * v2.8.4: 예약 카드 비용을 2×2 배치로 바꿔 비용 3~4종류여도 왼쪽 위 점수와 절대 겹치지 않게 함 ·
+ *       상대 요약을 포켓몬 스플렌더와 같은 1명당 1줄 가로 띠로 변경(색별 보석·카드 아이콘+숫자 · 예약 배지 삭제 · 👑 귀족 N 항상 표시) ·
+ *       보유 보석 + 고른 보석 합계가 10개에 닿으면 고른 게 1~2개뿐이어도 '여기까지 받기' 즉시 활성화.
  */
 (function () {
   'use strict';
@@ -882,6 +885,32 @@
 .bg-sp-bar.ai-bar .who{color:#4B3A80;}
 .bg-sp-bar.ai-bar .msg{color:#4B3A80;white-space:normal;line-height:1.22;font-size:12.5px;font-weight:900;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .bg-sp-bar.ai-bar .sp-btn.primary{background:linear-gradient(180deg,#7a5fc0,#5b4a8a);border-color:#443570;}
+
+/* ═══════════════════════════════════════════════════════════════════
+   v2.8.4 — 예약 카드 비용 2×2(점수 가림 해결) · 상대 1줄 가로 요약 · 여기까지 받기 활성화
+   ═══════════════════════════════════════════════════════════════════ */
+/* 1) 예약 카드 — 비용을 2열 격자(최대 4종류 = 2×2)로 정렬해 아래쪽에만 머문다.
+      하단 비용 띠 높이 ≈ 32px → 카드 84px에서 위쪽 26px 점수 띠와 26px 간격을 남겨 절대 겹치지 않는다. */
+.sp-resc .r-cost{display:grid;grid-template-columns:repeat(2,auto);align-items:center;justify-items:start;gap:1px 4px;padding:3px 5px 3px 5px;}
+.sp-resc .r-cost .sp-cost-chip{font-size:12px;gap:2px;}
+.sp-resc .r-cost .sp-cost-chip svg{width:13px;height:13px;}
+.sp-resc .r-cost .sp-cost-chip b{min-width:7px;text-align:right;}
+/* 2) 상대 요약 — 포켓몬 스플렌더(.pk-opp1)와 같은 1명당 1줄 가로 띠 (2~4인 모두) */
+.sp-opps{flex-direction:column;align-items:stretch;gap:4px;}
+.sp-opp{position:relative;flex:0 0 38px;height:38px;min-width:0;display:flex;flex-direction:row;align-items:center;gap:3px;background:#FFFCF6;border:2px solid #E6D8C0;border-radius:11px;padding:0 8px 0 6px;box-shadow:0 1.5px 0 #DCC9A8;white-space:nowrap;overflow:hidden;}
+.sp-opp .pdot{flex:0 0 11px;width:11px;height:11px;border-radius:50%;}
+.sp-opp .oname{flex:0 1 auto;min-width:0;font-size:14px;font-weight:900;color:#3b2c1c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-opp .sp-firstbadge{height:20px;font-size:12px;padding:0 7px 0 3px;}
+.sp-opp .sp-firstbadge .fb-crown{font-size:12px;}
+.sp-opp .o1-lb{flex:none;font-size:10.5px;font-weight:800;color:#9a8466;margin-left:3px;}
+.sp-opp .opp-g{flex:none;display:inline-flex;align-items:center;gap:1px;font-size:12.5px;font-weight:900;color:#4a361e;}
+.sp-opp .opp-g .sp-svg{width:15px;height:15px;flex:none;}
+.sp-opp .opp-g.zero{opacity:.32;}
+.sp-opp .o1-noble{flex:none;display:inline-flex;align-items:center;gap:2px;font-size:12.5px;font-weight:900;color:#8A6408;margin-left:4px;white-space:nowrap;}
+.sp-opp .oscore{margin-left:auto;flex:none;font-size:14px;font-weight:900;color:#fff;background:#8a7354;border-radius:999px;padding:0 10px;line-height:1.6;}
+.sp-opp.clickable{cursor:pointer;}
+.sp-opp.clickable:hover{border-color:#C98A2E;background:#FFF6E2;}
+.sp-opp.viewing{border-color:var(--pcol,#C98A2E);box-shadow:0 0 0 2px rgba(201,138,46,.28),0 1.5px 0 #DCC9A8;background:#FFF8EA;}
 `;
 
   function injectCss() {
@@ -1082,6 +1111,21 @@
     var avail = GEMS.filter(function (c) { return S.bank[c] >= 1; }).length;
     return colors.length === Math.min(3, avail) && colors.length >= 1;
   }
+  /* v2.8.4 — 보유 보석 + 고른 보석이 10개에 도달하면, 고른 게 1~2개뿐이어도 10개 한도까지 '여기까지 받기'로 받을 수 있다.
+     기존 3색 선택·2개 같은 색(공급처 4개 이상)·공급처 고갈 조건(pendingValid)은 그대로 유효하다. */
+  function pendingTakeUptoOk() {
+    if (pendingValid()) return true;
+    var p = S.pending; if (!p || p.mode === 'double') return false;
+    var colors = GEMS.filter(function (c) { return (p.picks[c] || 0) > 0; });
+    var total = 0;
+    for (var i = 0; i < colors.length; i++) {
+      var n = p.picks[colors[i]] || 0;
+      if (n !== 1 || S.bank[colors[i]] < 1) return false;
+      total += n;
+    }
+    if (total < 1) return false;
+    return totalTokens(curPlayer()) + total >= 10;
+  }
   function pendingTotal() {
     var p = S.pending; if (!p) return 0;
     var t = 0; GEMS.forEach(function (c) { t += (p.picks[c] || 0); }); return t;
@@ -1110,7 +1154,7 @@
 
   // partial=true → 보석 10개 한도까지만 받기(여기까지 받기)
   function confirmTake(partial) {
-    if (!pendingValid()) return;
+    if (partial ? !pendingTakeUptoOk() : !pendingValid()) return;
     var p = curPlayer(), pk = S.pending;
     var have = totalTokens(p);
     var picks = {};
@@ -1741,7 +1785,8 @@
     });
     h += '</div>';
 
-    /* 상대방 요약 — 어떤 보석이 몇 개인지(보석 수 · 카드 보너스 수) 개별 표시 */
+    /* 상대방 요약 — v2.8.4: 포켓몬 스플렌더와 같은 1명당 1줄 가로 띠
+       ● 이름 · 보석 [색별 아이콘+숫자 6종] · 카드 [색별 아이콘+숫자 5종] · 👑 귀족 N(항상 표시) · [N점] (예약 배지 없음) */
     var isOver = (S.stage === 'over');
     var viewIdx = (isOver && S.viewP != null) ? S.viewP : S.cur;
     var opps = [];
@@ -1753,21 +1798,21 @@
       var tokRow = '', bonRow = '';
       ['white', 'blue', 'green', 'red', 'black', 'gold'].forEach(function (c) {
         var n = pl.tokens[c] || 0;
-        tokRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 보석 ' + n + '개">' + gemFacetSvg(c, 14) + n + '</span>';
+        tokRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 보석 ' + n + '개">' + gemFacetSvg(c, 15) + n + '</span>';
       });
       GEMS.forEach(function (c) {
         var n = bns[c] || 0;
-        bonRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 카드 ' + n + '장">' + gemFacetSvg(c, 14) + n + '</span>';
+        bonRow += '<span class="opp-g' + (n ? '' : ' zero') + '" title="' + GEM_KO[c] + ' 카드 ' + n + '장">' + gemFacetSvg(c, 15) + n + '</span>';
       });
       var viewing = (isOver && viewIdx === pi);
       h += '<div class="sp-opp' + (isOver ? ' clickable' : '') + (viewing ? ' viewing' : '') + '" data-opp="' + pi + '"' + (isOver ? ' data-act="viewPlayer" data-pi="' + pi + '" title="눌러서 ' + esc(pl.name) + '의 카드 상황 보기"' : '') + ' style="--pcol:' + playerColor(pi) + '">' +
-        '<div class="ol1"><span class="pdot" style="background:' + playerColor(pi) + '"></span>' +
+        '<span class="pdot" style="background:' + playerColor(pi) + '"></span>' +
         '<span class="oname">' + esc(pl.name) + '</span>' +
         (S.first === pi ? '<span class="sp-firstbadge" title="선 플레이어"><span class="fb-crown" aria-hidden="true">👑</span>선</span>' : '') +
-        '<span class="onoble">👑' + pl.nobles.length + (pl.reserved.length ? ' 📌' + pl.reserved.length : '') + '</span><span class="oscore" data-oscore="' + pi + '" style="' + (sc >= 15 ? 'background:#d18100;' : '') + '">' + sc + '점</span></div>' +
-        '<div class="opp-line" title="보유 보석(황금 포함)"><span class="opp-lb">보석</span>' + tokRow + '</div>' +
-        '<div class="opp-line" title="개발 카드 보너스(보석별)"><span class="opp-lb">카드</span>' + bonRow + '</div>' +
-        '</div>';
+        '<span class="o1-lb">보석</span>' + tokRow +
+        '<span class="o1-lb">카드</span>' + bonRow +
+        '<span class="o1-noble" title="지금까지 방문한 귀족 ' + pl.nobles.length + '명">👑 귀족 <b>' + pl.nobles.length + '</b></span>' +
+        '<span class="oscore" data-oscore="' + pi + '" style="' + (sc >= 15 ? 'background:#d18100;' : '') + '">' + sc + '점</span></div>';
     });
     h += '</div>';
 
@@ -1892,11 +1937,12 @@
         if (over) {
           /* 10개를 넘을 때만: 여기까지 받기(한도까지) + 넘치게 받고 반납 두 버튼 */
           var cap = 10 - have;
-          btns += '<button class="sp-btn primary" data-act="takeUpto"' + (cap > 0 && pendingValid() ? '' : ' disabled') + '>여기까지 받기 (' + Math.min(Math.max(cap, 0), tot) + '개)</button>';
+          btns += '<button class="sp-btn primary" data-act="takeUpto"' + (cap > 0 && pendingTakeUptoOk() ? '' : ' disabled') + '>여기까지 받기 (' + Math.min(Math.max(cap, 0), tot) + '개)</button>';
           btns += '<button class="sp-btn gold" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>넘치게 받고 반납</button>';
         } else if (exact10) {
-          /* v2.5: 내 보석 + 고른 보석 = 딱 10개가 되는 순간 즉시 '여기까지 받기 (N개)' 단일 버튼 */
-          btns += '<button class="sp-btn primary" data-act="takeUpto"' + (pendingValid() ? '' : ' disabled') + '>여기까지 받기 (' + tot + '개)</button>';
+          /* v2.5: 내 보석 + 고른 보석 = 딱 10개가 되는 순간 즉시 '여기까지 받기 (N개)' 단일 버튼
+             v2.8.4: 고른 게 1~2개뿐이어도 10개에 도달하면 즉시 활성화 */
+          btns += '<button class="sp-btn primary" data-act="takeUpto"' + (pendingTakeUptoOk() ? '' : ' disabled') + '>여기까지 받기 (' + tot + '개)</button>';
         } else {
           btns += '<button class="sp-btn primary" data-act="take"' + (pendingValid() ? '' : ' disabled') + '>받기 (' + tot + '개)</button>';
         }

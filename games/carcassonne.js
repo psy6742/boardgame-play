@@ -9,6 +9,9 @@
              (OFF면 보드 점선 마커·유령 타일 없이 빈 칸을 직접 눌러 놓기) · AI 행동 강조 테두리 전부 한 줄 실선으로 통일(흰 띠·겹친 링 제거)
    - v2.8.4: AI 강조 — 놓은 미플 둘레의 중복 둥근 테두리(.ai-new::before) 제거, 놓은 타일 테두리 1개만 유지(AI 설명 문구의 미플 배치 설명은 그대로)
              자리 힌트 OFF일 때 못 놓는 빈 칸(기존 타일과 인접)을 탭하면 0.8초 옅은 빨간 테두리 + 상단 알약 「여긴 놓을 수 없어요 · 짧은 이유」(회전 힌트 문구 없음)
+   - v2.8.6: 상단 「🧭 도우미 표시 ✓ 자리 힌트 │ 🧩 남은 타일 N ▸」 한 덩어리 알약(.cg-hgrp) — 왼쪽 칸은 자리 힌트 즉시 ON/OFF, 오른쪽 칸은 남은 타일 현황 팝업
+             남은 타일 현황 팝업: 기본판 24종(8×3) + 강 확장 10종(10×1, 강 확장 ON일 때만) 한 화면 · 남은 타일은 선명하게, 다 나온 타일(0/N)은 숨기지 않고 회색 처리 · 닫기 ✕·배경 탭·Esc로 닫기
+             오른쪽 패널 「남은 타일 N장」은 그대로 표시 전용(클릭 연결 없음)
 */
 (function(){
 'use strict';
@@ -2133,7 +2136,64 @@ function injectStyle(){
     /* AI 차례 결과 배너 — 완성된 지형 목록 줄 */
     '.cg-ai-evs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}',
     '.cg-ai-ev{font-size:11px;font-weight:900;border-radius:8px;padding:2px 6px;background:#fff;border:1.5px solid #B7A2E8;color:#3A2A5C;white-space:nowrap;}',
-    '.cg-ai-ev.win{background:var(--aihsoft,rgba(47,112,217,.22));}'
+    '.cg-ai-ev.win{background:var(--aihsoft,rgba(47,112,217,.22));}',
+    /* ===== v2.8.6: 상단 「도우미 표시(자리 힌트 ON/OFF) + 🧩 남은 타일 N」 한 덩어리 알약 ===== */
+    '.cg-hgrp{display:inline-flex;align-items:stretch;height:30px;border-radius:999px;border:1.5px solid #E0D2B8;background:#FFFDF7;box-shadow:0 2px 0 #D9C7A8;overflow:hidden;}',
+    '.cg-hseg{display:inline-flex;align-items:center;gap:4px;height:100%;padding:0 9px 0 10px;border:0;background:transparent;white-space:nowrap;font-family:inherit;color:#8A6A2E;cursor:pointer;}',
+    '.cg-hseg:active{background:rgba(122,85,16,.09);}',
+    '.cg-hseg .hsum-cap{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:900;color:#8A6A2E;}',
+    '.cg-hseg .hsum-ic{font-size:13px;line-height:1;}',
+    '.cg-hseg .cg-hs{display:inline-flex;align-items:center;gap:2px;height:21px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:900;line-height:1;white-space:nowrap;border:1px solid transparent;}',
+    '.cg-hseg .cg-hs i{font-style:normal;font-size:10px;line-height:1;}',
+    '.cg-hseg .cg-hs.on{background:#EAF6EC;color:#1F6B3A;border-color:#9AD3A9;}',
+    '.cg-hseg .cg-hs.off{background:#EFE9DF;color:#A3937B;border-color:#E0D5C2;}',
+    '.cg-hseg.cg-tiles-seg{padding:0 8px 0 9px;border-left:1.5px solid #EADFC9;background:linear-gradient(180deg,#FFF9EC,#FAEDD2);}',
+    '.cg-hseg.cg-tiles-seg .hsum-cap{color:#7A5510;}',
+    '.cg-hseg.cg-tiles-seg .hsum-ic{font-size:14px;}',
+    '.cg-htn{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:21px;padding:0 7px;border-radius:999px;background:#F6E3B4;border:1px solid #D9B25C;color:#6A4B10;font-size:12px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;}',
+    '.cg-htn.zero{background:#EFE9DF;border-color:#D8CDBA;color:#A3937B;}',
+    '.cg-hcaret{font-size:8px;color:#A08A6B;margin-left:1px;line-height:1;}',
+    /* ===== v2.8.6: 남은 타일 현황 팝업 ===== */
+    '.cg-tiles-back{padding:14px;}',
+    '.cg-tiles-card{width:min(1150px,97%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,#FFFDF9,#FBF2E2);border-radius:24px;border:1.5px solid #E3D1B2;box-shadow:0 24px 60px rgba(20,12,2,.5), inset 0 2px 0 rgba(255,255,255,.9);padding:14px 22px 13px;}',
+    '.cg-tiles-head{display:flex;align-items:center;gap:9px;flex:0 0 auto;}',
+    '.cg-tiles-title{font-size:20px;font-weight:900;letter-spacing:-.4px;color:#3A2A17;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;}',
+    '.cg-tiles-ico{font-size:20px;line-height:1;}',
+    '.cg-sumpill{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap;line-height:1;}',
+    '.cg-sumpill b{font-size:16.5px;font-weight:900;font-variant-numeric:tabular-nums;}',
+    '.cg-sumpill i{font-style:normal;font-weight:800;}',
+    '.cg-sumpill.base{background:#EAF6EC;border:1.5px solid #9AD3A9;color:#1F6B3A;}',
+    '.cg-sumpill.base i{color:#4E8A62;}',
+    '.cg-sumpill.river{background:#E6F1FB;border:1.5px solid #9CC5EA;color:#1D5E9A;}',
+    '.cg-sumpill.river i{color:#5E86A8;}',
+    '.cg-tiles-head .cg-modal-close{margin-left:auto;flex:0 0 auto;}',
+    '.cg-tiles-sub{font-size:12.5px;font-weight:700;color:#8A7354;margin-top:-4px;flex:0 0 auto;}',
+    '.cg-tiles-sub b{color:#5B4222;font-weight:900;}',
+    '.cg-tgroup{display:flex;flex-direction:column;gap:5px;flex:0 0 auto;}',
+    '.cg-tgroup-head{display:flex;align-items:baseline;gap:8px;padding:0 1px;}',
+    '.cg-tgroup-name{font-size:13.5px;font-weight:900;color:#5B4222;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}',
+    '.cg-tgroup-count{margin-left:auto;font-size:12px;font-weight:800;color:#8A7354;font-variant-numeric:tabular-nums;white-space:nowrap;}',
+    '.cg-tgroup-count b{color:#3A2A17;font-weight:900;}',
+    '.cg-tgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px 10px;}',
+    '.cg-tgrid.river{grid-template-columns:repeat(10,minmax(0,1fr));}',
+    '.cg-tcell{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;}',
+    '.cg-tart{position:relative;width:96px;height:96px;flex:0 0 auto;}',
+    '.cg-tart-in{width:100%;height:100%;border-radius:12px;overflow:hidden;background:#cfe3b0;box-shadow:0 3px 8px rgba(20,40,20,.24),0 0 0 2px #fff;}',
+    '.cg-tart-in .cg-svg-tile{display:block;width:100%;height:100%;}',
+    '.cg-tcell.zero .cg-tart-in{box-shadow:0 2px 5px rgba(20,40,20,.10),0 0 0 2px rgba(255,255,255,.75);}',
+    '.cg-tcell.zero .cg-tart-in .cg-svg-tile{filter:grayscale(1) contrast(.86);opacity:.46;}',
+    '.cg-tcnt{position:absolute;top:-6px;right:-6px;display:inline-flex;align-items:baseline;height:23px;padding:0 7px;border-radius:999px;background:#FFFFFF;border:2px solid #2E8B4F;color:#1F6B3A;font-size:12.5px;font-weight:900;line-height:23px;box-shadow:0 2px 4px rgba(20,40,20,.22);font-variant-numeric:tabular-nums;}',
+    '.cg-tcnt b{font-size:13px;font-weight:900;}',
+    '.cg-tcnt i{font-style:normal;font-size:10.5px;font-weight:800;color:#5F8E6D;margin-left:1px;}',
+    '.cg-tcnt.zero{background:#F4EFE6;border-color:#C6B9A4;color:#8A7A64;}',
+    '.cg-tcnt.zero i{color:#A99C88;}',
+    '.cg-tname{font-size:11px;font-weight:800;color:#6B5334;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;}',
+    '.cg-tcell.zero .cg-tname{color:#B5A690;}',
+    '.cg-tiles-foot{display:flex;align-items:center;gap:16px;font-size:11.5px;font-weight:800;color:#8A7354;flex:0 0 auto;white-space:nowrap;}',
+    '.cg-tiles-foot b{color:#5B4222;font-weight:900;}',
+    '.cg-tiles-foot .dot{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px;}',
+    '.cg-tiles-foot .dot.ok{background:#7cc08c;box-shadow:0 0 0 2px #EAF6EC;}',
+    '.cg-tiles-foot .dot.off{background:#C9BEAC;box-shadow:0 0 0 2px #F1ECE2;}'
   ].join('\n');
   document.head.appendChild(style);
 }
@@ -2186,15 +2246,27 @@ function cgHintOwnerIdx(){
 function cgHintChipHTML(on){
   return '<span class="cg-hs' + (on ? ' on' : ' off') + '"><i aria-hidden="true">' + (on ? '✓' : '–') + '</i>자리 힌트' + (on ? '' : ' OFF') + '</span>';
 }
+/* v2.8.6: 상단 알약 한 덩어리 — 왼쪽 칸(🧭 도우미 표시 · 자리 힌트 ON/OFF) + 오른쪽 칸(🧩 남은 타일 N → 현황 팝업) */
+/* v2.8.6: 알약 숫자 N = 기본판 덱(S.deck)에 남은 장 수 — 오른쪽 패널 「남은 타일 N장」과 항상 같은 값 (강 타일은 패널의 🌊 강 타일 줄·팝업 강 그룹에서 따로 센다) */
+function cgTilesRemainCount(){ return (S && S.deck) ? S.deck.length : 0; }
+function cgTilesBtnInner(n){
+  return '<span class="hsum-cap"><span class="hsum-ic" aria-hidden="true">🧩</span>남은 타일</span>' +
+    '<span class="cg-htn' + (n ? '' : ' zero') + '" id="cgTilesN">' + n + '</span>' +
+    '<span class="cg-hcaret" aria-hidden="true">▸</span>';
+}
 function cgHintToggleHTML(){
   if (!S || S.screen !== 'game' || !S.players || !S.players.length) return '';
   var oi = cgHintOwnerIdx();
   var on = cgPlayerHint(oi);
   var pname = playerName(oi);
+  var n = cgTilesRemainCount();
   return '<div class="cg-hmid">' +
-    '<button type="button" class="cg-hsum" id="cgHintToggle" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + htmlEsc(pname) + ' 도우미 표시(배치 가능 자리 힌트) — 누르면 바로 ' + (on ? 'OFF' : 'ON') + '">' +
-      '<span class="hsum-cap"><span class="hsum-ic" aria-hidden="true">🧭</span>도우미 표시</span>' + cgHintChipHTML(on) +
-    '</button></div>';
+    '<div class="cg-hgrp" role="group" aria-label="도우미 표시·남은 타일">' +
+      '<button type="button" class="cg-hseg" id="cgHintToggle" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + htmlEsc(pname) + ' 도우미 표시(배치 가능 자리 힌트) — 누르면 바로 ' + (on ? 'OFF' : 'ON') + '">' +
+        '<span class="hsum-cap"><span class="hsum-ic" aria-hidden="true">🧭</span>도우미 표시</span>' + cgHintChipHTML(on) +
+      '</button>' +
+      '<button type="button" class="cg-hseg cg-tiles-seg" id="cgTilesBtn" aria-haspopup="dialog" title="전체 타일 중 남은 타일 현황 보기">' + cgTilesBtnInner(n) + '</button>' +
+    '</div></div>';
 }
 function refreshHintToggle(){
   if (!root) return;
@@ -2205,6 +2277,8 @@ function refreshHintToggle(){
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
   b.setAttribute('title', playerName(oi) + ' 도우미 표시(배치 가능 자리 힌트) — 누르면 바로 ' + (on ? 'OFF' : 'ON'));
   b.innerHTML = '<span class="hsum-cap"><span class="hsum-ic" aria-hidden="true">🧭</span>도우미 표시</span>' + cgHintChipHTML(on);
+  var tb = root.querySelector('#cgTilesBtn');
+  if (tb) tb.innerHTML = cgTilesBtnInner(cgTilesRemainCount());
 }
 function toggleHint(){
   if (!S || S.screen !== 'game' || !S.players || !S.players.length) return;
@@ -2285,12 +2359,89 @@ function openScoreModal(){
   if (cl) cl.addEventListener('click', closeScoreModal);
   scoreModalEl.addEventListener('click', function(e){ if (e.target === scoreModalEl) closeScoreModal(); });
 }
+/* ===== v2.8.6: 남은 타일 현황 팝업 =====
+   - 남은 장 = 지금 덱(S.deck) + 강 덱(S.riverDeck)에 남아 있는 그 종류의 장 수 (지금 손에 든 뽑은 타일은 이미 나온 것)
+   - 전체 장 = TILE[id].count (기본판 24종 합계 72 · 강 확장 10종 합계 12)
+   - 0장인 종류도 숨기지 않고 회색(grayscale)으로 그 자리에 남긴다 → 타일 위치가 바뀌지 않아 빨리 훑을 수 있다 */
+var tilesModalEl = null;
+function cgTileGroups(){
+  var rem = {};
+  (S && S.deck ? S.deck : []).forEach(function(id){ rem[id] = (rem[id] || 0) + 1; });
+  (S && S.riverDeck ? S.riverDeck : []).forEach(function(id){ rem[id] = (rem[id] || 0) + 1; });
+  var base = [], river = [], bt = 0, br = 0, rt = 0, rr = 0;
+  Object.keys(TILE).forEach(function(id){
+    var t = TILE[id], r = rem[id] || 0;
+    var row = { id:id, name:TILE_NAME[id] || id, total:t.count, remain:r };
+    if (t.river){ river.push(row); rt += t.count; rr += r; }
+    else { base.push(row); bt += t.count; br += r; }
+  });
+  return { base:base, river:river, baseTotal:bt, baseRemain:br, riverTotal:rt, riverRemain:rr };
+}
+function cgTileCellHTML(row){
+  var zero = row.remain <= 0;
+  return '<div class="cg-tcell' + (zero ? ' zero' : '') + '" data-tile="' + row.id + '" data-remain="' + row.remain + '" data-total="' + row.total + '" title="' + htmlEsc(row.name) + ' — 남음 ' + row.remain + ' / ' + row.total + '장">' +
+    '<div class="cg-tart"><div class="cg-tart-in">' + tileSVG(row.id, 0) + '</div>' +
+      '<span class="cg-tcnt' + (zero ? ' zero' : '') + '"><b>' + row.remain + '</b><i>/' + row.total + '</i></span></div>' +
+    '<div class="cg-tname">' + htmlEsc(row.name) + '</div>' +
+  '</div>';
+}
+function tilesModalHTML(){
+  var g = cgTileGroups();
+  var riverOn = !!(S && S.riverOn);
+  var baseTypesLeft = g.base.filter(function(r){ return r.remain > 0; }).length;
+  var riverTypesLeft = g.river.filter(function(r){ return r.remain > 0; }).length;
+  var sum = '<span class="cg-sumpill base">전체 남음 <b>' + g.baseRemain + '</b> <i>/ ' + g.baseTotal + '장</i></span>' +
+    (riverOn ? '<span class="cg-sumpill river">🌊 강 타일 <b>' + g.riverRemain + '</b> <i>/ ' + g.riverTotal + '장</i></span>' : '');
+  var baseHead = '<div class="cg-tgroup-head"><span class="cg-tgroup-name">기본판 타일</span>' +
+    '<span class="cg-tgroup-count">' + g.base.length + '종 중 <b>' + baseTypesLeft + '종</b> 남음</span></div>';
+  var html = '<div class="cg-modal-back cg-tiles-back" id="cgTilesModal">' +
+    '<div class="cg-tiles-card" role="dialog" aria-modal="true" aria-labelledby="cgTilesTitle">' +
+      '<div class="cg-tiles-head">' +
+        '<div class="cg-tiles-title" id="cgTilesTitle"><span class="cg-tiles-ico" aria-hidden="true">🧩</span>남은 타일 현황</div>' +
+        sum +
+        '<button type="button" class="cg-modal-close" id="cgTilesClose">닫기 ✕</button>' +
+      '</div>' +
+      '<div class="cg-tiles-sub">전체 타일 종류를 한 화면에 — 남은 타일은 선명하게, 다 나온 타일은 회색으로 보여 줘요.</div>' +
+      '<section class="cg-tgroup" data-group="base">' + baseHead +
+        '<div class="cg-tgrid base">' + g.base.map(cgTileCellHTML).join('') + '</div>' +
+      '</section>';
+  if (riverOn){
+    html += '<section class="cg-tgroup" data-group="river">' +
+      '<div class="cg-tgroup-head"><span class="cg-tgroup-name">🌊 강 확장</span>' +
+      '<span class="cg-tgroup-count">' + g.river.length + '종 중 <b>' + riverTypesLeft + '종</b> 남음</span></div>' +
+      '<div class="cg-tgrid river">' + g.river.map(cgTileCellHTML).join('') + '</div>' +
+    '</section>';
+  }
+  html += '<div class="cg-tiles-foot">' +
+      '<span><i class="dot ok"></i><b>선명한 타일</b> = 아직 뽑을 수 있어요</span>' +
+      '<span><i class="dot off"></i><b>회색 타일</b> = 다 나와서 남은 장 0</span>' +
+      '<span><b>배지 2/4</b> = 남은 2장 / 전체 4장</span>' +
+    '</div>' +
+    '</div></div>';
+  return html;
+}
+function closeTilesModal(){
+  if (tilesModalEl && tilesModalEl.parentNode) tilesModalEl.parentNode.removeChild(tilesModalEl);
+  tilesModalEl = null;
+}
+function openTilesModal(){
+  if (!root || !S || S.screen !== 'game') return;
+  closeTilesModal();
+  var host = root.querySelector('.cg-root') || root;
+  host.insertAdjacentHTML('beforeend', tilesModalHTML());
+  tilesModalEl = host.querySelector('#cgTilesModal');
+  if (!tilesModalEl) return;
+  var cl = tilesModalEl.querySelector('#cgTilesClose');
+  if (cl) cl.addEventListener('click', closeTilesModal);
+  tilesModalEl.addEventListener('click', function(e){ if (e.target === tilesModalEl) closeTilesModal(); });
+}
 var CG_KEY_BOUND = false;
 function bindKeyOnce(){
   if (CG_KEY_BOUND) return;
   CG_KEY_BOUND = true;
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && scoreModalEl) closeScoreModal();
+    if (e.key === 'Escape' && tilesModalEl) closeTilesModal();   /* v2.8.6: 남은 타일 팝업 */
   });
 }
 
@@ -2637,6 +2788,7 @@ function endMeepleDrag(e){
 
 function renderGame(){
   injectStyle();
+  closeTilesModal();   /* v2.8.6: 화면을 다시 그리면 남은 타일 팝업도 정리 */
   cgClearBadTap();   /* v2.8.4: 다시 그리기 전에 못 놓는 칸 피드백 타이머·알약 정리 */
   root.innerHTML = '' +
   '<div class="cg-root">' +
@@ -2730,6 +2882,9 @@ function renderGame(){
   /* v2.8.3: 상단 「🧭 도우미 표시」 알약 — 누르면 지금 플레이어의 자리 힌트를 즉시 ON/OFF */
   var hintToggleEl = root.querySelector('#cgHintToggle');
   if (hintToggleEl) hintToggleEl.addEventListener('click', toggleHint);
+  /* v2.8.6: 같은 알약 오른쪽 칸 「🧩 남은 타일 N」 — 누르면 남은 타일 현황 팝업 */
+  var tilesBtnEl = root.querySelector('#cgTilesBtn');
+  if (tilesBtnEl) tilesBtnEl.addEventListener('click', openTilesModal);
 
   /* v2.7: 미플은 「뽑은 타일」 오른쪽의 큼직한 미플 1개를 112px 타일 위로 짧게 끌어 놓는다(드래그만, 탭 배치 없음) */
   ui.drawSide.addEventListener('pointerdown', function(e){
@@ -3569,6 +3724,7 @@ function mount(container, callbacks){
 function newGame(){
   /* v2.3: 헤더·종료 화면의 「새 게임」만 저장을 지우고 설정 화면으로 돌아간다 */
   closeScoreModal();
+  closeTilesModal();   /* v2.8.6 */
   clearSavedGame();
   renderSetup();
 }
@@ -3576,6 +3732,7 @@ function unmount(){
   cgClearBadTap();   /* v2.8.4 */
   clearDragNodes();
   closeScoreModal();
+  closeTilesModal();   /* v2.8.6 */
   root = null; S = null; ui = {}; history = [];
 }
 
@@ -3636,6 +3793,9 @@ window.BG_GAMES.carcassonne = {
     snapshotState: snapshotState,
     renderSetup: renderSetup,
     tileSVG: tileSVG,
+    tileGroups: cgTileGroups,          /* v2.8.6: 남은 타일 현황 검증용 */
+    openTilesModal: openTilesModal,    /* v2.8.6 */
+    closeTilesModal: closeTilesModal,  /* v2.8.6 */
     svgMeeple: svgMeeple,
     ghostSVG: ghostSVG,
     meepleOutline: MEEPLE_OUTLINE,

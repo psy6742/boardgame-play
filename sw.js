@@ -1,5 +1,5 @@
 /* 보드게임 플레이 — 오프라인 Service Worker
- * v2.8.5 (2026-12-27)
+ * v2.8.6 (2026-12-28)
  *
  * ■ 하는 일
  *   - install  : 앱 셸(index.html·app.js·style.css·manifest.json) · 게임 6종(js) · 아이콘·박스 표지 ·
@@ -23,9 +23,9 @@
  */
 'use strict';
 
-var VERSION = 'v2.8.5';
+var VERSION = 'v2.8.6';
 var CACHE_PREFIX = 'bgp-';
-var CACHE_NAME = CACHE_PREFIX + VERSION;            /* bgp-v2.8.5 */
+var CACHE_NAME = CACHE_PREFIX + VERSION;            /* bgp-v2.8.6 */
 
 var SW_BASE = new URL('./', self.location.href);    /* https://…/boardgame-play/ */
 var SCOPE_PATH = SW_BASE.pathname;                  /* /boardgame-play/ */
@@ -38,7 +38,7 @@ var CORE_REQUIRED = [
   'games/splendor.js', 'games/pokemon-splendor.js', 'games/ttr-europe.js'
 ];
 
-/* 설치 시 프리캐시할 전체 목록 — 저장소의 모든 파일(v2.8.5 기준 164개) + './' */
+/* 설치 시 프리캐시할 전체 목록 — 저장소의 모든 파일(v2.8.6 기준 164개) + './' */
 var PRECACHE = [
   './',                                             /* https://…/boardgame-play/ → index.html */
   /* ── 앱 셸 ── */

@@ -1791,8 +1791,24 @@
       return a.i - b.i;
     });
     var best = arr[0];
-    arr.forEach(function (r) { r.win = (r.score === best.score && r.evolved === best.evolved && r.cards === best.cards); });
+    /* v2.8.7: 공동 1위는 둘 다 🥇 1위 — 순위 = 1 + 나보다 앞선 사람 수 */
+    arr.forEach(function (r) {
+      r.rank = 1 + arr.filter(function (x) {
+        return x.score > r.score ||
+          (x.score === r.score && (x.evolved > r.evolved || (x.evolved === r.evolved && x.cards > r.cards)));
+      }).length;
+      r.win = (r.score === best.score && r.evolved === best.evolved && r.cards === best.cards);
+    });
     S.rank = arr;
+  }
+
+  /* v2.8.7: 종료 순위 통일 — 🥇 1위 · 🥈 2위 · 🥉 3위 · 4위 (5위 이상은 숫자만) */
+  function pkRankLabel(rank) {
+    rank = parseInt(rank, 10) || 0;
+    if (rank === 1) return '🥇 1위';
+    if (rank === 2) return '🥈 2위';
+    if (rank === 3) return '🥉 3위';
+    return rank + '위';
   }
 
   /* ================= v2.8 — 오프라인 AI 1인 모드 (순수 JS 휴리스틱 · 외부 호출 0) =================
@@ -3230,7 +3246,7 @@
     var h = '<div class="pk-overlay"><div class="pk-modal"><h3>🏆 게임 종료!</h3>' +
       '<p>18점 이상 달성 후 라운드가 모두 끝났어요. 점수가 높은 사람이 승리! (동점이면 진화를 더 많이 한 사람 → 앞에 둔 포켓몬이 더 많은 사람)</p><div class="pk-rank">';
     S.rank.forEach(function (r, i) {
-      h += '<div class="rk' + (r.win ? ' first' : '') + '"><span style="width:24px;font-size:17px">' + (r.win ? '🏆' : (i + 1) + '위') + '</span>' +
+      h += '<div class="rk' + (r.win ? ' first' : '') + '"><span style="flex:0 0 auto;min-width:56px;text-align:center;white-space:nowrap;font-size:17px">' + pkRankLabel(r.rank || (r.win ? 1 : (i + 1))) + '</span>' +
         '<span class="pdot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + pColor(r.i) + '"></span>' +
         '<b>' + esc(r.name) + '</b>' + (r.i === (S.first || 0) ? firstBadgeHtml(true) : '') + '<span style="font-size:12px;color:#6b7a94">진화 ' + r.evolved + '회 · 포켓몬 ' + r.cards + '마리</span>' +
         '<span class="rs">' + r.score + '점</span></div>';

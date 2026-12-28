@@ -1378,10 +1378,23 @@
       return a.i - b.i;
     });
     var best = arr[0];
+    /* v2.8.7: 공동 1위는 둘 다 🥇 1위 — 순위 = 1 + 나보다 앞선 사람 수 */
     arr.forEach(function (r) {
+      r.rank = 1 + arr.filter(function (x) {
+        return x.score > r.score || (x.score === r.score && x.cards < r.cards);
+      }).length;
       r.win = (r.score === best.score && r.cards === best.cards);
     });
     S.rank = arr;
+  }
+
+  /* v2.8.7: 종료 순위 통일 — 🥇 1위 · 🥈 2위 · 🥉 3위 · 4위 (5위 이상은 숫자만) */
+  function spRankLabel(rank) {
+    rank = parseInt(rank, 10) || 0;
+    if (rank === 1) return '🥇 1위';
+    if (rank === 2) return '🥈 2위';
+    if (rank === 3) return '🥉 3위';
+    return rank + '위';
   }
 
   /* ================= 렌더 ================= */
@@ -2055,7 +2068,7 @@
     var h = '<div class="sp-overlay"><div class="sp-modal"><h3>🏆 게임 종료!</h3>' +
       '<p>15점 이상 달성 후 라운드가 모두 끝났어요. 점수가 가장 높은 사람이 승리! (동점이면 개발 카드가 적은 사람 승리)</p><div class="sp-rank">';
     S.rank.forEach(function (r, i) {
-      h += '<div class="rk' + (r.win ? ' first' : '') + '"><span style="flex:0 0 auto;min-width:34px;text-align:center;white-space:nowrap;font-size:17px">' + (r.win ? '🏆' : (i + 1) + '위') + '</span>' +
+      h += '<div class="rk' + (r.win ? ' first' : '') + '"><span style="flex:0 0 auto;min-width:56px;text-align:center;white-space:nowrap;font-size:17px">' + spRankLabel(r.rank || (r.win ? 1 : (i + 1))) + '</span>' +
         '<span class="pdot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + playerColor(r.i) + '"></span>' +
         '<b>' + esc(r.name) + '</b>' +
         (S.first === r.i ? '<span class="sp-firstbadge" title="선 플레이어"><span class="fb-crown" aria-hidden="true">👑</span>선</span>' : '') +

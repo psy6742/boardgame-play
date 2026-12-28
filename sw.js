@@ -1,5 +1,5 @@
 /* 보드게임 플레이 — 오프라인 Service Worker
- * v2.8.6 (2026-12-28)
+ * v2.8.7 (2026-12-28)
  *
  * ■ 하는 일
  *   - install  : 앱 셸(index.html·app.js·style.css·manifest.json) · 게임 6종(js) · 아이콘·박스 표지 ·
@@ -23,9 +23,9 @@
  */
 'use strict';
 
-var VERSION = 'v2.8.6';
+var VERSION = 'v2.8.7';
 var CACHE_PREFIX = 'bgp-';
-var CACHE_NAME = CACHE_PREFIX + VERSION;            /* bgp-v2.8.6 */
+var CACHE_NAME = CACHE_PREFIX + VERSION;            /* bgp-v2.8.7 */
 
 var SW_BASE = new URL('./', self.location.href);    /* https://…/boardgame-play/ */
 var SCOPE_PATH = SW_BASE.pathname;                  /* /boardgame-play/ */

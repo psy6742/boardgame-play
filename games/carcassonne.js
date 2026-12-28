@@ -1328,8 +1328,8 @@ function resumeSavedGame(){
     } else {
       S.screen = 'game';
       renderGame();
-      if (vw && (vw.tx || vw.ty || vw.scale !== 1)) keepView();
-      else requestAnimationFrame(function(){ autoFit(); });
+      if (vw && (vw.tx || vw.ty || vw.scale !== 1)){ keepView(); cgRecenterIfHidden(); }   /* v2.8.7: 직전 배치 타일이 보드 밖이면 가운데로 */
+      else requestAnimationFrame(function(){ autoFit(); cgRecenterIfHidden(); });
       /* v2.8 — AI 차례의 타일 놓기 단계에서 저장됐다면 AI가 이어 간다 */
       if (isAISeat(S.cur) && S.step === 'place' && S.current) aiPlayTurn();
     }
@@ -1453,6 +1453,7 @@ function finishTurn(){
   if (isAISeat(S.cur)){ aiPlayTurn(); return; }   /* v2.8 — AI 차례는 자동으로 두고 결과를 보여 준 뒤 「차례 넘기기 ➜」 대기 */
   updateAll();
   keepView();
+  cgCenterOnLastPlaced(true);   /* v2.8.7: 앞선 플레이어가 방금 놓은 타일이 보드 가운데로 자동 이동 */
   saveGame();
 }
 
@@ -1545,6 +1546,8 @@ function endGame(){
     var total = pl.score + add.city + add.road + add.cloister + add.field;
     return { idx:idx, color:pl.color, name:pl.name, base:pl.score, add:add, total:total };
   }).sort(function(a,b){ return b.total - a.total; });
+  /* v2.8.7: 동점은 같은 순위 (1+ 나보다 점수가 높은 사람 수) — 공동 1위는 둘 다 🥇 1위 */
+  ranking.forEach(function(r){ r.rank = 1 + ranking.filter(function(x){ return x.total > r.total; }).length; });
   var top = ranking[0] ? ranking[0].total : 0;
   S.over = { ranking:ranking, winners: ranking.filter(function(r){ return r.total === top; }).map(function(r){ return r.idx; }) };
   S.screen = 'over';
@@ -1765,6 +1768,7 @@ function aiPlayTurn(){
     updateAll();
     keepView();
     fitNow();
+    cgCenterOnLastPlaced(true);   /* v2.8.7: AI가 놓은 타일도 보드 가운데로 자동 이동 */
     saveGame();
     return;
   }
@@ -2006,16 +2010,16 @@ function injectStyle(){
     '.cg-log::-webkit-scrollbar-thumb{background:#DCC9AA;border-radius:999px;}',
     /* v2.7: 점수표 모달 */
     '.cg-modal-back{position:absolute;inset:0;z-index:80;background:rgba(46,30,12,.5);display:flex;align-items:center;justify-content:center;padding:14px;}',
-    '.cg-modal-card{width:min(760px,96%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#FFFDF9,#FBF2E2);border-radius:22px;border:1.5px solid #E3D1B2;box-shadow:0 24px 60px rgba(20,12,2,.5), inset 0 2px 0 rgba(255,255,255,.9);padding:14px 20px 16px;}',
+    '.cg-modal-card{width:min(920px,96%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#FFFDF9,#FBF2E2);border-radius:22px;border:1.5px solid #E3D1B2;box-shadow:0 24px 60px rgba(20,12,2,.5), inset 0 2px 0 rgba(255,255,255,.9);padding:14px 20px 16px;}',
     '.cg-modal-head{display:flex;align-items:center;gap:8px;}',
     '.cg-modal-title{font-size:20px;font-weight:900;letter-spacing:-.4px;color:#3A2A17;display:flex;align-items:center;gap:8px;}',
     '.cg-modal-close{margin-left:auto;height:34px;padding:0 14px;border-radius:11px;background:#FFFDF8;border:1.5px solid #DECDB1;box-shadow:0 2px 0 #D8C5A5;color:#5A4327;font-size:14px;font-weight:800;}',
     '.cg-modal-close:active{transform:translateY(1px);box-shadow:none;}',
     '.cg-modal-sub{font-size:12.5px;font-weight:700;color:#8A7354;margin-top:-4px;}',
-    '.cg-score-table{width:100%;border-collapse:separate;border-spacing:0 6px;}',
-    '.cg-score-table th{font-size:12px;font-weight:900;color:#8A7354;text-align:left;padding:0 10px 2px;}',
-    '.cg-score-table td{background:#FFF9EF;border-top:1.5px solid #E6D6BC;border-bottom:1.5px solid #E6D6BC;padding:8px 10px;font-size:13.5px;font-weight:700;color:#5B472F;vertical-align:middle;}',
-    '.cg-score-table td:first-child{border-left:1.5px solid #E6D6BC;border-radius:12px 0 0 12px;width:120px;}',
+    '.cg-score-table{width:100%;border-collapse:separate;border-spacing:0 6px;table-layout:auto;}',
+    '.cg-score-table th{font-size:12px;font-weight:900;color:#8A7354;text-align:left;padding:0 12px 2px;white-space:nowrap;}',
+    '.cg-score-table td{background:#FFF9EF;border-top:1.5px solid #E6D6BC;border-bottom:1.5px solid #E6D6BC;padding:8px 12px;font-size:13.5px;font-weight:700;color:#5B472F;vertical-align:middle;white-space:nowrap;}',
+    '.cg-score-table td:first-child{border-left:1.5px solid #E6D6BC;border-radius:12px 0 0 12px;width:116px;padding-right:16px;}',
     '.cg-score-table td:last-child{border-right:1.5px solid #E6D6BC;border-radius:0 12px 12px 0;}',
     '.cg-score-table tr td:first-child{font-weight:900;color:#3A2A17;}',
     '.cg-terrain{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;}',
@@ -2032,9 +2036,9 @@ function injectStyle(){
     '.cg-over-win{font-size:16.5px;font-weight:900;color:#9C4424;text-align:center;}',
     '.cg-over-sub{font-size:12px;font-weight:700;color:#8A7354;text-align:center;}',
     '.cg-rank{display:flex;flex-direction:column;gap:6px;overflow:hidden;}',
-    '.cg-rrow{display:grid;grid-template-columns:34px 16px 96px 1fr auto;align-items:center;gap:8px;padding:6px 10px;border-radius:13px;background:#FFF9EF;border:1.5px solid #E6D6BC;}',
+    '.cg-rrow{display:grid;grid-template-columns:64px 16px 96px 1fr auto;align-items:center;gap:8px;padding:6px 10px;border-radius:13px;background:#FFF9EF;border:1.5px solid #E6D6BC;}',
     '.cg-rrow.win{background:linear-gradient(90deg,#FFF3D4,#FFFBF0);border-color:#E4BC63;}',
-    '.cg-rrow .rk{font-size:17px;font-weight:900;color:#8A6B3A;text-align:center;}',
+    '.cg-rrow .rk{font-size:16px;font-weight:900;color:#8A6B3A;text-align:center;white-space:nowrap;}',
     '.cg-rrow .rn{font-size:14.5px;font-weight:900;color:#3A2A17;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '.cg-rrow .rb{font-size:11.5px;font-weight:700;color:#8A7354;line-height:1.35;}',
     '.cg-rrow .rt{font-size:24px;font-weight:900;color:#3A2A17;font-variant-numeric:tabular-nums;}',
@@ -2921,6 +2925,7 @@ function renderGame(){
   ui.root.querySelector('.cg-zoom').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
     var z = b.getAttribute('data-z');
+    cgMarkUserView();   /* v2.8.7: ＋－⤢ 직접 조작도 사용자 시점으로 본다 */
     if (z === 'fit') autoFit();
     else zoomBy(z === 'in' ? 1.25 : 1 / 1.25);
   });
@@ -3387,6 +3392,68 @@ function zoomBy(factor, cx, cy){
   applyView();
 }
 
+/* ===== v2.8.7 — 방금 놓은 타일(lastPlaced)을 보드 뷰포트 정중앙으로 =====
+   - 차례가 넘어갈 때(finishTurn · AI 배치 직후)와 저장에서 이어 열었을 때 타일이 보드 밖/구석에 있으면
+     pan 좌표만 부드럽게(easeOutCubic, ~420ms) 옮겨 타일 정중앙이 뷰포트 정중앙에 오게 한다. 배율은 유지.
+   - 사용자가 직접 드래그·핀치·휠·＋－⤢ 를 만지는 동안에는 양보한다(진행 중 애니메이션은 즉시 멈춤). */
+var cgViewAnim = null, cgUserViewAt = 0;
+var CG_USER_VIEW_HOLD = 500;
+function cgCancelViewAnim(){
+  if (cgViewAnim){ if (cgViewAnim.raf) cancelAnimationFrame(cgViewAnim.raf); cgViewAnim = null; }
+}
+function cgMarkUserView(){ cgUserViewAt = Date.now(); cgCancelViewAnim(); }
+function cgUserViewing(){
+  return (Date.now() - cgUserViewAt) < CG_USER_VIEW_HOLD ||
+         !!(PZ && PZ.pointers && PZ.pointers.size > 0 && S && S.dragMoved);
+}
+function cgTileFullyVisible(x, y){
+  if (!ui.boardWrap || !S || !S.view) return true;
+  var vw = ui.boardWrap.clientWidth, vh = ui.boardWrap.clientHeight;
+  var sc = S.view.scale || 1;
+  var x1 = S.view.tx + x * CELL * sc, y1 = S.view.ty + y * CELL * sc;
+  var x2 = x1 + CELL * sc, y2 = y1 + CELL * sc;
+  var m = 6;
+  return x1 >= m && y1 >= m && x2 <= vw - m && y2 <= vh - m;
+}
+function cgCenterOnLastPlaced(smooth, force){
+  if (!S || S.screen !== 'game' || !ui.boardWrap || !ui.plane) return false;
+  var lp = S.lastPlaced;
+  if (!lp || !isFinite(lp.x) || !isFinite(lp.y)) return false;
+  var vw = ui.boardWrap.clientWidth, vh = ui.boardWrap.clientHeight;
+  if (!vw || !vh) return false;
+  if (!force && (MD || cgUserViewing())) return false;
+  var sc = (S.view && S.view.scale) || 1;
+  var txTo = vw / 2 - (lp.x + 0.5) * CELL * sc;
+  var tyTo = vh / 2 - (lp.y + 0.5) * CELL * sc;
+  cgCancelViewAnim();
+  var dx = txTo - S.view.tx, dy = tyTo - S.view.ty;
+  if (Math.abs(dx) < 0.75 && Math.abs(dy) < 0.75){ S.view.tx = txTo; S.view.ty = tyTo; applyView(); return false; }
+  if (!smooth){ S.view.tx = txTo; S.view.ty = tyTo; applyView(); return true; }
+  var fromTx = S.view.tx, fromTy = S.view.ty, t0 = performance.now(), dur = 420;
+  var anim = { raf:0 };
+  function step(now){
+    if (cgViewAnim !== anim) return;
+    if (!S || S.screen !== 'game'){ cgViewAnim = null; return; }
+    var p = Math.min(1, Math.max(0, (now - t0) / dur));
+    var e = 1 - Math.pow(1 - p, 3);
+    S.view.tx = fromTx + (txTo - fromTx) * e;
+    S.view.ty = fromTy + (tyTo - fromTy) * e;
+    applyView();
+    if (p < 1){ anim.raf = requestAnimationFrame(step); }
+    else { S.view.tx = txTo; S.view.ty = tyTo; applyView(); cgViewAnim = null; }
+  }
+  cgViewAnim = anim;
+  anim.raf = requestAnimationFrame(step);
+  return true;
+}
+function cgRecenterIfHidden(){
+  if (!S || S.screen !== 'game' || !S.lastPlaced) return;
+  requestAnimationFrame(function(){
+    if (!S || S.screen !== 'game' || !S.lastPlaced || !ui.boardWrap) return;
+    if (!cgTileFullyVisible(S.lastPlaced.x, S.lastPlaced.y)) cgCenterOnLastPlaced(true);
+  });
+}
+
 var PZ = { wrap:null, pointers:new Map(), drag:null, bound:false, pt:null };
 function attachBoardPanZoom(wrap){
   PZ.wrap = wrap;
@@ -3412,6 +3479,7 @@ function attachBoardPanZoom(wrap){
   wrap.addEventListener('wheel', function(e){
     if (!S) return;
     e.preventDefault();
+    cgMarkUserView();   /* v2.8.7: 사용자가 직접 확대·축소하는 동안에는 자동 중앙 이동 양보 */
     var f = Math.pow(1.0016, -e.deltaY);
     var p = pt(e);
     zoomBy(f, p.x, p.y);
@@ -3423,10 +3491,11 @@ function attachBoardPanZoom(wrap){
       PZ.pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
       if (PZ.drag.mode === 'pan' && PZ.pointers.size === 1){
         var dx = e.clientX - PZ.drag.sx, dy = e.clientY - PZ.drag.sy;
-        if (Math.abs(dx) + Math.abs(dy) > 7) S.dragMoved = true;
+        if (Math.abs(dx) + Math.abs(dy) > 7){ S.dragMoved = true; cgMarkUserView(); }
         S.view.tx = PZ.drag.tx + dx; S.view.ty = PZ.drag.ty + dy;
         applyView();
       } else if (PZ.drag.mode === 'pinch' && PZ.pointers.size >= 2){
+        cgMarkUserView();
         var arr = Array.from(PZ.pointers.values());
         var d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
         var ns = Math.max(0.3, Math.min(2.8, PZ.drag.scale0 * d / PZ.drag.d0));
@@ -3575,14 +3644,22 @@ function closeOverView(){
   autoFit();
 }
 
+/* v2.8.7: 순위 표시 통일 — 🥇 1위 · 🥈 2위 · 🥉 3위 · 4위 (5위 이상은 숫자만) */
+function cgRankLabel(rank){
+  rank = parseInt(rank, 10) || 0;
+  if (rank === 1) return '🥇 1위';
+  if (rank === 2) return '🥈 2위';
+  if (rank === 3) return '🥉 3위';
+  return rank + '위';
+}
 function renderOver(){
   injectStyle();
   var ov = S.over;
-  var rankIcon = ['🥇','🥈','🥉','4','5'];
   var rows = '';
   ov.ranking.forEach(function(r, i){
     var c = COLORS[r.color];
     var isWin = ov.winners.indexOf(r.idx) >= 0;
+    var rk = r.rank || (i + 1);
     var parts = [];
     if (r.add.city) parts.push('성 +' + r.add.city);
     if (r.add.road) parts.push('길 +' + r.add.road);
@@ -3590,7 +3667,7 @@ function renderOver(){
     if (r.add.field) parts.push('농부 +' + r.add.field);
     var detail = '게임 중 ' + r.base + '점' + (parts.length ? ' · 최종 +' + (r.add.city + r.add.road + r.add.cloister + r.add.field) + ' (' + parts.join(', ') + ')' : ' · 최종 추가 없음');
     rows += '<div class="cg-rrow' + (isWin ? ' win' : '') + '">' +
-      '<span class="rk">' + (isWin && ov.winners.length > 1 ? '🤝' : (rankIcon[i] || (i + 1))) + '</span>' +
+      '<span class="rk">' + cgRankLabel(rk) + '</span>' +
       '<span class="cg-dot" style="background:' + c.main + '"></span>' +
       '<span class="rn">' + htmlEsc(r.name) + '</span>' +
       '<span class="rb">' + htmlEsc(detail) + '</span>' +

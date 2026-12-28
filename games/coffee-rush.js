@@ -1556,12 +1556,25 @@
     });
     rows.sort(function (a, b) { return (b.score - a.score) || (b.likes - a.likes) || (b.cookies - a.cookies); });
     var top = rows[0];
-    rows.forEach(function (r, k) {
-      r.rank = k + 1;
+    /* v2.8.7: 동점은 같은 순위 — 공동 1위면 둘 다 🥇 1위 */
+    rows.forEach(function (r) {
       r.win = (r.score === top.score && r.likes === top.likes && r.cookies === top.cookies);
+      r.rank = 1 + rows.filter(function (x) {
+        return x.score > r.score ||
+          (x.score === r.score && (x.likes > r.likes || (x.likes === r.likes && x.cookies > r.cookies)));
+      }).length;
       r.tieScore = (!r.win && r.score === top.score);
     });
     return rows;
+  }
+
+  /* v2.8.7: 종료 순위 통일 — 🥇 1위 · 🥈 2위 · 🥉 3위 · 4위 (5위 이상은 숫자만) */
+  function crRankLabel(rank) {
+    rank = parseInt(rank, 10) || 0;
+    if (rank === 1) return '🥇 1위';
+    if (rank === 2) return '🥈 2위';
+    if (rank === 3) return '🥉 3위';
+    return rank + '위';
   }
 
   /* ------------------------------------------------------------------ *
@@ -2323,7 +2336,7 @@
       r.inactiveChips = inactiveChips;
       cards += '<button type="button" class="cr-pcard pc' + p.color + (r.win ? ' win' : '') + '" data-act="endview" data-i="' + r.idx + '" title="눌러서 ' + esc(p.name) + '의 마지막 플레이 화면 보기">' +
         (r.win ? '<div class="cr-crown">' + crownSvg(40) + '</div>' : '') +
-        '<div class="cr-prank">' + r.rank + '위' + (r.win ? ' · 우승!' : '') + (r.tieScore ? ' <span class="cr-tie">동점 · 동점 규칙에서 밀림</span>' : '') + '</div>' +
+        '<div class="cr-prank">' + crRankLabel(r.rank) + (r.win ? ' · 우승!' : '') + (r.tieScore ? ' <span class="cr-tie">동점 · 동점 규칙에서 밀림</span>' : '') + '</div>' +
         '<div class="cr-phead"><span class="cr-pdot"></span><span class="cr-pname2">' + esc(p.name) + '</span></div>' +
         '<div class="cr-pscore">' + r.score + '<small>점</small></div>' +
         '<div class="cr-break">' +
@@ -2983,7 +2996,7 @@
 .cr-endstats{flex:0 0 auto; display:flex; justify-content:center; flex-wrap:wrap; gap:6px;}
 .cr-endstats span{font-size:12px; font-weight:700; color:var(--ink2); background:#FFFBF4; border:1.5px solid var(--line); border-radius:999px; padding:3px 11px; white-space:nowrap;}
 .cr-endstats b{color:#6B4426; font-size:13px;}
-.cr-prank{font-size:13px; font-weight:800; color:var(--muted);}
+.cr-prank{font-size:13px; font-weight:800; color:var(--muted); white-space:nowrap;}
 .cr-pcard.win .cr-prank{color:#B77A08;}
 .cr-tie{font-size:10px; font-weight:700; color:#B4463A; background:#FBE4E4; border-radius:6px; padding:1px 5px; margin-left:3px;}
 .cr-phead{display:flex; align-items:center; gap:5px;}

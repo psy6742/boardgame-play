@@ -2325,6 +2325,15 @@
     return '<div class="cs-target"><div class="cs-target-h">' + ic('ico-trophy') + ' 목표 점수 <small>내 총점 ' + total + '점</small></div><div class="cs-target-grid">' + rows + '</div></div>';
   }
 
+  /* v2.8.7: 종료 순위 통일 — 🥇 1위 · 🥈 2위 · 🥉 3위 · 4위 (5위 이상은 숫자만). 공동 1위면 둘 다 🥇 1위 */
+  function csRankLabel(rank) {
+    rank = parseInt(rank, 10) || 0;
+    if (rank === 1) return '🥇 1위';
+    if (rank === 2) return '🥈 2위';
+    if (rank === 3) return '🥉 3위';
+    return rank + '위';
+  }
+
   /* ---------- 종료 · 최종 점수표 ---------- */
   function endHTML(res) {
     var g = app.game;
@@ -2352,8 +2361,7 @@
       }).join('');
       var headHtml = '<button class="cs-res-head" data-act="final-board" data-v="' + idx + '" title="' + esc(r.name) + '의 최종 서식지 보드 보기">' +
         '<span class="cs-res-head1">' +
-        (r.winner ? '<span class="cs-res-crown">' + ic('ico-crown') + '</span>' : '') +
-        '<span class="cs-res-rank">' + r.rank + '위</span><b class="cs-res-name">' + esc(r.name) + '</b>' +
+        '<span class="cs-res-rank">' + csRankLabel(r.rank) + '</span><b class="cs-res-name">' + esc(r.name) + '</b>' +
         '<span class="cs-res-see">' + ic('ico-eye') + '</span>' +
         '</span>' +
         '<span class="cs-res-head2">' +
@@ -2432,10 +2440,10 @@
     }).join('');
     var board = boardSVG(p, { S: 46, id: 'csFinalBoardSvg', label: p.name + '의 최종 서식지 보드', view: { k: 1, tx: 0, ty: 0 }, muted: res.corridor === false });
     return '<div class="cs-modal" data-act="modal-bg"><div class="cs-modal-card finalboard" data-stop="1">' +
-      '<div class="cs-modal-h"><h2>' + ic('ico-eye') + ' <span style="color:' + p.color + '">' + esc(p.name) + '</span> 최종 서식지 보드 <small>' + r.rank + '위 · ' + r.total + '점</small></h2>' +
+      '<div class="cs-modal-h"><h2>' + ic('ico-eye') + ' <span style="color:' + p.color + '">' + esc(p.name) + '</span> 최종 서식지 보드 <small>' + csRankLabel(r.rank) + ' · ' + r.total + '점</small></h2>' +
       '<button class="cs-iconbtn" data-act="modal-close" aria-label="닫기">' + ic('ico-x') + '</button></div>' +
       '<div class="cs-fbscore" style="--pc:' + r.color + '">' +
-        '<div class="cs-fbs-total"><small>총점</small><b>' + r.total + '점</b><span>' + r.rank + '위' + (r.winner ? ' · 우승' : '') + '</span></div>' +
+        '<div class="cs-fbs-total"><small>총점</small><b>' + r.total + '점</b><span>' + csRankLabel(r.rank) + (r.winner ? ' · 우승' : '') + '</span></div>' +
         '<div class="cs-fbs-animals">' + ANI_KEYS.map(function (a) {
           var an = ANI[a], ad = r.animals[a];
           return '<span class="cs-fbs-an" title="' + esc(ad.detail) + '"><i class="cs-an-ico xs" style="--ac:' + an.color + ';--acs:' + an.soft + '">' + ic(an.glyph) + '</i>' + an.name + ' <em>' + esc(ad.card) + '</em> <b>' + ad.pts + '점</b></span>';
@@ -3510,7 +3518,7 @@
     '.cs-res-head2{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0;}' +
     '.cs-res-see-txt{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;color:#3E8663;white-space:nowrap;}' +
     '.cs-res-crown{color:#D99A24;font-size:22px;display:inline-flex;flex:none;}' +
-    '.cs-res-rank{font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--pc,#3E8663);color:#FFFDF4;flex:none;}' +
+    '.cs-res-rank{font-size:11px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--pc,#3E8663);color:#FFFDF4;flex:none;white-space:nowrap;line-height:1.45;}' +
     '.cs-res-name{font-size:19px;font-weight:800;color:#2B4436;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;}' +
     '.cs-res-total{font-size:13px;font-weight:700;color:#5B6E62;white-space:nowrap;flex:none;}' +
     '.cs-res-total b{font-size:26px;font-weight:800;color:#245A3F;}' +

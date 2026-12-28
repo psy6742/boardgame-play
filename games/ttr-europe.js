@@ -714,7 +714,7 @@
     '.tt-rk.sel{border-color:#C98643; border-width:2.5px; box-shadow:0 2px 0 #C08A4C;}',
     '.tt-rk.win{border-color:#D9AE5C; background:linear-gradient(180deg,#FFFDF5,#FFF6DF);}',
     '.tt-rk-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}',
-    '.tt-rk-medal{width:26px; height:26px; border-radius:50%; background:#8E5D31; color:#fff; font-weight:900; font-size:14px; display:inline-flex; align-items:center; justify-content:center; flex:none;}',
+    '.tt-rk-medal{height:26px; min-width:58px; padding:0 9px; border-radius:999px; background:#8E5D31; color:#fff; font-weight:900; font-size:13.5px; display:inline-flex; align-items:center; justify-content:center; flex:none; white-space:nowrap; gap:2px;}',
     '.tt-rk.win .tt-rk-medal{background:linear-gradient(180deg,#E8A84C,#C4761F);}',
     '.tt-tag{font-size:11.5px; font-weight:900; border-radius:999px; padding:1px 8px; border:1px solid #E0CDB0; background:#FFF8EA; color:#8A6A3F; white-space:nowrap;}',
     '.tt-tag.win{background:#FBE3AC; border-color:#D9AE5C; color:#7A4A10;}',
@@ -2804,6 +2804,14 @@
     if (!list.length) return '없음';
     return list.map(function (t) { return t.a + '→' + t.b + ' ' + t.pts; }).join(' · ');
   }
+  /* v2.8.7: 종료 순위 통일 — 🥇 1위 · 🥈 2위 · 🥉 3위 · 4위 (5위 이상은 숫자만) */
+  function ttRankLabel(rank) {
+    rank = parseInt(rank, 10) || 0;
+    if (rank === 1) return '🥇 1위';
+    if (rank === 2) return '🥈 2위';
+    if (rank === 3) return '🥉 3위';
+    return rank + '위';
+  }
   function renderScore(preview) {
     var fin = computeFinal();
     var rows = fin.rows;
@@ -2822,7 +2830,7 @@
       else tags += '<span class="tt-tag">최장 ' + s.longest + '칸</span>';
       var expSub = r.express ? ('가장 긴 노선 ' + s.longest + '칸 · +10') : ('해당 없음 · 최장 ' + s.longest + '칸');
       return '<div class="tt-rk' + (isWin ? ' win' : '') + (sel === r.pi ? ' sel' : '') + '" data-act="rankSel" data-pi="' + r.pi + '">' +
-        '<div class="tt-rk-top"><span class="tt-rk-medal">' + r.rank + '</span>' + tags + '</div>' +
+        '<div class="tt-rk-top"><span class="tt-rk-medal">' + ttRankLabel(r.rank) + '</span>' + tags + '</div>' +
         '<div class="tt-rk-name"><i style="background:' + c.c + '"></i>' + esc(p.name) + '</div>' +
         '<div class="tt-rk-total"><b>' + r.total + '</b><span>점</span><small>' + (preview ? '현재 점수' : '최종 점수') + '</small></div>' +
         '<div class="tt-rk-list">' +
